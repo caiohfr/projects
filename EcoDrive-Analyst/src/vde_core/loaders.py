@@ -13,14 +13,14 @@ import pandas as pd
 from src.vde_core.cycles import (
     cycle_summary,
     default_cycle_for_legislation,
+    list_cycle_names,
     load_cycle_csv,
     use_standard_cycle,
 )
 
 
 def list_cycles():
-    cycles_dir = Path("data/cycles")
-    return [path.stem for path in cycles_dir.glob("*.csv")]
+    return list_cycle_names()
 
 
 def load_cycle(name: str):

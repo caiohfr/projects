@@ -4,7 +4,7 @@ from copy import deepcopy
 from datetime import datetime
 from typing import Any
 
-from src.vde_app.components.vde_request_domain_editors import proposal_application_status, proposal_is_not_used, resolve_domain_display, sanitize_domain_inputs
+from src.vde_core.vde_request_domain_editors import proposal_application_status, proposal_is_not_used, resolve_domain_display, sanitize_domain_inputs
 from src.vde_core.vde_request_detail_mapping import detail_key_for_domain_field
 from src.vde_core.vde_request_contract import (
     FIELD_KEY_ALIASES,

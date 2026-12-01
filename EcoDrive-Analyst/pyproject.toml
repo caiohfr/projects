@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools==65.5.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ecodrive-analyst"
+version = "0.7.2"
+description = "Private engineering analysis core for EcoDrive Analyst"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "numpy==2.3.3",
+  "pandas==2.3.2",
+  "scipy==1.17.1",
+]
+
+[project.optional-dependencies]
+app = [
+  "plotly==6.3.0",
+  "streamlit==1.49.1",
+]
+ml = [
+  "joblib==1.5.3",
+  "scikit-learn==1.9.0",
+  "xgboost==3.2.0",
+]
+dev = [
+  "ipykernel==6.29.2",
+  "pytest==9.1.1",
+]
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "capabilities*"]
+exclude = [
+  "tests*",
+  "capabilities.technical_research.tests*",
+  "docs*",
+  "etl*",
+  "models*",
+  "notebooks*",
+  "scripts*",
+]
+namespaces = true
+
+[tool.setuptools.package-data]
+"src.vde_core" = ["resources/cycles/*.csv"]

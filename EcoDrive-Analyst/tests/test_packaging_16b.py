@@ -70,3 +70,15 @@ def test_cycle_loader_uses_packaged_resource_outside_source_working_directory(tm
     cycle = load_cycle_csv("FTP75_HWFET")
     assert len(cycle) == 2139
     assert {"t", "v", "phase"} <= set(cycle.columns)
+
+
+def test_unrelated_working_directory_cannot_shadow_canonical_cycle(tmp_path, monkeypatch):
+    unrelated_cycles = tmp_path / "data" / "cycles"
+    unrelated_cycles.mkdir(parents=True)
+    (unrelated_cycles / "FTP75_HWFET.csv").write_text("t,v\n0,999\n", encoding="utf-8")
+
+    monkeypatch.chdir(tmp_path)
+    cycle = load_cycle_csv("FTP75_HWFET")
+
+    assert len(cycle) == 2139
+    assert float(cycle["v"].max()) < 999.0

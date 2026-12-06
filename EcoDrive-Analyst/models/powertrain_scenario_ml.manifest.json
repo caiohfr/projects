@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "artifact": {
+    "path": "models/powertrain_scenario_ml.joblib",
+    "filename": "powertrain_scenario_ml.joblib",
+    "format": "joblib",
+    "sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d",
+    "size_bytes": 17461719
+  },
+  "model": {
+    "name": "NotebookPowertrainPredictor",
+    "version": "notebook_export_20260630T030228Z",
+    "predictor_class": "NotebookPowertrainPredictor",
+    "predictor_module": "src.vde_core.ml_prediction",
+    "source_notebook": "notebooks/ML_Regression_VDE.ipynb",
+    "feature_schema_reference": "models/scripts/export_powertrain_ml_artifact.py",
+    "metadata_reference": "artifact['metadata']"
+  },
+  "validated_runtime": {
+    "python": "3.11",
+    "python_validation_version": "3.11.9",
+    "platform": "Windows 64-bit",
+    "packages": {
+      "joblib": "1.5.3",
+      "numpy": "2.3.3",
+      "pandas": "2.3.2",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.17.1",
+      "xgboost": "3.2.0"
+    }
+  },
+  "training_environment": {
+    "status": "unknown",
+    "reason": "The serialized artifact metadata does not record Python or library versions."
+  },
+  "compatibility_policy": {
+    "artifact_integrity": "The canonical path, byte size and SHA-256 must match before deserialization.",
+    "runtime": "Python major.minor and all listed package versions must match the validated runtime.",
+    "trust": "Hash matching proves integrity against this trusted manifest; it does not make arbitrary pickle or joblib content safe.",
+    "overrides": "Explicit non-canonical artifact paths retain legacy support but are reported as unverified overrides."
+  },
+  "validation_reference": {
+    "electrification": "ICE",
+    "fuel_l_100km": 6.212344646453857,
+    "fuel_l_per_100km_urb": 7.804624557495117,
+    "fuel_l_per_100km_hw": 4.317347526550293,
+    "gco2_km": 143.50516133308412
+  }
+}

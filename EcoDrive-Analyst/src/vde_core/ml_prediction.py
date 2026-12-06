@@ -5,6 +5,11 @@ from typing import Any
 from pathlib import Path
 
 from src.vde_core.fuel_energy import GCO2_PER_L
+from src.vde_core.ml_artifact_integrity import (
+    MlArtifactVerificationError,
+    load_verified_ml_artifact,
+    trusted_ml_artifact_path,
+)
 from src.vde_core.ml_explainability import compute_ml_explanation
 from src.vde_core.nearest_peers import (
     build_peer_analysis_for_request,
@@ -400,7 +405,16 @@ def load_ml_predictor(
             "warnings": [],
         }
 
-    artifact_candidates = [model_artifact_path] if model_artifact_path else find_ml_artifact_paths()
+    explicit_override = model_artifact_path is not None
+    if explicit_override:
+        artifact_candidates = [model_artifact_path]
+    else:
+        trusted_path = trusted_ml_artifact_path().resolve()
+        artifact_candidates = [
+            candidate
+            for candidate in find_ml_artifact_paths()
+            if Path(candidate).resolve() == trusted_path
+        ]
     artifact_candidates = [str(Path(path)) for path in artifact_candidates if path]
     if not artifact_candidates:
         return {
@@ -414,14 +428,31 @@ def load_ml_predictor(
         }
 
     artifact_path = Path(artifact_candidates[0])
+    verification: dict[str, Any] | None = None
+    warnings: list[str] = []
     try:
-        if artifact_path.suffix.lower() == ".joblib":
+        if artifact_path.resolve() == trusted_ml_artifact_path().resolve():
+            loaded, verification = load_verified_ml_artifact()
+        elif artifact_path.suffix.lower() == ".joblib":
             import joblib  # type: ignore
 
             loaded = joblib.load(artifact_path)
+            warnings.append("ml_artifact_integrity_unverified_explicit_override")
         else:
             with artifact_path.open("rb") as fh:
                 loaded = pickle.load(fh)
+            warnings.append("ml_artifact_integrity_unverified_explicit_override")
+    except MlArtifactVerificationError as exc:
+        return {
+            "status": "artifact_verification_failed",
+            "predictor": None,
+            "artifact_path": str(artifact_path),
+            "artifact_candidates": artifact_candidates,
+            "model_name": None,
+            "model_version": None,
+            "integrity_status": exc.code,
+            "warnings": [f"ml_artifact_verification_failed:{exc.code}"],
+        }
     except Exception as exc:
         return {
             "status": "artifact_load_failed",
@@ -430,6 +461,7 @@ def load_ml_predictor(
             "artifact_candidates": artifact_candidates,
             "model_name": None,
             "model_version": None,
+            "integrity_status": "unverified_explicit_override" if explicit_override else "load_failed",
             "warnings": [f"ml_artifact_load_failed:{type(exc).__name__}"],
         }
 
@@ -448,7 +480,9 @@ def load_ml_predictor(
         "model_name": model_name,
         "model_version": model_version,
         "metadata": dict(loaded.get("metadata") or {}) if isinstance(loaded, dict) else {},
-        "warnings": [],
+        "integrity_status": "verified" if verification else "unverified_explicit_override",
+        "artifact_verification": dict(verification or {}),
+        "warnings": warnings,
     }
 
 

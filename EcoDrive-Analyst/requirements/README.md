@@ -49,7 +49,19 @@ installs.
 Update policy:
 
 1. change a direct pin in `pyproject.toml` deliberately;
-2. regenerate all six locks with the commands above;
+2. regenerate every affected lock with the commands above (and always the
+   full compatibility lock when any optional group changes);
 3. review the transitive diff;
 4. install and verify every profile in a clean environment;
 5. rebuild and inspect wheel and sdist before committing.
+
+Sprint 16D adds `ruff==0.14.10` only to the `dev` extra. Because only the
+`dev-full` profile includes that extra, its controlled lock update changes
+only `dev-full-py311-windows.txt`; the other five lock inputs are unchanged.
+The preferred interface for an intentional regeneration is:
+
+```powershell
+.\dev.ps1 lock --profile dev-full
+```
+
+`setup` never regenerates locks and never resolves an unlocked fallback.

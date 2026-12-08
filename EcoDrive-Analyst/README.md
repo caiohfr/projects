@@ -2,6 +2,21 @@
 
 EcoDrive Analyzer is a Streamlit application for roadload engineering, VDE workflow management, powertrain consumption estimation, and engineering comparison reporting.
 
+## Development quick start
+
+EcoDrive development supports CPython 3.11 on 64-bit Windows with the
+committed, hash-locked full profile. From PowerShell:
+
+```powershell
+python scripts/dev.py --venv .venv setup
+.\dev.ps1 run
+```
+
+The central task runner also provides isolated tests, diagnostics, Ruff
+checks, builds, artifact inspection, canonical ML verification and explicit
+lock generation. See [Developer workflow](docs/DEVELOPMENT.md) for the command
+reference, database-safety contract and current platform limitations.
+
 Normal runtime databases use one canonical architecture across STAGING, QA,
 and PROD. See [Canonical database environments](docs/DATABASE_ENVIRONMENTS.md)
 for the role of each file and the exact command for launching against QA.

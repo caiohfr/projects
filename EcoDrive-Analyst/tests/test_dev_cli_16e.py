@@ -81,9 +81,24 @@ def test_checked_subprocess_exit_code_reaches_cli() -> None:
 
 def test_isolated_database_overrides_inherited_runtime_target() -> None:
     inherited = str(Path("data/db/staging/eco_drive_canonical_candidate.db").resolve())
+    inherited_qa = str(Path("data/db/eco_drive_qa.db").resolve())
+    calls = []
+
+    def capture(command, **kwargs):
+        calls.append((command, kwargs))
+        return 0
+
     with (
-        mock.patch.dict(os.environ, {"ECO_DRIVE_DB_PATH": inherited}, clear=False),
-        mock.patch.object(dev, "run_command", return_value=0),
+        mock.patch.dict(
+            os.environ,
+            {
+                "ECO_DRIVE_DB_PATH": inherited,
+                "ECO_DRIVE_QA_DB_PATH": inherited_qa,
+                "ECODRIVE_QA_MODE": "0",
+            },
+            clear=False,
+        ),
+        mock.patch.object(dev, "run_command", side_effect=capture),
         dev.isolated_database(Path(sys.executable)) as env,
     ):
         selected = Path(env["ECO_DRIVE_DB_PATH"])
@@ -91,6 +106,20 @@ def test_isolated_database_overrides_inherited_runtime_target() -> None:
         assert selected != Path(inherited)
         assert env["ECO_DRIVE_QA_DB_PATH"] == str(selected)
         assert env["ECODRIVE_QA_MODE"] == "1"
+        assert calls[0][1]["env"] is env
+        assert calls[0][1]["env"]["ECO_DRIVE_DB_PATH"] == str(selected)
+
+
+def _mandatory_skip_probe() -> None:
+    pytest.skip("simulated unavailable mandatory inference dependency")
+
+
+def test_mandatory_test_command_treats_skip_as_failure() -> None:
+    command = dev._mandatory_test_command(
+        Path(sys.executable),
+        "tests/test_dev_cli_16e.py::_mandatory_skip_probe",
+    )
+    assert dev.run_command(command, check=False) != 0
 
 
 def test_clean_rejects_redirected_target_without_deleting_destination() -> None:

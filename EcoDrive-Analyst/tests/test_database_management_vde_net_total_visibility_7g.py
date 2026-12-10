@@ -35,7 +35,11 @@ class DatabaseManagementVdeNetTotalVisibilityTests(unittest.TestCase):
         db_path = db_module.QA_DB_PATH
 
         app = AppTest.from_file(str(PAGE_PATH))
-        app.session_state["ctx"] = {"db_path": str(db_path), "legacy_fixture": True}
+        app.session_state["ctx"] = {
+            "db_path": str(db_path),
+            "legacy_fixture": True,
+            "legacy_fixture_db_path": str(db_path),
+        }
         app.run(timeout=60)
 
         self.assertEqual(len(app.exception), 0)

@@ -36,6 +36,11 @@ def test_quality_gate_records_all_mandatory_passes(tmp_path):
     assert {gate["status"] for gate in summary["gates"]} == {"PASS"}
     assert all(gate["exit_code"] == 0 for gate in summary["gates"])
     assert all(gate["commands"] for gate in summary["gates"])
+    assert summary["schema_version"] == 2
+    assert summary["commit_sha"]
+    ml_command = next(gate for gate in summary["gates"] if gate["name"] == "canonical_ml_reference")["commands"][0]
+    assert ml_command[1] == "-c"
+    assert "MANDATORY_TEST_EXECUTED=YES" in ml_command[2]
 
 
 def test_quality_gate_propagates_failure_and_marks_remaining_not_run(tmp_path):

@@ -1245,7 +1245,11 @@ class TestVdeSetupV22Helpers(unittest.TestCase):
 
     def test_request_inputs_tire_lookup_pending_widgets_apply_and_walk_from_inherit(self):
         app = self._app()
-        app.session_state["ctx"] = {"db_path": str(db_module.QA_DB_PATH), "legacy_fixture": True}
+        app.session_state["ctx"] = {
+            "db_path": str(db_module.QA_DB_PATH),
+            "legacy_fixture": True,
+            "legacy_fixture_db_path": str(db_module.QA_DB_PATH),
+        }
         state = apply_v22_baseline(
             create_v22_state(),
             {
@@ -1774,7 +1778,11 @@ class TestVdeSetupV22Helpers(unittest.TestCase):
             [{"proposal_id": "requested_1", "walk_from": "baseline", "tire": "Tire DB lookup"}],
         )
         state["active_section"] = "inputs"
-        app.session_state["ctx"] = {"db_path": str(db_path), "legacy_fixture": True}
+        app.session_state["ctx"] = {
+            "db_path": str(db_path),
+            "legacy_fixture": True,
+            "legacy_fixture_db_path": str(db_path),
+        }
         app.session_state[V22_SESSION_KEY] = state
 
         vde_request_compact.component_lookup_rows.clear()

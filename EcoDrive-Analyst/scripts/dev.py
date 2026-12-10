@@ -181,11 +181,14 @@ def _strip_separator(extra: Sequence[str]) -> list[str]:
 def isolated_database(python: Path) -> Iterator[dict[str, str]]:
     with tempfile.TemporaryDirectory(prefix="ecodrive-dev-qa-") as temp_dir:
         database = Path(temp_dir) / "synthetic-qa.db"
-        run_command([python, ROOT / "scripts" / "create_qa_mock_dbs.py", "--output", database])
         env = os.environ.copy()
         env["ECO_DRIVE_DB_PATH"] = str(database)
         env["ECO_DRIVE_QA_DB_PATH"] = str(database)
         env["ECODRIVE_QA_MODE"] = "1"
+        run_command(
+            [python, ROOT / "scripts" / "create_qa_mock_dbs.py", "--output", database],
+            env=env,
+        )
         print(f"Synthetic QA database: {database}")
         yield env
 
@@ -445,6 +448,30 @@ def _dependency_pin_command(python: Path) -> list[str | Path]:
     ]
 
 
+def _mandatory_test_command(python: Path, node_id: str) -> list[str | Path]:
+    module_path, separator, function_name = node_id.partition("::")
+    if not separator or not module_path.endswith(".py") or not function_name.isidentifier():
+        raise DevError(f"Invalid mandatory test node ID: {node_id}")
+    module_name = module_path[:-3].replace("/", ".").replace("\\", ".")
+    source = (
+        f"from {module_name} import {function_name} as mandatory_test; "
+        "mandatory_test(); print('MANDATORY_TEST_EXECUTED=YES')"
+    )
+    return [python, "-c", source]
+
+
+def _git_commit() -> str:
+    completed = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    commit = completed.stdout.strip()
+    return commit if completed.returncode == 0 and commit else "UNKNOWN"
+
+
 def _gate_result(name: str, commands: Sequence[Sequence[str | Path]]) -> dict[str, object]:
     return {
         "name": name,
@@ -493,7 +520,7 @@ def command_quality_gate(args: argparse.Namespace) -> int:
             _gate_result("ruff_lint", ([python, "-m", "ruff", "check", *RUFF_TARGETS],)),
             _gate_result("ruff_format", ([python, "-m", "ruff", "format", "--check", *RUFF_TARGETS],)),
             _gate_result("full_regression", ([python, "-m", "pytest", "tests", "-q", "--tb=short"],)),
-            _gate_result("canonical_ml_reference", ([python, "-m", "pytest", ml_reference, "-q", "--tb=short"],)),
+            _gate_result("canonical_ml_reference", (_mandatory_test_command(python, ml_reference),)),
             _gate_result(
                 "distribution_build",
                 ([python, "-m", "build", "--no-isolation", "--outdir", build_output],),
@@ -518,10 +545,11 @@ def command_quality_gate(args: argparse.Namespace) -> int:
                     first_failure = _execute_gate(result)
         finally:
             summary = {
-                "schema_version": 1,
+                "schema_version": 2,
                 "overall_status": "PASS" if not first_failure and all(g["status"] == "PASS" for g in gates) else "FAIL",
                 "project_root": str(ROOT),
                 "interpreter": str(python),
+                "commit_sha": _git_commit(),
                 "gates": gates,
             }
             summary_path.parent.mkdir(parents=True, exist_ok=True)

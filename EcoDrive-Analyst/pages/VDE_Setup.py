@@ -8,8 +8,9 @@ from src.vde_app.components.vde_request_compact import (
 )
 from src.vde_app.components.vde_request_compact_style import inject_v22_styles
 from src.vde_app.components.sprint15b_style import inject_sprint15b_styles, render_workflow_intro
+from src.vde_app.runtime_database import select_runtime_database
 from src.vde_app.units import UNIT_SYSTEM_OPTIONS, normalize_unit_system
-from src.vde_core.db import configure_db_path, current_db_path, ensure_db
+from src.vde_core.db import current_db_path, ensure_db
 
 
 st.set_page_config(page_title="EcoDrive - VDE Setup", layout="wide")
@@ -20,11 +21,8 @@ def _sync_runtime_db_path() -> str:
     candidate = None
     if isinstance(ctx, dict):
         candidate = str(ctx.get("db_path") or "").strip() or None
-    legacy_fixture = bool(ctx.get("legacy_fixture")) if isinstance(ctx, dict) else False
-    resolved = str(configure_db_path(candidate or str(current_db_path()), legacy_fixture=legacy_fixture))
-    if isinstance(ctx, dict):
-        ctx["db_path"] = resolved
-        st.session_state.ctx = ctx
+    resolved, updated = select_runtime_database(ctx, candidate or str(current_db_path()))
+    st.session_state.ctx = updated
     st.session_state["_active_runtime_db_path"] = resolved
     return resolved
 

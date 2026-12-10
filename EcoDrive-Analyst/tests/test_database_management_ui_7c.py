@@ -22,7 +22,11 @@ class DatabaseManagementUi7CTests(unittest.TestCase):
 
     def test_page_renders_all_management_tabs_against_runtime_db(self):
         app = AppTest.from_file(str(PAGE_PATH))
-        app.session_state["ctx"] = {"db_path": str(self.db_path), "legacy_fixture": True}
+        app.session_state["ctx"] = {
+            "db_path": str(self.db_path),
+            "legacy_fixture": True,
+            "legacy_fixture_db_path": str(self.db_path),
+        }
         app.run(timeout=60)
 
         self.assertEqual(len(app.exception), 0)

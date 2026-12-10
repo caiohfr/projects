@@ -55,10 +55,31 @@ def _set_legacy_fixture_mode(enabled: bool) -> None:
     FUELCONS_WRITE_TABLE = "fuelcons_db" if LEGACY_FIXTURE_MODE else "fuelcons"
 
 
-def configure_db_path(path_like=None, *, legacy_fixture: bool = False) -> Path:
-    """Select a SQLite instance with an explicit canonical/fixture contract."""
+def _same_db_path(left, right) -> bool:
+    if left in (None, "") or right in (None, ""):
+        return False
+    return os.path.normcase(str(Path(left).expanduser().resolve())) == os.path.normcase(
+        str(Path(right).expanduser().resolve())
+    )
+
+
+def configure_db_path(
+    path_like=None,
+    *,
+    legacy_fixture: bool = False,
+    legacy_fixture_path=None,
+) -> Path:
+    """Select a SQLite instance with an explicit canonical/fixture contract.
+
+    Legacy schema behavior is accepted only when the caller binds the request
+    to the exact fixture path. A stale boolean cannot authorize a different
+    database selected later in the same process.
+    """
     global DB_PATH
-    DB_PATH = _normalize_db_path(path_like if path_like not in (None, "") else _db_path_from_env())
+    selected = _normalize_db_path(path_like if path_like not in (None, "") else _db_path_from_env())
+    if legacy_fixture and not _same_db_path(selected, legacy_fixture_path):
+        raise RuntimeError("Legacy fixture mode requires authorization for the selected database path.")
+    DB_PATH = selected
     _set_legacy_fixture_mode(legacy_fixture)
     return DB_PATH
 
@@ -77,13 +98,19 @@ def using_db_path(path_like, *, legacy_fixture: bool = True):
     """
     original = Path(DB_PATH)
     original_legacy_fixture = LEGACY_FIXTURE_MODE
-    configure_db_path(path_like)
-    _set_legacy_fixture_mode(legacy_fixture)
+    configure_db_path(
+        path_like,
+        legacy_fixture=legacy_fixture,
+        legacy_fixture_path=path_like if legacy_fixture else None,
+    )
     try:
         yield Path(DB_PATH)
     finally:
-        configure_db_path(original)
-        _set_legacy_fixture_mode(original_legacy_fixture)
+        configure_db_path(
+            original,
+            legacy_fixture=original_legacy_fixture,
+            legacy_fixture_path=original if original_legacy_fixture else None,
+        )
 
 
 def _con():

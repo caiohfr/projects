@@ -3,7 +3,8 @@ from __future__ import annotations
 import streamlit as st
 
 from src.vde_app.components.comparison_report import render_comparison_report
-from src.vde_core.db import DEFAULT_DB_PATH, QA_DB_PATH, configure_db_path, current_db_path, ensure_db
+from src.vde_app.runtime_database import authorize_legacy_fixture_context, select_runtime_database
+from src.vde_core.db import DEFAULT_DB_PATH, QA_DB_PATH, current_db_path, ensure_db
 
 
 st.set_page_config(page_title="EcoDrive - Comparison Report", layout="wide")
@@ -21,11 +22,8 @@ def _sync_runtime_db_path() -> str:
     candidate = None
     if isinstance(ctx, dict):
         candidate = str(ctx.get("db_path") or "").strip() or None
-    legacy_fixture = bool(ctx.get("legacy_fixture")) if isinstance(ctx, dict) else False
-    resolved = str(configure_db_path(candidate or str(current_db_path()), legacy_fixture=legacy_fixture))
-    if isinstance(ctx, dict):
-        ctx["db_path"] = resolved
-        st.session_state.ctx = ctx
+    resolved, updated = select_runtime_database(ctx, candidate or str(current_db_path()))
+    st.session_state.ctx = updated
     return resolved
 
 
@@ -41,8 +39,12 @@ def _switch_db_path(target_path: str, *, legacy_fixture: bool = False) -> None:
     ctx = st.session_state.get("ctx")
     if not isinstance(ctx, dict):
         ctx = {}
-    ctx["db_path"] = target_path
-    ctx["legacy_fixture"] = legacy_fixture
+    if legacy_fixture:
+        ctx = authorize_legacy_fixture_context(ctx, target_path)
+    else:
+        ctx["db_path"] = target_path
+        ctx["legacy_fixture"] = False
+        ctx.pop("legacy_fixture_db_path", None)
     st.session_state.ctx = ctx
     st.session_state.pop(_DB_PATH_WIDGET_KEY, None)
     st.rerun()

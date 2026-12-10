@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pickle
 from typing import Any
 from pathlib import Path
 
@@ -422,19 +421,21 @@ def load_ml_predictor(
 
     artifact_path = Path(artifact_candidates[0])
     verification: dict[str, Any] | None = None
-    warnings: list[str] = []
-    try:
-        if artifact_path.resolve() == trusted_ml_artifact_path().resolve():
-            loaded, verification = load_verified_ml_artifact()
-        elif artifact_path.suffix.lower() == ".joblib":
-            import joblib  # type: ignore
+    trusted_path = trusted_ml_artifact_path().resolve()
+    if artifact_path.resolve() != trusted_path:
+        return {
+            "status": "untrusted_artifact_rejected",
+            "predictor": None,
+            "artifact_path": str(artifact_path),
+            "artifact_candidates": artifact_candidates,
+            "model_name": None,
+            "model_version": None,
+            "integrity_status": "untrusted_explicit_override",
+            "warnings": ["ml_artifact_untrusted_explicit_override_rejected"],
+        }
 
-            loaded = joblib.load(artifact_path)
-            warnings.append("ml_artifact_integrity_unverified_explicit_override")
-        else:
-            with artifact_path.open("rb") as fh:
-                loaded = pickle.load(fh)
-            warnings.append("ml_artifact_integrity_unverified_explicit_override")
+    try:
+        loaded, verification = load_verified_ml_artifact()
     except MlArtifactVerificationError as exc:
         return {
             "status": "artifact_verification_failed",
@@ -454,7 +455,7 @@ def load_ml_predictor(
             "artifact_candidates": artifact_candidates,
             "model_name": None,
             "model_version": None,
-            "integrity_status": "unverified_explicit_override" if explicit_override else "load_failed",
+            "integrity_status": "verified_artifact_load_failed",
             "warnings": [f"ml_artifact_load_failed:{type(exc).__name__}"],
         }
 
@@ -473,9 +474,9 @@ def load_ml_predictor(
         "model_name": model_name,
         "model_version": model_version,
         "metadata": dict(loaded.get("metadata") or {}) if isinstance(loaded, dict) else {},
-        "integrity_status": "verified" if verification else "unverified_explicit_override",
+        "integrity_status": "verified",
         "artifact_verification": dict(verification or {}),
-        "warnings": warnings,
+        "warnings": [],
     }
 
 

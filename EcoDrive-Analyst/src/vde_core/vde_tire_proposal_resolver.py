@@ -58,7 +58,9 @@ def resolve_tire_proposal(source_snapshot, proposal_type, inputs, *, current_sna
         {
             "tire_db_id": _first_value(cleaned_inputs, "tire_db_id", source=source),
             "tire_code": _first_value(cleaned_inputs, "tire_code", source=source, aliases=("new_tire_code",)),
-            "tire_snapshot": deepcopy(dict(resolved_tire or {})) if resolved_tire else deepcopy(dict(source.get("tire_snapshot") or {})) or None,
+            "tire_snapshot": deepcopy(dict(resolved_tire or {}))
+            if resolved_tire
+            else deepcopy(dict(source.get("tire_snapshot") or {})) or None,
             "front_pressure_psi": requested_front,
             "rear_pressure_psi": requested_rear,
             "target_rrc_N_per_kN": requested_rrc,
@@ -168,7 +170,9 @@ def resolve_tire_proposal(source_snapshot, proposal_type, inputs, *, current_sna
             resolved["tire_adjusted_rrc_N_per_kN"] = requested_rrc
             resolved["tire_adjustment_method"] = "Direct target RRC"
         elif not _pressures_are_valid(requested_front, requested_rear):
-            issues.append(_issue("missing", "requested_pressure_invalid", "Requested pressures must be between 20 and 60 psi."))
+            issues.append(
+                _issue("missing", "requested_pressure_invalid", "Requested pressures must be between 20 and 60 psi.")
+            )
         else:
             estimate = _estimate_pressure_only_rrc(
                 source_rrc=source_rrc,
@@ -227,16 +231,36 @@ def _estimate_pressure_only_rrc(
         "tire_adjusted_rrc_N_per_kN": None,
     }
     if source_rrc is None:
-        issues.append(_issue("missing", "source_rrc_missing", "Baseline/source RRC is required for pressure-only estimate."))
+        issues.append(
+            _issue("missing", "source_rrc_missing", "Baseline/source RRC is required for pressure-only estimate.")
+        )
         return {"resolved_fields": resolved_fields, "issues": issues}
     if reference_front_psi is None or reference_rear_psi is None:
-        issues.append(_issue("missing", "reference_pressure_missing", "Reference front/rear pressure is required for pressure-only estimate."))
+        issues.append(
+            _issue(
+                "missing",
+                "reference_pressure_missing",
+                "Reference front/rear pressure is required for pressure-only estimate.",
+            )
+        )
         return {"resolved_fields": resolved_fields, "issues": issues}
     if not _pressures_are_valid(reference_front_psi, reference_rear_psi):
-        issues.append(_issue("review", "reference_pressure_invalid", "Reference pressures are outside the supported 20 to 60 psi range."))
+        issues.append(
+            _issue(
+                "review",
+                "reference_pressure_invalid",
+                "Reference pressures are outside the supported 20 to 60 psi range.",
+            )
+        )
         return {"resolved_fields": resolved_fields, "issues": issues}
     if requested_front_psi is None or requested_rear_psi is None:
-        issues.append(_issue("missing", "requested_pressure_missing", "Requested front/rear pressure is required when target RRC is blank."))
+        issues.append(
+            _issue(
+                "missing",
+                "requested_pressure_missing",
+                "Requested front/rear pressure is required when target RRC is blank.",
+            )
+        )
         return {"resolved_fields": resolved_fields, "issues": issues}
 
     front_factor = 1.0 + PRESSURE_SENSITIVITY * (reference_front_psi / requested_front_psi - 1.0)
@@ -289,7 +313,13 @@ def _resolve_tire_abc(
 
     inherited_rrc = proposal_type == "INHERIT"
     if inherited_rrc and source_rrc is None and not _abc_complete(source_abc) and resolved_tire is None:
-        issues.append(_issue("review", "tire_source_incomplete", "Inherited tire data is incomplete for recalculation; existing tire contribution was preserved."))
+        issues.append(
+            _issue(
+                "review",
+                "tire_source_incomplete",
+                "Inherited tire data is incomplete for recalculation; existing tire contribution was preserved.",
+            )
+        )
         resolved_fields.update(
             {
                 "tire_resolved_abc": deepcopy(source_abc) if _abc_complete(source_abc) else None,
@@ -331,10 +361,10 @@ def _resolve_tire_abc(
 
     model_result = None
     model_method = None
-    if proposal_type in {"INHERIT", "TIRE_DB_LOOKUP"} and not (
-        proposal_type == "TIRE_DB_LOOKUP" and _is_iso_tire(resolved_tire)
-    ) or (
-        proposal_type == "TIRE_TARGET_RRC" and resolved_rrc is None
+    if (
+        proposal_type in {"INHERIT", "TIRE_DB_LOOKUP"}
+        and not (proposal_type == "TIRE_DB_LOOKUP" and _is_iso_tire(resolved_tire))
+        or (proposal_type == "TIRE_TARGET_RRC" and resolved_rrc is None)
     ):
         model_result = _calculate_with_tire_model(resolved_tire, current_snapshot, current_mass_kg)
         if model_result is not None:
@@ -413,7 +443,9 @@ def _calculate_with_tire_model(tire: dict | None, snapshot: dict, mass_kg: float
         return None
 
 
-def _best_source_abc(source_snapshot: dict, source_tire: dict | None, source_rrc: float | None, source_mass_payload: dict) -> dict:
+def _best_source_abc(
+    source_snapshot: dict, source_tire: dict | None, source_rrc: float | None, source_mass_payload: dict
+) -> dict:
     explicit = _snapshot_tire_abc_triplet(source_snapshot)
     if _abc_complete(explicit):
         return explicit

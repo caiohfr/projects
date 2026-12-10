@@ -49,9 +49,12 @@ def _ro(path: Path) -> sqlite3.Connection:
 
 
 def _schema_signature(connection: sqlite3.Connection) -> str:
-    rows = [tuple(row) for row in connection.execute(
-        "SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name"
-    )]
+    rows = [
+        tuple(row)
+        for row in connection.execute(
+            "SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name"
+        )
+    ]
     return sha256(_stable_json(rows).encode("utf-8")).hexdigest().upper()
 
 
@@ -104,15 +107,26 @@ def _semantic_verification(path: Path) -> dict[str, Any]:
             projected += 1
             macro = resolutions[int(row["id"])]
             expected = (
-                macro["ROLLING_MINOR"]["resolved_A_N"], macro["ROLLING_MINOR"]["resolved_B_N_per_kph"],
-                macro["ROLLING_MINOR"]["resolved_C_N_per_kph2"], macro["AERO"]["resolved_C_N_per_kph2"],
-                macro["DRIVETRAIN_AGGREGATE"]["resolved_A_N"], macro["DRIVETRAIN_AGGREGATE"]["resolved_B_N_per_kph"],
+                macro["ROLLING_MINOR"]["resolved_A_N"],
+                macro["ROLLING_MINOR"]["resolved_B_N_per_kph"],
+                macro["ROLLING_MINOR"]["resolved_C_N_per_kph2"],
+                macro["AERO"]["resolved_C_N_per_kph2"],
+                macro["DRIVETRAIN_AGGREGATE"]["resolved_A_N"],
+                macro["DRIVETRAIN_AGGREGATE"]["resolved_B_N_per_kph"],
                 macro["DRIVETRAIN_AGGREGATE"]["resolved_C_N_per_kph2"],
             )
-            actual = tuple(row[name] for name in (
-                "tire_A_final", "tire_B_final", "tire_C_final", "aero_C_coef_Npkph2",
-                "trans_A_coef_N", "trans_B_coef_Npkph", "trans_C_coef_Npkph2",
-            ))
+            actual = tuple(
+                row[name]
+                for name in (
+                    "tire_A_final",
+                    "tire_B_final",
+                    "tire_C_final",
+                    "aero_C_coef_Npkph2",
+                    "trans_A_coef_N",
+                    "trans_B_coef_Npkph",
+                    "trans_C_coef_Npkph2",
+                )
+            )
             mismatches += actual != expected
             try:
                 provenance = json.loads(row["provenance_json"])["component_population_projection"]
@@ -154,12 +168,16 @@ def _semantic_verification(path: Path) -> dict[str, Any]:
                    WHERE v.trans_A_coef_N IS NOT NULL OR v.trans_B_coef_Npkph IS NOT NULL OR v.trans_C_coef_Npkph2 IS NOT NULL"""
             ).fetchone()[0],
         }
-        result["semantic_checks_passed"] = all((
-            projected > 0, mismatches == 0, bad_provenance == 0,
-            result["unauthorized_fine_vde_projections"] == 0,
-            result["fine_adopted_links"] == 0,
-            result["edrive_rows_with_transmission_projection"] == 0,
-        ))
+        result["semantic_checks_passed"] = all(
+            (
+                projected > 0,
+                mismatches == 0,
+                bad_provenance == 0,
+                result["unauthorized_fine_vde_projections"] == 0,
+                result["fine_adopted_links"] == 0,
+                result["edrive_rows_with_transmission_projection"] == 0,
+            )
+        )
         return result
     finally:
         connection.close()
@@ -195,14 +213,40 @@ def _gap_specs(row: dict[str, Any]) -> list[tuple[str, str, str, str]]:
     drive = _normalized_token(row.get("drive_type"))
     macro_unresolved = str(row.get("macro_status")) == "UNRESOLVED"
     if macro_unresolved:
-        result.extend((
-            ("MACRO_UNRESOLVED", "SYSTEM", "MACRO_MODEL_NOT_RESOLVED", "Independent road-load state / architecture evidence"),
-            ("ROADLOAD_STATE_UNRESOLVED", "SYSTEM", "MACRO_INPUT_EVIDENCE_INSUFFICIENT", "Independent set/target road-load evidence"),
-        ))
+        result.extend(
+            (
+                (
+                    "MACRO_UNRESOLVED",
+                    "SYSTEM",
+                    "MACRO_MODEL_NOT_RESOLVED",
+                    "Independent road-load state / architecture evidence",
+                ),
+                (
+                    "ROADLOAD_STATE_UNRESOLVED",
+                    "SYSTEM",
+                    "MACRO_INPUT_EVIDENCE_INSUFFICIENT",
+                    "Independent set/target road-load evidence",
+                ),
+            )
+        )
     if "UNRESOLVED" in architecture:
-        result.append(("ARCHITECTURE_UNRESOLVED", "POWERTRAIN", "ARCHITECTURE_ROUTING_UNRESOLVED", "Powertrain topology and transmission architecture"))
+        result.append(
+            (
+                "ARCHITECTURE_UNRESOLVED",
+                "POWERTRAIN",
+                "ARCHITECTURE_ROUTING_UNRESOLVED",
+                "Powertrain topology and transmission architecture",
+            )
+        )
     if not row.get("application_class"):
-        result.append(("APPLICATION_METADATA_GAP", "VEHICLE", "APPLICATION_CLASS_UNAVAILABLE", "Detailed source vehicle category/application class"))
+        result.append(
+            (
+                "APPLICATION_METADATA_GAP",
+                "VEHICLE",
+                "APPLICATION_CLASS_UNAVAILABLE",
+                "Detailed source vehicle category/application class",
+            )
+        )
     # Fine gaps are research-preparation only and never cause VDE projection.
     for flag, family, domain, evidence in (
         ("tire_available", "TIRE_EVIDENCE_GAP", "TIRE", "Applicable tire specification and RRC evidence"),
@@ -213,14 +257,39 @@ def _gap_specs(row: dict[str, Any]) -> list[tuple[str, str, str, str]]:
             result.append((family, domain, "REFERENCE_COVERAGE_GAP", evidence))
     fixed_edrive = architecture == "EV_FIXED_GEAR"
     if fixed_edrive:
-        result.append(("EDRIVE_FINE_BOUNDARY_GAP", "EDRIVE", "EDRIVE_AGGREGATE_NOT_FINE_IDENTIFIED", "Motor/reducer/final-drive physical boundary evidence"))
+        result.append(
+            (
+                "EDRIVE_FINE_BOUNDARY_GAP",
+                "EDRIVE",
+                "EDRIVE_AGGREGATE_NOT_FINE_IDENTIFIED",
+                "Motor/reducer/final-drive physical boundary evidence",
+            )
+        )
     else:
         if not int(row.get("transmission_available") or 0):
-            result.append(("TRANSMISSION_EVIDENCE_GAP", "TRANSMISSION", "REFERENCE_COVERAGE_GAP", "Transmission hardware/family and loss boundary"))
-        if drive in {"RWD", "AWD", "4WD", "ALL WHEEL DRIVE", "4-WHEEL DRIVE"} and not int(row.get("axle_available") or 0):
-            result.append(("AXLE_EVIDENCE_GAP", "AXLE", "REFERENCE_COVERAGE_GAP", "Axle/differential hardware and loss boundary"))
+            result.append(
+                (
+                    "TRANSMISSION_EVIDENCE_GAP",
+                    "TRANSMISSION",
+                    "REFERENCE_COVERAGE_GAP",
+                    "Transmission hardware/family and loss boundary",
+                )
+            )
+        if drive in {"RWD", "AWD", "4WD", "ALL WHEEL DRIVE", "4-WHEEL DRIVE"} and not int(
+            row.get("axle_available") or 0
+        ):
+            result.append(
+                ("AXLE_EVIDENCE_GAP", "AXLE", "REFERENCE_COVERAGE_GAP", "Axle/differential hardware and loss boundary")
+            )
     if row.get("boundary_status") == "BOUNDARY_UNKNOWN":
-        result.append(("TRANSMISSION_AXLE_BOUNDARY_UNKNOWN", "DRIVETRAIN", "BOUNDARY_UNKNOWN", "Included/excluded final-drive, differential, PTU, axle and hub subsystems"))
+        result.append(
+            (
+                "TRANSMISSION_AXLE_BOUNDARY_UNKNOWN",
+                "DRIVETRAIN",
+                "BOUNDARY_UNKNOWN",
+                "Included/excluded final-drive, differential, PTU, axle and hub subsystems",
+            )
+        )
     # Preserve order while removing duplicate family/domain pairs.
     seen, unique = set(), []
     for item in result:
@@ -237,27 +306,43 @@ def build_gap_inventory(manifest: list[dict[str, Any]], metadata: dict[int, dict
         meta = metadata[int(item["vde_id"])]
         merged = {**item, **meta}
         for family, domain, reason, missing in _gap_specs(merged):
-            rows.append({
-                "vde_id": merged["vde_id"], "vehicle_configuration_id": merged["vehicle_configuration_id"],
-                "program_id": merged.get("program_id"), "make": merged.get("make"), "model": merged.get("model"),
-                "model_year": merged.get("model_year"), "category": merged.get("category"),
-                "application_class": merged.get("application_class"), "architecture_class": merged.get("architecture_class"),
-                "drive_type": merged.get("drive_type"), "transmission_type": merged.get("transmission_type"),
-                "gears": merged.get("gears"), "engine_code": merged.get("engine_code"),
-                "transmission_code": merged.get("transmission_model"), "test_mass_kg": merged.get("test_mass_kg"),
-                "macro_status": merged.get("macro_status"), "macro_model": merged.get("macro_model_type"),
-                "fine_evidence_domains": merged.get("fine_evidence_domains"),
-                "gap_family": family, "gap_domain": domain, "gap_reason_code": reason,
-                "missing_evidence": missing, "current_provenance": merged.get("current_provenance"),
-                "current_confidence": merged.get("macro_status"), "boundary_status": merged.get("boundary_status"),
-                "propulsion_architecture": merged.get("propulsion_architecture"),
-            })
+            rows.append(
+                {
+                    "vde_id": merged["vde_id"],
+                    "vehicle_configuration_id": merged["vehicle_configuration_id"],
+                    "program_id": merged.get("program_id"),
+                    "make": merged.get("make"),
+                    "model": merged.get("model"),
+                    "model_year": merged.get("model_year"),
+                    "category": merged.get("category"),
+                    "application_class": merged.get("application_class"),
+                    "architecture_class": merged.get("architecture_class"),
+                    "drive_type": merged.get("drive_type"),
+                    "transmission_type": merged.get("transmission_type"),
+                    "gears": merged.get("gears"),
+                    "engine_code": merged.get("engine_code"),
+                    "transmission_code": merged.get("transmission_model"),
+                    "test_mass_kg": merged.get("test_mass_kg"),
+                    "macro_status": merged.get("macro_status"),
+                    "macro_model": merged.get("macro_model_type"),
+                    "fine_evidence_domains": merged.get("fine_evidence_domains"),
+                    "gap_family": family,
+                    "gap_domain": domain,
+                    "gap_reason_code": reason,
+                    "missing_evidence": missing,
+                    "current_provenance": merged.get("current_provenance"),
+                    "current_confidence": merged.get("macro_status"),
+                    "boundary_status": merged.get("boundary_status"),
+                    "propulsion_architecture": merged.get("propulsion_architecture"),
+                }
+            )
     return sorted(rows, key=lambda row: (str(row["gap_family"]), str(row["gap_domain"]), int(row["vde_id"])))
 
 
 def _group_identity(row: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     common = {
-        "gap_family": row["gap_family"], "domain": row["gap_domain"],
+        "gap_family": row["gap_family"],
+        "domain": row["gap_domain"],
         "architecture": _normalized_token(row.get("architecture_class")),
         "drive": _normalized_token(row.get("drive_type")),
     }
@@ -304,11 +389,17 @@ def group_gap_inventory(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         identities[key] = identity
     result = []
     impact_weight = {
-        "MACRO_UNRESOLVED": 5, "ARCHITECTURE_UNRESOLVED": 5, "ROADLOAD_STATE_UNRESOLVED": 4,
-        "TRANSMISSION_AXLE_BOUNDARY_UNKNOWN": 4, "EDRIVE_FINE_BOUNDARY_GAP": 4,
-        "APPLICATION_METADATA_GAP": 3, "TRANSMISSION_EVIDENCE_GAP": 3,
-        "AXLE_EVIDENCE_GAP": 3, "TIRE_EVIDENCE_GAP": 2,
-        "BRAKE_EVIDENCE_GAP": 2, "HUB_BEARING_EVIDENCE_GAP": 2,
+        "MACRO_UNRESOLVED": 5,
+        "ARCHITECTURE_UNRESOLVED": 5,
+        "ROADLOAD_STATE_UNRESOLVED": 4,
+        "TRANSMISSION_AXLE_BOUNDARY_UNKNOWN": 4,
+        "EDRIVE_FINE_BOUNDARY_GAP": 4,
+        "APPLICATION_METADATA_GAP": 3,
+        "TRANSMISSION_EVIDENCE_GAP": 3,
+        "AXLE_EVIDENCE_GAP": 3,
+        "TIRE_EVIDENCE_GAP": 2,
+        "BRAKE_EVIDENCE_GAP": 2,
+        "HUB_BEARING_EVIDENCE_GAP": 2,
     }
     for key, members in sorted(grouped.items()):
         identity = identities[key]
@@ -320,32 +411,54 @@ def group_gap_inventory(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         priority = "P0" if score >= 500 else "P1" if score >= 100 else "P2" if score >= 20 else "P3"
         reuse = "HIGH" if len(vdes) >= 20 else "MEDIUM" if len(vdes) >= 5 else "LOW"
         digest = sha256(key.encode("utf-8")).hexdigest().upper()[:16]
+
         def single(field: str) -> Any:
             values = sorted({_normalized_token(row.get(field)) for row in members if _normalized_token(row.get(field))})
             return values[0] if len(values) == 1 else ("MULTIPLE" if values else None)
-        hardware_codes = sorted({
-            _normalized_token(row.get(field)) for row in members for field in ("transmission_code", "engine_code")
-            if _normalized_token(row.get(field))
-        })
-        result.append({
-            "research_group_id": f"RG-{domain[:5]}-{digest}", "gap_family": family, "domain": domain,
-            "identity_tier": identity["tier"], "vde_count": len(vdes), "vehicle_configuration_count": len(vcs),
-            "make": single("make"), "model_family": single("model"),
-            "model_year_min": min(years) if years else None, "model_year_max": max(years) if years else None,
-            "application_class": single("application_class"), "architecture_class": single("architecture_class"),
-            "drive_type": single("drive_type"), "transmission_type": single("transmission_type"),
-            "gears": single("gears"), "known_hardware_codes": ";".join(hardware_codes),
-            "front_rear_position": "FRONT_AND_REAR_REQUIRED" if domain == "HUB_BEARING" else None,
-            "current_evidence_status": single("current_confidence"),
-            "current_boundary_status": single("boundary_status"),
-            "missing_evidence": single("missing_evidence"), "research_goal": _research_goal(family),
-            "reuse_potential": reuse, "priority": priority, "priority_score": score,
-            "priority_reason": f"{len(vdes)} VDE(s) x impact {impact_weight[family]} x identity leverage {6-int(identity['tier'])}",
-            "suggested_source_types": "OEM_TECHNICAL;REGULATORY_CERTIFICATION;SAE_TECHNICAL;SUPPLIER_TECHNICAL;STRUCTURED_TECHNICAL_DB",
-            "stop_condition": "EXACT_OR_STRONG_REUSABLE_EVIDENCE_FOUND;OTHERWISE_CREDIBLE_SOURCE_FAMILIES_EXHAUSTED_OR_NOT_FOUND",
-            "representative_vde_ids": ";".join(str(value) for value in vdes[:10]),
-        })
-    return sorted(result, key=lambda row: (str(row["priority"]), -int(row["priority_score"]), str(row["research_group_id"])))
+
+        hardware_codes = sorted(
+            {
+                _normalized_token(row.get(field))
+                for row in members
+                for field in ("transmission_code", "engine_code")
+                if _normalized_token(row.get(field))
+            }
+        )
+        result.append(
+            {
+                "research_group_id": f"RG-{domain[:5]}-{digest}",
+                "gap_family": family,
+                "domain": domain,
+                "identity_tier": identity["tier"],
+                "vde_count": len(vdes),
+                "vehicle_configuration_count": len(vcs),
+                "make": single("make"),
+                "model_family": single("model"),
+                "model_year_min": min(years) if years else None,
+                "model_year_max": max(years) if years else None,
+                "application_class": single("application_class"),
+                "architecture_class": single("architecture_class"),
+                "drive_type": single("drive_type"),
+                "transmission_type": single("transmission_type"),
+                "gears": single("gears"),
+                "known_hardware_codes": ";".join(hardware_codes),
+                "front_rear_position": "FRONT_AND_REAR_REQUIRED" if domain == "HUB_BEARING" else None,
+                "current_evidence_status": single("current_confidence"),
+                "current_boundary_status": single("boundary_status"),
+                "missing_evidence": single("missing_evidence"),
+                "research_goal": _research_goal(family),
+                "reuse_potential": reuse,
+                "priority": priority,
+                "priority_score": score,
+                "priority_reason": f"{len(vdes)} VDE(s) x impact {impact_weight[family]} x identity leverage {6 - int(identity['tier'])}",
+                "suggested_source_types": "OEM_TECHNICAL;REGULATORY_CERTIFICATION;SAE_TECHNICAL;SUPPLIER_TECHNICAL;STRUCTURED_TECHNICAL_DB",
+                "stop_condition": "EXACT_OR_STRONG_REUSABLE_EVIDENCE_FOUND;OTHERWISE_CREDIBLE_SOURCE_FAMILIES_EXHAUSTED_OR_NOT_FOUND",
+                "representative_vde_ids": ";".join(str(value) for value in vdes[:10]),
+            }
+        )
+    return sorted(
+        result, key=lambda row: (str(row["priority"]), -int(row["priority_score"]), str(row["research_group_id"]))
+    )
 
 
 def _gap_summary(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -357,37 +470,65 @@ def _gap_summary(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
     result = []
     for family, domain in sorted({(str(row["gap_family"]), str(row["domain"])) for row in groups}):
         selected = [row for row in groups if row["gap_family"] == family and row["domain"] == domain]
-        result.append({
-            "gap_family": family, "domain": domain, "research_group_count": len(selected),
-            "vde_gap_count": sum(int(row["vde_count"]) for row in selected),
-            "p0_groups": sum(row["priority"] == "P0" for row in selected),
-            "p1_groups": sum(row["priority"] == "P1" for row in selected),
-            "p2_groups": sum(row["priority"] == "P2" for row in selected),
-            "p3_groups": sum(row["priority"] == "P3" for row in selected),
-        })
+        result.append(
+            {
+                "gap_family": family,
+                "domain": domain,
+                "research_group_count": len(selected),
+                "vde_gap_count": sum(int(row["vde_count"]) for row in selected),
+                "p0_groups": sum(row["priority"] == "P0" for row in selected),
+                "p1_groups": sum(row["priority"] == "P1" for row in selected),
+                "p2_groups": sum(row["priority"] == "P2" for row in selected),
+                "p3_groups": sum(row["priority"] == "P3" for row in selected),
+            }
+        )
     return result
 
 
 def _write_jsonl(path: Path, rows: Iterable[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows), encoding="utf-8")
+    path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows), encoding="utf-8"
+    )
 
 
 def _gap_report(inventory: list[dict[str, Any]], groups: list[dict[str, Any]]) -> str:
     families = Counter(row["gap_family"] for row in inventory)
     lines = [
-        "# Research Gap Inventory", "",
-        "This is a deterministic handoff inventory. External searches, LLM classification and component assignment changes: **0**.", "",
+        "# Research Gap Inventory",
+        "",
+        "This is a deterministic handoff inventory. External searches, LLM classification and component assignment changes: **0**.",
+        "",
         f"- VDE-gap rows: **{len(inventory):,}**",
         f"- Unique reusable research groups: **{len(groups):,}**",
-        f"- Unique VDEs represented: **{len({int(row['vde_id']) for row in inventory}):,}**", "",
-        "## Gap families", "", "| Family | VDE-gap rows |", "|---|---:|",
+        f"- Unique VDEs represented: **{len({int(row['vde_id']) for row in inventory}):,}**",
+        "",
+        "## Gap families",
+        "",
+        "| Family | VDE-gap rows |",
+        "|---|---:|",
     ]
     lines.extend(f"| {family} | {count} |" for family, count in sorted(families.items()))
-    lines.extend(["", "## Top 20 groups by leverage", "", "| Priority | Group | Family | Domain | VDEs | Identity tier | Goal |", "|---|---|---|---|---:|---:|---|"])
+    lines.extend(
+        [
+            "",
+            "## Top 20 groups by leverage",
+            "",
+            "| Priority | Group | Family | Domain | VDEs | Identity tier | Goal |",
+            "|---|---|---|---|---:|---:|---|",
+        ]
+    )
     for row in groups[:20]:
-        lines.append(f"| {row['priority']} | {row['research_group_id']} | {row['gap_family']} | {row['domain']} | {row['vde_count']} | {row['identity_tier']} | {row['research_goal']} |")
-    lines.extend(["", "Every group permits `NOT_FOUND`/`UNRESOLVED` through its explicit stop condition. Research outputs must stage evidence before deterministic promotion.", ""])
+        lines.append(
+            f"| {row['priority']} | {row['research_group_id']} | {row['gap_family']} | {row['domain']} | {row['vde_count']} | {row['identity_tier']} | {row['research_goal']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "Every group permits `NOT_FOUND`/`UNRESOLVED` through its explicit stop condition. Research outputs must stage evidence before deterministic promotion.",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -407,9 +548,12 @@ def execute_canonical_materialization_and_handoff(
     pre = _snapshot(candidate)
     if pre["sha256"] != expected_source_sha256:
         result = {
-            "method_version": METHOD_VERSION, "final_recommendation": STOP_CHANGED,
-            "candidate_path": str(candidate), "expected_sha256": expected_source_sha256,
-            "actual_sha256": pre["sha256"], "database_written": False,
+            "method_version": METHOD_VERSION,
+            "final_recommendation": STOP_CHANGED,
+            "candidate_path": str(candidate),
+            "expected_sha256": expected_source_sha256,
+            "actual_sha256": pre["sha256"],
+            "database_written": False,
         }
         (output_dir / "execution_summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         return result
@@ -427,9 +571,12 @@ def execute_canonical_materialization_and_handoff(
     if backup_hash != pre["sha256"]:
         raise RuntimeError("Byte-for-byte backup hash mismatch")
     backup_manifest = {
-        "created_at_utc": datetime.now(timezone.utc).isoformat(), "original_path": str(candidate),
-        "backup_path": str(backup), "original_sha256": pre["sha256"],
-        "backup_sha256": backup_hash, "rollback": "Replace candidate with this backup after closing SQLite connections.",
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "original_path": str(candidate),
+        "backup_path": str(backup),
+        "original_sha256": pre["sha256"],
+        "backup_sha256": backup_hash,
+        "rollback": "Replace candidate with this backup after closing SQLite connections.",
     }
     (output_dir / "canonical_backup_manifest.json").write_text(json.dumps(backup_manifest, indent=2), encoding="utf-8")
 
@@ -441,7 +588,9 @@ def execute_canonical_materialization_and_handoff(
         manifest, resolution_manifest = _build_manifest(candidate, fine_by_vde)
         manifest_hash = sha256(_csv_bytes(manifest)).hexdigest().upper()
         if manifest_hash != expected_manifest_sha256:
-            raise RuntimeError(f"Validated manifest changed: expected={expected_manifest_sha256}, actual={manifest_hash}")
+            raise RuntimeError(
+                f"Validated manifest changed: expected={expected_manifest_sha256}, actual={manifest_hash}"
+            )
         conflicts = [row for row in manifest if row["conflict_reason"]]
         connection = sqlite3.connect(candidate)
         connection.row_factory = sqlite3.Row
@@ -462,21 +611,31 @@ def execute_canonical_materialization_and_handoff(
             connection.close()
         second_hash = file_sha256(candidate)
         post = _snapshot(candidate)
-        idempotent = all((
-            macro_second["inserted_resolution_rows"] == 0, macro_second["inserted_links"] == 0,
-            second_apply["vde_rows_changed"] == 0,
-            second_apply["fine_component_resolutions_inserted"] == 0,
-            second_apply["fine_supporting_links_inserted"] == 0,
-            first_hash == second_hash,
-        ))
+        idempotent = all(
+            (
+                macro_second["inserted_resolution_rows"] == 0,
+                macro_second["inserted_links"] == 0,
+                second_apply["vde_rows_changed"] == 0,
+                second_apply["fine_component_resolutions_inserted"] == 0,
+                second_apply["fine_supporting_links_inserted"] == 0,
+                first_hash == second_hash,
+            )
+        )
         protected_unchanged = _protected_equal(pre, post)
         core_counts_unchanged = _core_counts_equal(pre, post)
         schema_unchanged = pre["schema_sha256"] == post["schema_sha256"]
-        gates = all((
-            post["quick_check"] == "ok", post["foreign_key_issues"] == 0,
-            protected_unchanged, core_counts_unchanged, schema_unchanged,
-            semantic["semantic_checks_passed"], idempotent, not conflicts,
-        ))
+        gates = all(
+            (
+                post["quick_check"] == "ok",
+                post["foreign_key_issues"] == 0,
+                protected_unchanged,
+                core_counts_unchanged,
+                schema_unchanged,
+                semantic["semantic_checks_passed"],
+                idempotent,
+                not conflicts,
+            )
+        )
         if not gates:
             raise RuntimeError("Canonical post-write validation gate failed")
 
@@ -495,20 +654,36 @@ def execute_canonical_materialization_and_handoff(
             {"metric": "macro_component_resolution_inserted", "value": macro_first["inserted_resolution_rows"]},
             {"metric": "macro_links_inserted", "value": macro_first["inserted_links"]},
             {"metric": "vde_rows_projected", "value": first_apply["vde_rows_changed"]},
-            {"metric": "fine_reference_resolutions_inserted", "value": first_apply["fine_component_resolutions_inserted"]},
+            {
+                "metric": "fine_reference_resolutions_inserted",
+                "value": first_apply["fine_component_resolutions_inserted"],
+            },
             {"metric": "fine_supporting_links_inserted", "value": first_apply["fine_supporting_links_inserted"]},
             {"metric": "conflicts_skipped", "value": len(conflicts)},
-            {"metric": "edrive_retained_without_transmission_projection", "value": semantic["edrive_macro_resolutions"]},
+            {
+                "metric": "edrive_retained_without_transmission_projection",
+                "value": semantic["edrive_macro_resolutions"],
+            },
         ]
         _write_csv(output_dir / "canonical_write_summary.csv", write_summary)
-        before_after = {"candidate_path": str(candidate), "before": pre, "after_first": post_first, "after_second": post}
-        (output_dir / "canonical_before_after_hashes.json").write_text(json.dumps(before_after, indent=2), encoding="utf-8")
-        (output_dir / "canonical_semantic_verification.json").write_text(json.dumps(semantic, indent=2), encoding="utf-8")
+        before_after = {
+            "candidate_path": str(candidate),
+            "before": pre,
+            "after_first": post_first,
+            "after_second": post,
+        }
+        (output_dir / "canonical_before_after_hashes.json").write_text(
+            json.dumps(before_after, indent=2), encoding="utf-8"
+        )
+        (output_dir / "canonical_semantic_verification.json").write_text(
+            json.dumps(semantic, indent=2), encoding="utf-8"
+        )
         (output_dir / "canonical_integrity_check.txt").write_text(
             f"quick_check={post['quick_check']}\nforeign_key_issues={post['foreign_key_issues']}\n"
             f"protected_fields_unchanged={'YES' if protected_unchanged else 'NO'}\n"
             f"core_row_counts_unchanged={'YES' if core_counts_unchanged else 'NO'}\n"
-            f"schema_unchanged={'YES' if schema_unchanged else 'NO'}\n", encoding="utf-8"
+            f"schema_unchanged={'YES' if schema_unchanged else 'NO'}\n",
+            encoding="utf-8",
         )
         (output_dir / "canonical_idempotency_check.txt").write_text(
             f"second_macro_resolution_inserts={macro_second['inserted_resolution_rows']}\n"
@@ -517,29 +692,45 @@ def execute_canonical_materialization_and_handoff(
             f"second_fine_resolution_inserts={second_apply['fine_component_resolutions_inserted']}\n"
             f"second_fine_link_inserts={second_apply['fine_supporting_links_inserted']}\n"
             f"second_hash_unchanged={'YES' if first_hash == second_hash else 'NO'}\n"
-            f"IDEMPOTENT={'YES' if idempotent else 'NO'}\n", encoding="utf-8"
+            f"IDEMPOTENT={'YES' if idempotent else 'NO'}\n",
+            encoding="utf-8",
         )
         final = FINAL_WITH_GAPS if groups else FINAL_COMPLETE
         result = {
-            "method_version": METHOD_VERSION, "scale_method_version": SCALE_METHOD_VERSION,
-            "final_recommendation": final, "candidate_path": str(candidate),
-            "candidate_sha256_before": pre["sha256"], "candidate_sha256_after": post["sha256"],
-            "backup_path": str(backup), "backup_sha256": backup_hash,
-            "validated_manifest_sha256": manifest_hash, "macro_first": macro_first,
-            "first_apply": first_apply, "macro_second": macro_second, "second_apply": second_apply,
-            "semantic_verification": semantic, "integrity": {
-                "quick_check": post["quick_check"], "foreign_key_issues": post["foreign_key_issues"],
+            "method_version": METHOD_VERSION,
+            "scale_method_version": SCALE_METHOD_VERSION,
+            "final_recommendation": final,
+            "candidate_path": str(candidate),
+            "candidate_sha256_before": pre["sha256"],
+            "candidate_sha256_after": post["sha256"],
+            "backup_path": str(backup),
+            "backup_sha256": backup_hash,
+            "validated_manifest_sha256": manifest_hash,
+            "macro_first": macro_first,
+            "first_apply": first_apply,
+            "macro_second": macro_second,
+            "second_apply": second_apply,
+            "semantic_verification": semantic,
+            "integrity": {
+                "quick_check": post["quick_check"],
+                "foreign_key_issues": post["foreign_key_issues"],
                 "protected_fields_unchanged": protected_unchanged,
-                "core_row_counts_unchanged": core_counts_unchanged, "schema_unchanged": schema_unchanged,
+                "core_row_counts_unchanged": core_counts_unchanged,
+                "schema_unchanged": schema_unchanged,
                 "idempotent": idempotent,
             },
-            "research_gap_vde_rows": len(gap_inventory), "research_gap_groups": len(groups),
-            "research_gap_unique_vdes": len({int(row['vde_id']) for row in gap_inventory}),
+            "research_gap_vde_rows": len(gap_inventory),
+            "research_gap_groups": len(groups),
+            "research_gap_unique_vdes": len({int(row["vde_id"]) for row in gap_inventory}),
             "gap_families": dict(sorted(Counter(row["gap_family"] for row in gap_inventory).items())),
-            "external_search_count": 0, "llm_call_count": 0, "production_db_written": False,
+            "external_search_count": 0,
+            "llm_call_count": 0,
+            "production_db_written": False,
             "canonical_candidate_written": True,
         }
-        (output_dir / "execution_summary.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+        (output_dir / "execution_summary.json").write_text(
+            json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
         (output_dir / "canonical_materialization_report.md").write_text(
             _canonical_report(result, write_summary, groups), encoding="utf-8"
         )
@@ -551,10 +742,14 @@ def execute_canonical_materialization_and_handoff(
         if file_sha256(candidate) != pre["sha256"]:
             raise RuntimeError("Canonical rollback failed") from exc
         result = {
-            "method_version": METHOD_VERSION, "final_recommendation": FAILED,
-            "candidate_path": str(candidate), "candidate_restored_from_backup": True,
-            "candidate_sha256": file_sha256(candidate), "backup_path": str(backup),
-            "error": f"{type(exc).__name__}: {exc}", "production_db_written": False,
+            "method_version": METHOD_VERSION,
+            "final_recommendation": FAILED,
+            "candidate_path": str(candidate),
+            "candidate_restored_from_backup": True,
+            "candidate_sha256": file_sha256(candidate),
+            "backup_path": str(backup),
+            "error": f"{type(exc).__name__}: {exc}",
+            "production_db_written": False,
         }
         (output_dir / "execution_summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         raise
@@ -563,41 +758,72 @@ def execute_canonical_materialization_and_handoff(
 def _canonical_report(summary: dict[str, Any], write_rows: list[dict[str, Any]], groups: list[dict[str, Any]]) -> str:
     semantic, integrity = summary["semantic_verification"], summary["integrity"]
     lines = [
-        "# Canonical Component Population & Research Gap Handoff", "",
-        f"## {summary['final_recommendation']}", "",
-        "## Canonical state and backup", "",
+        "# Canonical Component Population & Research Gap Handoff",
+        "",
+        f"## {summary['final_recommendation']}",
+        "",
+        "## Canonical state and backup",
+        "",
         f"- Candidate: `{summary['candidate_path']}`",
         f"- SHA256 before: `{summary['candidate_sha256_before']}`",
         f"- SHA256 after: `{summary['candidate_sha256_after']}`",
         f"- Backup: `{summary['backup_path']}`",
-        f"- Backup SHA256: `{summary['backup_sha256']}`", "",
-        "## Materialization", "", "| Metric | Value |", "|---|---:|",
+        f"- Backup SHA256: `{summary['backup_sha256']}`",
+        "",
+        "## Materialization",
+        "",
+        "| Metric | Value |",
+        "|---|---:|",
     ]
     lines.extend(f"| {row['metric']} | {row['value']} |" for row in write_rows)
-    lines.extend(["", "## Verification", "",
-        f"- quick_check: **{integrity['quick_check']}**",
-        f"- foreign key issues: **{integrity['foreign_key_issues']}**",
-        f"- protected fields unchanged: **{integrity['protected_fields_unchanged']}**",
-        f"- core row counts unchanged: **{integrity['core_row_counts_unchanged']}**",
-        f"- schema unchanged: **{integrity['schema_unchanged']}**",
-        f"- slot-to-macro mismatches: **{semantic['slot_to_macro_mismatches']}**",
-        f"- unauthorized fine projections: **{semantic['unauthorized_fine_vde_projections']}**",
-        f"- idempotent second run: **{integrity['idempotent']}**", "",
-        "## Research-gap handoff", "",
-        f"- VDE-gap rows: **{summary['research_gap_vde_rows']:,}**",
-        f"- Unique reusable research groups: **{summary['research_gap_groups']:,}**",
-        f"- Unique VDEs represented: **{summary['research_gap_unique_vdes']:,}**",
-        "- External searches / LLM calls: **0 / 0**", "",
-        "## Top 20 groups", "", "| Priority | Group | Family | VDEs | Goal |", "|---|---|---|---:|---|",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Verification",
+            "",
+            f"- quick_check: **{integrity['quick_check']}**",
+            f"- foreign key issues: **{integrity['foreign_key_issues']}**",
+            f"- protected fields unchanged: **{integrity['protected_fields_unchanged']}**",
+            f"- core row counts unchanged: **{integrity['core_row_counts_unchanged']}**",
+            f"- schema unchanged: **{integrity['schema_unchanged']}**",
+            f"- slot-to-macro mismatches: **{semantic['slot_to_macro_mismatches']}**",
+            f"- unauthorized fine projections: **{semantic['unauthorized_fine_vde_projections']}**",
+            f"- idempotent second run: **{integrity['idempotent']}**",
+            "",
+            "## Research-gap handoff",
+            "",
+            f"- VDE-gap rows: **{summary['research_gap_vde_rows']:,}**",
+            f"- Unique reusable research groups: **{summary['research_gap_groups']:,}**",
+            f"- Unique VDEs represented: **{summary['research_gap_unique_vdes']:,}**",
+            "- External searches / LLM calls: **0 / 0**",
+            "",
+            "## Top 20 groups",
+            "",
+            "| Priority | Group | Family | VDEs | Goal |",
+            "|---|---|---|---:|---|",
+        ]
+    )
     for row in groups[:20]:
-        lines.append(f"| {row['priority']} | {row['research_group_id']} | {row['gap_family']} | {row['vde_count']} | {row['research_goal']} |")
-    lines.extend(["", "## Next step", "", "Run the Technical Research Agent against `research_agent_handoff.jsonl`, writing results to staging evidence only. Do not directly overwrite canonical VDE component values.", ""])
+        lines.append(
+            f"| {row['priority']} | {row['research_group_id']} | {row['gap_family']} | {row['vde_count']} | {row['research_goal']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## Next step",
+            "",
+            "Run the Technical Research Agent against `research_agent_handoff.jsonl`, writing results to staging evidence only. Do not directly overwrite canonical VDE component values.",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
 __all__ = [
-    "EXPECTED_MANIFEST_SHA256", "EXPECTED_SOURCE_SHA256", "build_gap_inventory",
-    "canonical_candidate_path", "execute_canonical_materialization_and_handoff",
+    "EXPECTED_MANIFEST_SHA256",
+    "EXPECTED_SOURCE_SHA256",
+    "build_gap_inventory",
+    "canonical_candidate_path",
+    "execute_canonical_materialization_and_handoff",
     "group_gap_inventory",
 ]

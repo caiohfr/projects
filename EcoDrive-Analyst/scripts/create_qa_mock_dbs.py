@@ -19,9 +19,7 @@ from src.vde_core.qa_mock_data import (
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Create deterministic QA SQLite databases for VDE Setup v2.2."
-    )
+    parser = argparse.ArgumentParser(description="Create deterministic QA SQLite databases for VDE Setup v2.2.")
     parser.add_argument(
         "--output",
         default=str(DEFAULT_QA_DB_PATH),
@@ -39,14 +37,10 @@ def main() -> int:
     args = parse_args()
     output_path = Path(args.output)
     if output_path.exists() and not args.overwrite:
-        raise SystemExit(
-            f"QA database already exists: {output_path}\n"
-            "Re-run with --overwrite to replace it."
-        )
+        raise SystemExit(f"QA database already exists: {output_path}\nRe-run with --overwrite to replace it.")
     if args.overwrite and not is_safe_qa_db_path(output_path):
         raise SystemExit(
-            f"Refusing to overwrite a non-QA database path: {output_path}\n"
-            f"Choose a path under {QA_DATA_DIR}."
+            f"Refusing to overwrite a non-QA database path: {output_path}\nChoose a path under {QA_DATA_DIR}."
         )
 
     created_path = seed_qa_database(output_path, overwrite=args.overwrite)
@@ -54,7 +48,9 @@ def main() -> int:
     print(f"Created deterministic QA database: {created_path}")
     print(f"Baselines seeded: {len(manifest['baselines'])}")
     print(f"Tires seeded: {len(manifest['tires'])}")
-    print(f"Golden scenario: {manifest['golden_scenario']['baseline_qa_id']} + {manifest['golden_scenario']['tire_qa_id']}")
+    print(
+        f"Golden scenario: {manifest['golden_scenario']['baseline_qa_id']} + {manifest['golden_scenario']['tire_qa_id']}"
+    )
     return 0
 
 

@@ -1,4 +1,5 @@
 """Generate the v0.4.1a numeric-cleanup and final frozen BMW benchmark."""
+
 from __future__ import annotations
 
 import argparse

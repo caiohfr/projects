@@ -89,7 +89,7 @@ def _query_rows(connection: sqlite3.Connection, sql: str) -> Iterator[Sequence[o
 
 
 def _table_rows(connection: sqlite3.Connection, table: str, order_by: str) -> Iterator[Sequence[object]]:
-    cursor = connection.execute(f'SELECT * FROM {_quote_identifier(table)} ORDER BY {order_by}')
+    cursor = connection.execute(f"SELECT * FROM {_quote_identifier(table)} ORDER BY {order_by}")
     yield tuple(item[0] for item in cursor.description or ())
     yield from cursor
 
@@ -104,12 +104,25 @@ def _db_inventory(connection: sqlite3.Connection) -> Iterator[Sequence[object]]:
         columns = list(connection.execute(f"PRAGMA table_info({_quote_identifier(name)})"))
         count = int(connection.execute(f"SELECT COUNT(*) FROM {_quote_identifier(name)}").fetchone()[0])
         pk = ",".join(str(row[1]) for row in sorted(columns, key=lambda row: row[5] or 9999) if row[5])
-        note = "Group-estimated v0 materialization" if name.startswith("rolling_minor_group_") else "Original Sprint 12 object; unchanged"
+        note = (
+            "Group-estimated v0 materialization"
+            if name.startswith("rolling_minor_group_")
+            else "Original Sprint 12 object; unchanged"
+        )
         yield (name, kind, count, len(columns), pk, note)
 
 
 def _schema_rows(connection: sqlite3.Connection) -> Iterator[Sequence[object]]:
-    yield ("object", "object_type", "ordinal", "column", "sqlite_type", "not_null", "default_value", "primary_key_order")
+    yield (
+        "object",
+        "object_type",
+        "ordinal",
+        "column",
+        "sqlite_type",
+        "not_null",
+        "default_value",
+        "primary_key_order",
+    )
     objects = connection.execute(
         "SELECT name,type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY type,name"
     ).fetchall()
@@ -121,12 +134,17 @@ def _schema_rows(connection: sqlite3.Connection) -> Iterator[Sequence[object]]:
 def _coverage_rows(connection: sqlite3.Connection) -> list[tuple[object, ...]]:
     total = int(connection.execute("SELECT COUNT(*) FROM vde").fetchone()[0])
     estimates = int(connection.execute("SELECT COUNT(*) FROM rolling_minor_group_estimate_v0").fetchone()[0])
+
     def supporting(boundary: str) -> int:
-        return int(connection.execute(
-            "SELECT COUNT(DISTINCT l.vde_id) FROM vde_component_resolution l "
-            "JOIN component_resolution cr USING(component_resolution_id) "
-            "WHERE cr.boundary=? AND l.adoption_role='SUPPORTING'", (boundary,)
-        ).fetchone()[0])
+        return int(
+            connection.execute(
+                "SELECT COUNT(DISTINCT l.vde_id) FROM vde_component_resolution l "
+                "JOIN component_resolution cr USING(component_resolution_id) "
+                "WHERE cr.boundary=? AND l.adoption_role='SUPPORTING'",
+                (boundary,),
+            ).fetchone()[0]
+        )
+
     values = (
         ("TOTAL_VDE", total, "Authoritative VDE population"),
         ("ROLLING_MINOR_ADOPTED", estimates, "Authoritative macro base for v0 estimates"),
@@ -137,7 +155,10 @@ def _coverage_rows(connection: sqlite3.Connection) -> list[tuple[object, ...]]:
         ("TRANSMISSION_SUPPORTING_REFERENCE_VDE", supporting("TRANSMISSION"), "Reference only; boundary-uncertain"),
         ("MACRO_UNRESOLVED", total - estimates, "Intentionally left without fine estimates"),
     )
-    return [("metric", "vde_count", "pct_total_vde", "interpretation"), *[(name, count, count / total, note) for name, count, note in values]]
+    return [
+        ("metric", "vde_count", "pct_total_vde", "interpretation"),
+        *[(name, count, count / total, note) for name, count, note in values],
+    ]
 
 
 def _share_summary(connection: sqlite3.Connection) -> list[tuple[object, ...]]:
@@ -145,12 +166,16 @@ def _share_summary(connection: sqlite3.Connection) -> list[tuple[object, ...]]:
         (str(row[0]), str(row[1])): float(row[2])
         for row in connection.execute("SELECT component,drive_group,p50_share FROM rolling_minor_group_prior_v0")
     }
-    output: list[tuple[object, ...]] = [("drive_group", "brake_p50_share", "hub_p50_share", "tire_other_residual_p50_share", "hub_prior_scope")]
+    output: list[tuple[object, ...]] = [
+        ("drive_group", "brake_p50_share", "hub_p50_share", "tire_other_residual_p50_share", "hub_prior_scope")
+    ]
     for drive in ("FWD", "RWD", "AWD", "4WD", "UNKNOWN"):
         brake_key = ("BRAKE", drive if ("BRAKE", drive) in rows else "GLOBAL")
         hub_key = ("HUB_BEARING", drive if ("HUB_BEARING", drive) in rows else "GLOBAL")
         brake, hub = rows[brake_key], rows[hub_key]
-        output.append((drive, brake, hub, 1.0 - brake - hub, "DRIVE_TYPE" if hub_key[1] != "GLOBAL" else "GLOBAL_FALLBACK"))
+        output.append(
+            (drive, brake, hub, 1.0 - brake - hub, "DRIVE_TYPE" if hub_key[1] != "GLOBAL" else "GLOBAL_FALLBACK")
+        )
     return output
 
 
@@ -158,6 +183,7 @@ def _checks(connection: sqlite3.Connection, qa: dict[str, object], csv_dir: Path
     def csv_count(name: str) -> int:
         with (csv_dir / name).open(encoding="utf-8-sig", newline="") as handle:
             return max(sum(1 for _ in csv.reader(handle)) - 1, 0)
+
     estimate_count = int(connection.execute("SELECT COUNT(*) FROM rolling_minor_group_estimate_v0").fetchone()[0])
     prior_count = int(connection.execute("SELECT COUNT(*) FROM rolling_minor_group_prior_v0").fetchone()[0])
     checks = [
@@ -168,12 +194,31 @@ def _checks(connection: sqlite3.Connection, qa: dict[str, object], csv_dir: Path
         ("Estimate CSV rows", csv_count("ROLLING_MINOR_GROUP_ESTIMATED_V0.csv"), estimate_count),
         ("Prior DB rows", prior_count, EXPECTED_TABLES["rolling_minor_group_prior_v0"]),
         ("Prior CSV rows", csv_count("ROLLING_MINOR_GROUP_PRIORS_V0.csv"), prior_count),
-        ("Non-positive residual cases", int(connection.execute("SELECT COUNT(*) FROM rolling_minor_group_estimate_v0 WHERE residual_min_force_10_70mph_N<=0").fetchone()[0]), 0),
-        ("Bad method rows", int(connection.execute("SELECT COUNT(*) FROM rolling_minor_group_estimate_v0 WHERE method<>?", (METHOD,)).fetchone()[0]), 0),
+        (
+            "Non-positive residual cases",
+            int(
+                connection.execute(
+                    "SELECT COUNT(*) FROM rolling_minor_group_estimate_v0 WHERE residual_min_force_10_70mph_N<=0"
+                ).fetchone()[0]
+            ),
+            0,
+        ),
+        (
+            "Bad method rows",
+            int(
+                connection.execute(
+                    "SELECT COUNT(*) FROM rolling_minor_group_estimate_v0 WHERE method<>?", (METHOD,)
+                ).fetchone()[0]
+            ),
+            0,
+        ),
         ("Fine semantic label", "GROUP_ESTIMATED_PROXY", "GROUP_ESTIMATED_PROXY"),
         ("Tire residual semantic label", "TIRE_OTHER_MINOR_RESIDUAL", "TIRE_OTHER_MINOR_RESIDUAL"),
     ]
-    return [("check", "actual", "expected", "status"), *[(name, actual, expected, "PASS" if actual == expected else "FAIL") for name, actual, expected in checks]]
+    return [
+        ("check", "actual", "expected", "status"),
+        *[(name, actual, expected, "PASS" if actual == expected else "FAIL") for name, actual, expected in checks],
+    ]
 
 
 def export(db_path: Path, package_dir: Path, output: Path, manifest_path: Path) -> dict[str, object]:
@@ -186,7 +231,9 @@ def export(db_path: Path, package_dir: Path, output: Path, manifest_path: Path) 
     try:
         quick = connection.execute("PRAGMA quick_check").fetchone()[0]
         fk_issues = len(connection.execute("PRAGMA foreign_key_check").fetchall())
-        counts = {table: int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]) for table in EXPECTED_TABLES}
+        counts = {
+            table: int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]) for table in EXPECTED_TABLES
+        }
         if quick != "ok" or fk_issues != 0 or counts != EXPECTED_TABLES:
             raise RuntimeError(f"DB gate failed: quick={quick}, fk={fk_issues}, counts={counts}")
         summary = [
@@ -224,14 +271,35 @@ def export(db_path: Path, package_dir: Path, output: Path, manifest_path: Path) 
         with tempfile.TemporaryDirectory(prefix="ecodrive_rm_group_xlsx_") as temp:
             writer = _XlsxWriter(Path(temp))
             writer.add_sheet(position=1, name="00_README", rows=readme, filter_header_row=None, column_styles={2: 3})
-            writer.add_sheet(position=2, name="01_CLOSURE_SUMMARY", rows=summary, filter_header_row=1, column_styles={3: 3})
+            writer.add_sheet(
+                position=2, name="01_CLOSURE_SUMMARY", rows=summary, filter_header_row=1, column_styles={3: 3}
+            )
             writer.add_sheet(position=3, name="02_DB_INVENTORY", rows=_db_inventory(connection), column_styles={6: 3})
             writer.add_sheet(position=4, name="03_SCHEMA", rows=_schema_rows(connection))
-            writer.add_sheet(position=5, name="04_SHARE_SUMMARY", rows=_share_summary(connection), column_styles={2: 2, 3: 2, 4: 2})
-            writer.add_sheet(position=6, name="05_COVERAGE", rows=_coverage_rows(connection), column_styles={3: 2, 4: 3})
-            writer.add_sheet(position=7, name="06_PRIORS", rows=_table_rows(connection, "rolling_minor_group_prior_v0", "component,drive_group"), column_styles={5: 2, 6: 2, 7: 2})
-            writer.add_sheet(position=8, name="07_ESTIMATES", rows=_table_rows(connection, "rolling_minor_group_estimate_v0", "vde_id"), column_styles={7: 2, 14: 2, 18: 2})
-            writer.add_sheet(position=9, name="08_VDE_REVIEW", rows=_query_rows(connection, VDE_REVIEW_SQL), column_styles={16: 2, 23: 2, 27: 2})
+            writer.add_sheet(
+                position=5, name="04_SHARE_SUMMARY", rows=_share_summary(connection), column_styles={2: 2, 3: 2, 4: 2}
+            )
+            writer.add_sheet(
+                position=6, name="05_COVERAGE", rows=_coverage_rows(connection), column_styles={3: 2, 4: 3}
+            )
+            writer.add_sheet(
+                position=7,
+                name="06_PRIORS",
+                rows=_table_rows(connection, "rolling_minor_group_prior_v0", "component,drive_group"),
+                column_styles={5: 2, 6: 2, 7: 2},
+            )
+            writer.add_sheet(
+                position=8,
+                name="07_ESTIMATES",
+                rows=_table_rows(connection, "rolling_minor_group_estimate_v0", "vde_id"),
+                column_styles={7: 2, 14: 2, 18: 2},
+            )
+            writer.add_sheet(
+                position=9,
+                name="08_VDE_REVIEW",
+                rows=_query_rows(connection, VDE_REVIEW_SQL),
+                column_styles={16: 2, 23: 2, 27: 2},
+            )
             writer.add_sheet(position=10, name="09_CHECKS", rows=_checks(connection, qa, package_dir))
             sheet_names = writer.save(output)
     finally:

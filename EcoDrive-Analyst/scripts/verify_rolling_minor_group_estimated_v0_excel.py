@@ -20,9 +20,16 @@ MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 PACKAGE_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 REQUIRED = (
-    "00_README", "01_CLOSURE_SUMMARY", "02_DB_INVENTORY", "03_SCHEMA",
-    "04_SHARE_SUMMARY", "05_COVERAGE", "06_PRIORS", "07_ESTIMATES",
-    "08_VDE_REVIEW", "09_CHECKS",
+    "00_README",
+    "01_CLOSURE_SUMMARY",
+    "02_DB_INVENTORY",
+    "03_SCHEMA",
+    "04_SHARE_SUMMARY",
+    "05_COVERAGE",
+    "06_PRIORS",
+    "07_ESTIMATES",
+    "08_VDE_REVIEW",
+    "09_CHECKS",
 )
 
 
@@ -30,8 +37,7 @@ def _sheet_parts(archive: zipfile.ZipFile) -> dict[str, str]:
     workbook = ET.fromstring(archive.read("xl/workbook.xml"))
     relationships = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
     targets = {
-        node.attrib["Id"]: node.attrib["Target"]
-        for node in relationships.findall(f"{{{PACKAGE_REL_NS}}}Relationship")
+        node.attrib["Id"]: node.attrib["Target"] for node in relationships.findall(f"{{{PACKAGE_REL_NS}}}Relationship")
     }
     parts: dict[str, str] = {}
     for sheet in workbook.findall(f".//{{{MAIN_NS}}}sheet"):
@@ -77,7 +83,9 @@ def verify(db_path: Path, workbook_path: Path) -> dict[str, object]:
         if missing:
             failures.append(f"Missing worksheets: {missing}")
         shapes = {name: _shape(archive, part) for name, part in parts.items()}
-        chart_parts = sorted(name for name in archive.namelist() if name.startswith("xl/charts/chart") and name.endswith(".xml"))
+        chart_parts = sorted(
+            name for name in archive.namelist() if name.startswith("xl/charts/chart") and name.endswith(".xml")
+        )
         if not chart_parts:
             failures.append("Expected share-summary chart is absent")
         if sha256(db_path) not in _all_text(archive, parts):
@@ -87,8 +95,12 @@ def verify(db_path: Path, workbook_path: Path) -> dict[str, object]:
     try:
         db_counts = {
             "06_PRIORS": int(connection.execute("SELECT COUNT(*) FROM rolling_minor_group_prior_v0").fetchone()[0]),
-            "07_ESTIMATES": int(connection.execute("SELECT COUNT(*) FROM rolling_minor_group_estimate_v0").fetchone()[0]),
-            "08_VDE_REVIEW": int(connection.execute("SELECT COUNT(*) FROM rolling_minor_group_estimate_v0").fetchone()[0]),
+            "07_ESTIMATES": int(
+                connection.execute("SELECT COUNT(*) FROM rolling_minor_group_estimate_v0").fetchone()[0]
+            ),
+            "08_VDE_REVIEW": int(
+                connection.execute("SELECT COUNT(*) FROM rolling_minor_group_estimate_v0").fetchone()[0]
+            ),
         }
         quick = connection.execute("PRAGMA quick_check").fetchone()[0]
         fk_issues = len(connection.execute("PRAGMA foreign_key_check").fetchall())
@@ -99,14 +111,16 @@ def verify(db_path: Path, workbook_path: Path) -> dict[str, object]:
     for sheet, expected_rows in db_counts.items():
         actual_rows, actual_columns = shapes.get(sheet, (-1, -1))
         match = actual_rows == expected_rows and actual_columns == expected_columns[sheet]
-        reconciliation.append({
-            "sheet": sheet,
-            "expected_rows": expected_rows,
-            "actual_rows": actual_rows,
-            "expected_columns": expected_columns[sheet],
-            "actual_columns": actual_columns,
-            "match": match,
-        })
+        reconciliation.append(
+            {
+                "sheet": sheet,
+                "expected_rows": expected_rows,
+                "actual_rows": actual_rows,
+                "expected_columns": expected_columns[sheet],
+                "actual_columns": actual_columns,
+                "match": match,
+            }
+        )
         if not match:
             failures.append(f"Row/column reconciliation failed for {sheet}")
     if shapes.get("04_SHARE_SUMMARY", (-1, -1))[0] != 5:
@@ -144,13 +158,15 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-    manifest.update({
-        "workbook_sha256": result["workbook_sha256"],
-        "verification_status": result["status"],
-        "excel_native_open_and_chart": True,
-        "verification_report": str(args.output.resolve()),
-        "chart_count": len(result["chart_parts"]),
-    })
+    manifest.update(
+        {
+            "workbook_sha256": result["workbook_sha256"],
+            "verification_status": result["status"],
+            "excel_native_open_and_chart": True,
+            "verification_report": str(args.output.resolve()),
+            "chart_count": len(result["chart_parts"]),
+        }
+    )
     args.manifest.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(result, indent=2, ensure_ascii=False))
     raise SystemExit(0 if result["status"] == "PASS" else 1)

@@ -202,11 +202,7 @@ class NotebookPowertrainPredictor:
         outputs["fuel_l_per_100km_urb"] = _to_float(prediction_map.get("fuel_ftp75_l_per_100km"))
         outputs["fuel_l_per_100km_hw"] = _to_float(prediction_map.get("fuel_hwfet_l_per_100km"))
         outputs["fuel_l_100km"] = _to_float(prediction_map.get("fuel_l_per_100km"))
-        fuel_type = (
-            _clean_text(powertrain.get("fuel_type"))
-            or _clean_text(feature_row.get("fuel_type"))
-            or "Gasoline"
-        )
+        fuel_type = _clean_text(powertrain.get("fuel_type")) or _clean_text(feature_row.get("fuel_type")) or "Gasoline"
         gco2_per_l = _to_float(powertrain.get("gCO2_per_L"), GCO2_PER_L.get(fuel_type, GCO2_PER_L["Gasoline"]))
         if outputs["fuel_l_100km"] is not None and gco2_per_l is not None:
             outputs["gco2_km"] = (outputs["fuel_l_100km"] / 100.0) * gco2_per_l
@@ -218,7 +214,7 @@ class NotebookPowertrainPredictor:
         raw = str(encoded_name)
         for prefix in ("num__", "cat__", "remainder__"):
             if raw.startswith(prefix):
-                raw = raw[len(prefix):]
+                raw = raw[len(prefix) :]
                 break
         for feature in self.continuous_features + self.categorical_features:
             if raw == feature or raw.startswith(f"{feature}_"):
@@ -256,17 +252,16 @@ class NotebookPowertrainPredictor:
         except Exception:
             return {}, "not_available"
 
-    def __call__(self, request_dict: dict[str, Any], feature_row: dict[str, Any], metadata: dict[str, Any] | None = None):
+    def __call__(
+        self, request_dict: dict[str, Any], feature_row: dict[str, Any], metadata: dict[str, Any] | None = None
+    ):
         del metadata
         kind = self._kind(feature_row)
         model = self.bev_model if kind == "BEV" else self.nbev_model
         frame = self._build_frame(feature_row)
         predictions = model.predict(frame)
         values = predictions[0].tolist() if hasattr(predictions[0], "tolist") else list(predictions[0])
-        prediction_map = {
-            target: _to_float(value)
-            for target, value in zip(self.target_names[kind], values)
-        }
+        prediction_map = {target: _to_float(value) for target, value in zip(self.target_names[kind], values)}
         outputs, warnings = self._derive_outputs(
             kind=kind,
             prediction_map=prediction_map,
@@ -315,17 +310,13 @@ def get_ml_notebook_summary() -> dict[str, Any]:
     return {
         "notebook_path": ML_NOTEBOOK_SUMMARY["notebook_path"],
         "source_status": ML_NOTEBOOK_SUMMARY["source_status"],
-        "feature_sets": {
-            key: list(values)
-            for key, values in ML_NOTEBOOK_SUMMARY["feature_sets"].items()
-        },
+        "feature_sets": {key: list(values) for key, values in ML_NOTEBOOK_SUMMARY["feature_sets"].items()},
         "preprocessing": {
             key: list(value) if isinstance(value, list) else value
             for key, value in ML_NOTEBOOK_SUMMARY["preprocessing"].items()
         },
         "targets_by_electrification": {
-            key: list(values)
-            for key, values in ML_NOTEBOOK_SUMMARY["targets_by_electrification"].items()
+            key: list(values) for key, values in ML_NOTEBOOK_SUMMARY["targets_by_electrification"].items()
         },
         "candidate_models": list(ML_NOTEBOOK_SUMMARY["candidate_models"]),
     }
@@ -341,7 +332,9 @@ def find_ml_artifact_paths(repo_root: str | Path | None = None) -> list[str]:
     return sorted(matches)
 
 
-def build_ml_features(request: Any, vde_row: dict[str, Any] | None = None, context: dict[str, Any] | None = None) -> dict[str, Any]:
+def build_ml_features(
+    request: Any, vde_row: dict[str, Any] | None = None, context: dict[str, Any] | None = None
+) -> dict[str, Any]:
     vehicle = dict(getattr(request, "vehicle_features", {}) or {})
     powertrain = dict(getattr(request, "powertrain_features", {}) or {})
     row = dict(vde_row or {})
@@ -353,7 +346,9 @@ def build_ml_features(request: Any, vde_row: dict[str, Any] | None = None, conte
         "model": vehicle.get("model") or row.get("model"),
         "year": vehicle.get("year") or row.get("year"),
         "engine_size_l": powertrain.get("engine_size_l") or vehicle.get("engine_size_l") or row.get("engine_size_l"),
-        "transmission_type": powertrain.get("transmission_type") or vehicle.get("transmission_type") or row.get("transmission_type"),
+        "transmission_type": powertrain.get("transmission_type")
+        or vehicle.get("transmission_type")
+        or row.get("transmission_type"),
         "drive_type": powertrain.get("drive_type") or vehicle.get("drive_type") or row.get("drive_type"),
         "electrification": _clean_text(
             vehicle.get("electrification") or ctx.get("electrification") or row.get("engine_type"),
@@ -361,7 +356,9 @@ def build_ml_features(request: Any, vde_row: dict[str, Any] | None = None, conte
             upper=True,
         ),
         "gear_count": powertrain.get("gear_count") or vehicle.get("gear_count") or row.get("gear_count"),
-        "final_drive_ratio": powertrain.get("final_drive_ratio") or vehicle.get("final_drive_ratio") or row.get("final_drive_ratio"),
+        "final_drive_ratio": powertrain.get("final_drive_ratio")
+        or vehicle.get("final_drive_ratio")
+        or row.get("final_drive_ratio"),
         "coast_A_N": vehicle.get("coast_A_N") or row.get("coast_A_N"),
         "coast_B_N_per_kph": vehicle.get("coast_B_N_per_kph") or row.get("coast_B_N_per_kph"),
         "coast_C_N_per_kph2": vehicle.get("coast_C_N_per_kph2") or row.get("coast_C_N_per_kph2"),
@@ -379,9 +376,7 @@ def build_ml_features(request: Any, vde_row: dict[str, Any] | None = None, conte
     }
 
     missing_features = [name for name, value in features.items() if value in (None, "")]
-    available_features = {
-        name: value for name, value in features.items() if value not in (None, "")
-    }
+    available_features = {name: value for name, value in features.items() if value not in (None, "")}
     return {
         "features": features,
         "available_features": available_features,
@@ -411,9 +406,7 @@ def load_ml_predictor(
     else:
         trusted_path = trusted_ml_artifact_path().resolve()
         artifact_candidates = [
-            candidate
-            for candidate in find_ml_artifact_paths()
-            if Path(candidate).resolve() == trusted_path
+            candidate for candidate in find_ml_artifact_paths() if Path(candidate).resolve() == trusted_path
         ]
     artifact_candidates = [str(Path(path)) for path in artifact_candidates if path]
     if not artifact_candidates:
@@ -517,7 +510,14 @@ def _evaluate_domain_coverage(
     out_of_domain_count = 0
     comparable_checks = 0
 
-    for feature in ("mass_kg", "engine_max_power_kw", "engine_size_l", "vde_total_mj_per_km", "vde_net_mj_per_km", "year"):
+    for feature in (
+        "mass_kg",
+        "engine_max_power_kw",
+        "engine_size_l",
+        "vde_total_mj_per_km",
+        "vde_net_mj_per_km",
+        "year",
+    ):
         if feature not in peer_df.columns:
             continue
         target_value = _to_float(feature_row.get(feature))
@@ -610,11 +610,14 @@ def describe_ml_prediction_setup(
     notebook = get_ml_notebook_summary()
     features = build_ml_features(request)
     loader = load_ml_predictor(model_artifact_path=model_artifact_path, predictor=predictor)
-    electrification = _clean_text(
-        features["features"].get("electrification"),
-        "DEFAULT",
-        upper=True,
-    ) or "DEFAULT"
+    electrification = (
+        _clean_text(
+            features["features"].get("electrification"),
+            "DEFAULT",
+            upper=True,
+        )
+        or "DEFAULT"
+    )
     targets = notebook["targets_by_electrification"].get(
         electrification,
         notebook["targets_by_electrification"]["DEFAULT"],
@@ -738,7 +741,9 @@ def predict_fuel_with_ml(
     outputs = _normalize_ml_outputs(raw_prediction)
     if isinstance(raw_prediction, dict):
         assumptions["shap_status"] = raw_prediction.get("shap_status", "not_available")
-        assumptions["coverage_status"] = raw_prediction.get("coverage_status", assumptions.get("coverage_status", "unknown"))
+        assumptions["coverage_status"] = raw_prediction.get(
+            "coverage_status", assumptions.get("coverage_status", "unknown")
+        )
         assumptions["shap_available"] = bool(raw_prediction.get("feature_contributions"))
         assumptions["feature_contributions"] = dict(raw_prediction.get("feature_contributions") or {})
         assumptions["nearest_peers_available"] = bool(raw_prediction.get("nearest_peers"))
@@ -765,11 +770,14 @@ def predict_fuel_with_ml(
         assumptions["investigation_hints"] = list(investigation_hints)
     warnings.extend(list(peer_state.get("warnings") or []))
 
-    confidence = _clean_text(
-        raw_prediction.get("confidence") if isinstance(raw_prediction, dict) else None,
-        "medium",
-        upper=False,
-    ) or "medium"
+    confidence = (
+        _clean_text(
+            raw_prediction.get("confidence") if isinstance(raw_prediction, dict) else None,
+            "medium",
+            upper=False,
+        )
+        or "medium"
+    )
     confidence = _downgrade_ml_confidence(
         confidence,
         coverage_status=assumptions.get("coverage_status"),

@@ -60,47 +60,195 @@ _ENTITY_LABELS = {
     EntityType.COMPONENT: "Components",
 }
 _GRID_FIELDS = {
-    EntityType.VDE: ("id", "legislation", "category", "make", "model", "year", "source_name", "record_origin", "record_status", "updated_at"),
-    EntityType.FUEL_CONSUMPTION: ("id", "vde_id", "electrification", "fuel_type", "method_note", "review_status", "record_origin", "record_status", "updated_at"),
-    EntityType.TIRE: ("id", "tire_test_code", "manufacturer", "model", "size_code", "standard_family", "rr_n_per_kn", "source_name", "record_origin", "is_active", "updated_at"),
-    EntityType.COMPONENT: ("id", "component_code", "component_name", "source_name", "component_resolution_id", "resolution_boundary", "equivalent_A_N", "equivalent_B_N_per_kph", "equivalent_C_N_per_kph2", "record_origin", "record_status", "updated_at"),
+    EntityType.VDE: (
+        "id",
+        "legislation",
+        "category",
+        "make",
+        "model",
+        "year",
+        "source_name",
+        "record_origin",
+        "record_status",
+        "updated_at",
+    ),
+    EntityType.FUEL_CONSUMPTION: (
+        "id",
+        "vde_id",
+        "electrification",
+        "fuel_type",
+        "method_note",
+        "review_status",
+        "record_origin",
+        "record_status",
+        "updated_at",
+    ),
+    EntityType.TIRE: (
+        "id",
+        "tire_test_code",
+        "manufacturer",
+        "model",
+        "size_code",
+        "standard_family",
+        "rr_n_per_kn",
+        "source_name",
+        "record_origin",
+        "is_active",
+        "updated_at",
+    ),
+    EntityType.COMPONENT: (
+        "id",
+        "component_code",
+        "component_name",
+        "source_name",
+        "component_resolution_id",
+        "resolution_boundary",
+        "equivalent_A_N",
+        "equivalent_B_N_per_kph",
+        "equivalent_C_N_per_kph2",
+        "record_origin",
+        "record_status",
+        "updated_at",
+    ),
 }
 _DETAIL_FIELDS = {
     EntityType.VDE: (
-        "legislation", "category", "make", "model", "year", "notes", "source_name", "source_record_id",
-        "engine_type", "engine_model", "transmission_type", "transmission_model", "drive_type",
-        "mass_kg", "test_mass_kg", "inertia_class", "cda_m2", "weight_dist_fr_pct", "payload_kg",
-        "coast_A_N", "coast_B_N_per_kph", "coast_C_N_per_kph2",
-        "vde_total_mj_per_km", "vde_net_mj_per_km", "review_status",
+        "legislation",
+        "category",
+        "make",
+        "model",
+        "year",
+        "notes",
+        "source_name",
+        "source_record_id",
+        "engine_type",
+        "engine_model",
+        "transmission_type",
+        "transmission_model",
+        "drive_type",
+        "mass_kg",
+        "test_mass_kg",
+        "inertia_class",
+        "cda_m2",
+        "weight_dist_fr_pct",
+        "payload_kg",
+        "coast_A_N",
+        "coast_B_N_per_kph",
+        "coast_C_N_per_kph2",
+        "vde_total_mj_per_km",
+        "vde_net_mj_per_km",
+        "review_status",
     ),
     EntityType.FUEL_CONSUMPTION: (
-        "vde_id", "electrification", "fuel_type", "method_note", "source_name", "source_record_id",
-        "eta_pt_est", "bev_eff_drive", "utility_factor_pct", "engine_max_power_kw", "gear_count",
-        "final_drive_ratio", "battery_capacity_kwh", "ambient_temp_c", "ac_on", "tire_front_psi", "tire_rear_psi",
-        "scenario_payload_kg", "energy_Wh_per_km", "fuel_l_per_100km", "gco2_per_km", "review_status",
+        "vde_id",
+        "electrification",
+        "fuel_type",
+        "method_note",
+        "source_name",
+        "source_record_id",
+        "eta_pt_est",
+        "bev_eff_drive",
+        "utility_factor_pct",
+        "engine_max_power_kw",
+        "gear_count",
+        "final_drive_ratio",
+        "battery_capacity_kwh",
+        "ambient_temp_c",
+        "ac_on",
+        "tire_front_psi",
+        "tire_rear_psi",
+        "scenario_payload_kg",
+        "energy_Wh_per_km",
+        "fuel_l_per_100km",
+        "gco2_per_km",
+        "review_status",
     ),
     EntityType.TIRE: (
-        "tire_test_code", "manufacturer", "model", "size_code", "load_index", "speed_rating", "notes",
-        "source_name", "source_record_id", "standard_family", "standard_version", "test_method", "test_source",
-        "test_date", "test_mileage_km", "rr_n_per_kn", "rr_value_source_note", "sae_a", "sae_b", "sae_c",
-        "sae_alpha", "sae_beta", "iso_rrc_n_per_kn", "iso_test_pressure_kpa", "iso_test_load_n",
-        "iso_test_speed_kph", "calculation_mode", "smerf", "iso_corrected_rrc_n_per_kn",
+        "tire_test_code",
+        "manufacturer",
+        "model",
+        "size_code",
+        "load_index",
+        "speed_rating",
+        "notes",
+        "source_name",
+        "source_record_id",
+        "standard_family",
+        "standard_version",
+        "test_method",
+        "test_source",
+        "test_date",
+        "test_mileage_km",
+        "rr_n_per_kn",
+        "rr_value_source_note",
+        "sae_a",
+        "sae_b",
+        "sae_c",
+        "sae_alpha",
+        "sae_beta",
+        "iso_rrc_n_per_kn",
+        "iso_test_pressure_kpa",
+        "iso_test_load_n",
+        "iso_test_speed_kph",
+        "calculation_mode",
+        "smerf",
+        "iso_corrected_rrc_n_per_kn",
     ),
     EntityType.COMPONENT: (
-        "domain", "component_code", "component_name", "source_name", "source_record_id", "source_reference",
-        "hardware_reference", "component_type", "component_position", "driveline_architecture", "physical_boundary",
-        "configuration_from", "configuration_to", "test_condition_type", "test_method", "net_bridge_eligible",
-        "equivalent_A_N", "equivalent_B_N_per_kph", "equivalent_C_N_per_kph2", "loss_pct",
-        "residual_torque_front_nm", "residual_torque_rear_nm", "wheel_radius_m", "notes",
-        "component_resolution_id", "resolution_boundary", "resolution_method", "resolution_confidence",
-        "resolution_fidelity_level", "component_provenance_json", "resolution_provenance_json",
+        "domain",
+        "component_code",
+        "component_name",
+        "source_name",
+        "source_record_id",
+        "source_reference",
+        "hardware_reference",
+        "component_type",
+        "component_position",
+        "driveline_architecture",
+        "physical_boundary",
+        "configuration_from",
+        "configuration_to",
+        "test_condition_type",
+        "test_method",
+        "net_bridge_eligible",
+        "equivalent_A_N",
+        "equivalent_B_N_per_kph",
+        "equivalent_C_N_per_kph2",
+        "loss_pct",
+        "residual_torque_front_nm",
+        "residual_torque_rear_nm",
+        "wheel_radius_m",
+        "notes",
+        "component_resolution_id",
+        "resolution_boundary",
+        "resolution_method",
+        "resolution_confidence",
+        "resolution_fidelity_level",
+        "component_provenance_json",
+        "resolution_provenance_json",
     ),
 }
 _CREATE_DEFAULTS = {
     EntityType.VDE: {"legislation": "EPA", "category": "", "make": "", "model": "", "mass_kg": None, "notes": ""},
     EntityType.FUEL_CONSUMPTION: {"vde_id": None, "electrification": "ICE", "fuel_type": "", "method_note": ""},
-    EntityType.TIRE: {"tire_test_code": "", "manufacturer": "", "model": "", "standard_family": "ISO", "rr_n_per_kn": None, "notes": ""},
-    EntityType.COMPONENT: {"component_code": "", "component_name": "", "source_name": "", "equivalent_A_N": None, "equivalent_B_N_per_kph": None, "equivalent_C_N_per_kph2": None, "loss_pct": None, "notes": ""},
+    EntityType.TIRE: {
+        "tire_test_code": "",
+        "manufacturer": "",
+        "model": "",
+        "standard_family": "ISO",
+        "rr_n_per_kn": None,
+        "notes": "",
+    },
+    EntityType.COMPONENT: {
+        "component_code": "",
+        "component_name": "",
+        "source_name": "",
+        "equivalent_A_N": None,
+        "equivalent_B_N_per_kph": None,
+        "equivalent_C_N_per_kph2": None,
+        "loss_pct": None,
+        "notes": "",
+    },
 }
 
 
@@ -114,7 +262,7 @@ def render_database_management() -> None:
     st.title("Database Management")
     st.markdown(
         '<div class="s15d-lead">Browse, edit or import, stage, review impact, and commit explicitly. '
-        'The catalog is never changed automatically.</div>',
+        "The catalog is never changed automatically.</div>",
         unsafe_allow_html=True,
     )
     st.markdown(
@@ -123,7 +271,7 @@ def render_database_management() -> None:
             '<div class="s15d-status-item is-green"><span>Operation mode</span><strong>Controlled data operations</strong></div>'
             f'<div class="s15d-status-item"><span>Staged changes</span><strong>{staged_count} pending</strong></div>'
             f'<div class="s15d-status-item"><span>Runtime database</span><strong>{escape(runtime_path.name)}</strong></div>'
-            '</div>'
+            "</div>"
         ),
         unsafe_allow_html=True,
     )
@@ -150,7 +298,9 @@ def _render_entity_tab(entity: EntityType) -> None:
     _render_spreadsheet_tools(entity)
     filter_cols = st.columns((3, 1, 1))
     with filter_cols[0]:
-        query = st.text_input("Search", key=f"{state_prefix}_query", placeholder="Search visible identity and source fields")
+        query = st.text_input(
+            "Search", key=f"{state_prefix}_query", placeholder="Search visible identity and source fields"
+        )
     with filter_cols[1]:
         include_archived = st.toggle("Include archived", key=f"{state_prefix}_archived")
     component_domain = None
@@ -177,7 +327,9 @@ def _render_entity_tab(entity: EntityType) -> None:
 
 def _render_spreadsheet_tools(entity: EntityType) -> None:
     with st.expander("Spreadsheet import"):
-        st.caption("Download the controlled template, upload completed rows, review the diff, then commit explicitly below.")
+        st.caption(
+            "Download the controlled template, upload completed rows, review the diff, then commit explicitly below."
+        )
         filename, content = generate_controlled_template(entity)
         action_cols = st.columns((1, 2))
         action_cols[0].download_button(
@@ -285,10 +437,11 @@ def _render_add_form(entity: EntityType, *, component_domain: str | None) -> Non
     with st.expander("Add row"):
         with st.form(f"database_management_add_{entity.value.lower()}"):
             origin_options = sorted(
-                origin for origin in ORIGINS_BY_ENTITY[entity]
-                if not is_record_origin_protected(entity, origin)
+                origin for origin in ORIGINS_BY_ENTITY[entity] if not is_record_origin_protected(entity, origin)
             )
-            origin = st.selectbox("Record origin", origin_options, key=f"database_management_add_origin_{entity.value.lower()}")
+            origin = st.selectbox(
+                "Record origin", origin_options, key=f"database_management_add_origin_{entity.value.lower()}"
+            )
             if entity is EntityType.COMPONENT:
                 st.caption(f"Domain: {component_domain}")
             values = _render_create_fields(entity)
@@ -395,9 +548,13 @@ def _render_detail_editor(entity: EntityType, record: dict, *, component_domain:
         disabled=not editable,
     ):
         edited = detail.to_dict(orient="records")[0]
-        payload = {field: edited.get(field) for field in editable if not _same_value(record.get(field), edited.get(field))}
+        payload = {
+            field: edited.get(field) for field in editable if not _same_value(record.get(field), edited.get(field))
+        }
         if payload:
-            if _stage_command(_command_payload(entity, "UPDATE", record, payload=payload, component_domain=component_domain)):
+            if _stage_command(
+                _command_payload(entity, "UPDATE", record, payload=payload, component_domain=component_domain)
+            ):
                 st.success("Selected changes staged for review.")
         else:
             st.info("No editable changes detected.")
@@ -427,9 +584,13 @@ def _render_record_actions(entity: EntityType, record: dict, *, component_domain
             )
         ):
             st.success("Duplicate staged for review.")
-    archived = not bool(record.get("is_active")) if entity is EntityType.TIRE else record.get("record_status") == "ARCHIVED"
+    archived = (
+        not bool(record.get("is_active")) if entity is EntityType.TIRE else record.get("record_status") == "ARCHIVED"
+    )
     action = "RESTORE" if archived else "ARCHIVE"
-    if action_cols[1].button("Restore" if archived else "Archive", key=f"database_management_archive_{entity.value.lower()}_{record['id']}"):
+    if action_cols[1].button(
+        "Restore" if archived else "Archive", key=f"database_management_archive_{entity.value.lower()}_{record['id']}"
+    ):
         if _stage_command(_command_payload(entity, action, record, component_domain=component_domain)):
             st.success(f"{action.title().lower()} staged for review.")
     dependencies = simple_dependencies(entity, record["id"])
@@ -450,7 +611,11 @@ def _render_record_actions(entity: EntityType, record: dict, *, component_domain
             + tuple(vde_dependencies.get("saved_proposals") or ())
             + tuple(vde_dependencies.get("baseline_requests") or ())
         )
-    if action_cols[2].button("Delete permanently", key=f"database_management_delete_{entity.value.lower()}_{record['id']}", disabled=bool(dependencies)):
+    if action_cols[2].button(
+        "Delete permanently",
+        key=f"database_management_delete_{entity.value.lower()}_{record['id']}",
+        disabled=bool(dependencies),
+    ):
         if _stage_command(_command_payload(entity, "DELETE", record, component_domain=component_domain)):
             st.success("Delete staged for review.")
     if dependencies:
@@ -487,7 +652,9 @@ def _render_review_changes() -> None:
         _render_explicit_stage_discard()
         return
     st.caption(f"Stage database: {stage_database_identity}")
-    reason = st.text_area("Reason for staged corrections and lifecycle actions", key="database_management_review_reason")
+    reason = st.text_area(
+        "Reason for staged corrections and lifecycle actions", key="database_management_review_reason"
+    )
     previews = [_preview_for_stage(command, reason) for command in staged]
     impact_previews = {}
     review_rows = []
@@ -505,7 +672,8 @@ def _render_review_changes() -> None:
                 "Issues": "; ".join(
                     issue.message
                     for issue in [*preview.validation_issues, *(impact.validation_issues if impact is not None else ())]
-                ) or "-",
+                )
+                or "-",
             }
         )
     st.dataframe(pd.DataFrame(review_rows), hide_index=True, width="stretch")
@@ -529,7 +697,10 @@ def _render_review_changes() -> None:
     ):
         _clear_stage()
         st.rerun()
-    if action_cols[1].button("Commit reviewed changes", key="database_management_commit_stage", disabled=not can_commit):
+    if action_cols[1].button(
+        "Commit reviewed changes", key="database_management_commit_stage", disabled=not can_commit
+    ):
+
         def apply_one(index: int, command: dict):
             preview = previews[index]
             impact = impact_previews.get(index)
@@ -632,7 +803,9 @@ def _preview_for_stage(command: dict, reason: str):
     return replace(preview, operation_id=operation_id) if operation_id else preview
 
 
-def _command_payload(entity: EntityType, action: str, record: dict, *, payload: dict | None = None, component_domain: str | None) -> dict:
+def _command_payload(
+    entity: EntityType, action: str, record: dict, *, payload: dict | None = None, component_domain: str | None
+) -> dict:
     return {
         "entity_type": entity.value,
         "action": action,
@@ -733,9 +906,7 @@ def _render_vde_dependency_resolution(record: dict, dependencies: dict) -> None:
                 st.success("VDE archive staged for review.")
 
         candidates = [
-            item
-            for item in browse_records(EntityType.VDE, include_archived=False)
-            if int(item["id"]) != record_id
+            item for item in browse_records(EntityType.VDE, include_archived=False) if int(item["id"]) != record_id
         ]
         eligible_rows = [
             row for row in fuel_rows if str(row.get("record_origin") or "").upper() in {"HOMOLOGATED", "MEASURED"}
@@ -754,7 +925,9 @@ def _render_vde_dependency_resolution(record: dict, dependencies: dict) -> None:
                 key=f"database_management_vde_replacement_{record_id}",
             )
             eligible_labels = {
-                int(row["id"]): f"Fuel {row['id']} | {row.get('record_origin') or '-'} | {row.get('electrification') or '-'}"
+                int(
+                    row["id"]
+                ): f"Fuel {row['id']} | {row.get('record_origin') or '-'} | {row.get('electrification') or '-'}"
                 for row in eligible_rows
             }
             selected_fuel_ids = st.multiselect(
@@ -933,7 +1106,9 @@ def _stage_command(command: dict) -> bool:
 def _grid_editable_columns(entity: EntityType, rows: list[dict], fields: tuple[str, ...]) -> set[str]:
     editable: set[str] = set()
     for field in fields:
-        if rows and all(field_access_for(entity, row.get("record_origin"), field) is FieldAccess.EDITABLE for row in rows):
+        if rows and all(
+            field_access_for(entity, row.get("record_origin"), field) is FieldAccess.EDITABLE for row in rows
+        ):
             editable.add(field)
     return editable
 
@@ -988,9 +1163,7 @@ def _render_explicit_stage_discard() -> None:
 
 def _store_import_commit_report(staged: list[dict], outcome) -> None:
     command_by_operation = {
-        str(command.get("stage_operation_id")): command
-        for command in staged
-        if command.get("stage_operation_id")
+        str(command.get("stage_operation_id")): command for command in staged if command.get("stage_operation_id")
     }
     committed_ids = {entry.stage_operation_id for entry in outcome.entries if entry.status == "COMMITTED"}
     reports: dict[str, dict] = {}

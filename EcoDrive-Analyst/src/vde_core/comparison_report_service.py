@@ -409,9 +409,7 @@ def resolve_cycle_vde_results(
     boundaries = resolve_roadload_boundaries(vde_row, temporary_transmission)
     transmission = resolve_transmission_boundary(vde_row, temporary_transmission)
 
-    total_result = _boundary_result(
-        "TOTAL", df_cycle, legislation, boundaries["total"], mass_kg, epa_resolved_twc, ()
-    )
+    total_result = _boundary_result("TOTAL", df_cycle, legislation, boundaries["total"], mass_kg, epa_resolved_twc, ())
     net_extra_warnings = transmission.warnings if transmission.status != TransmissionStatus.AVAILABLE else ()
     net_result = _boundary_result(
         "NET", df_cycle, legislation, boundaries["net"], mass_kg, epa_resolved_twc, net_extra_warnings
@@ -480,8 +478,17 @@ def _resolve_revision(fuelcons_row: Mapping[str, Any], current_vde_row: Mapping[
 # -----------------------------------------------------------------------------
 
 _VEHICLE_FIELDS = (
-    "make", "model", "year", "category", "legislation", "cycle_name", "drive_type",
-    "mass_kg", "test_mass_kg", "cda_m2", "rrc_N_per_kN",
+    "make",
+    "model",
+    "year",
+    "category",
+    "legislation",
+    "cycle_name",
+    "drive_type",
+    "mass_kg",
+    "test_mass_kg",
+    "cda_m2",
+    "rrc_N_per_kN",
 )
 _POWERTRAIN_VDE_FIELDS = ("engine_type", "engine_model", "transmission_type", "transmission_model")
 _POWERTRAIN_FUELCONS_FIELDS = (
@@ -495,7 +502,9 @@ _POWERTRAIN_FUELCONS_FIELDS = (
 _FUEL_ENERGY_FIELDS = ("fuel_l_per_100km", "fuel_km_per_l", "energy_Wh_per_km", "gco2_per_km", "eta_pt_est")
 
 
-def _availability_for(roadload: dict, vde_aggregate: dict, cycle_results: dict, fuel_energy: dict | None) -> frozenset[str]:
+def _availability_for(
+    roadload: dict, vde_aggregate: dict, cycle_results: dict, fuel_energy: dict | None
+) -> frozenset[str]:
     keys: set[str] = set()
     if roadload["total"].available:
         keys.add("ROADLOAD_TOTAL")
@@ -860,10 +869,7 @@ def list_vde_catalog(filters: Mapping[str, Any] | None = None) -> list[dict[str,
     never resolves a full ComparisonItem just to populate a selector.
     """
     filters = filters or {}
-    sql = (
-        "SELECT id AS vde_id, make, model, year, category, legislation, record_origin "
-        "FROM vde_db WHERE 1=1"
-    )
+    sql = "SELECT id AS vde_id, make, model, year, category, legislation, record_origin FROM vde_db WHERE 1=1"
     params: list[Any] = []
     if filters.get("make"):
         sql += " AND make = ?"

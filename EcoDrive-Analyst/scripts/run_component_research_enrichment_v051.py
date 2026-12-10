@@ -1,4 +1,5 @@
 """Run persisted cross-OEM live enrichment for Components Research v0.5.1."""
+
 from __future__ import annotations
 
 import argparse
@@ -44,9 +45,7 @@ DB_PATHS = (
     ROOT / "data/db/eco_drive.db",
     ROOT / "data/db/eco_drive_qa.db",
     ROOT / "data/db/staging/eco_drive_canonical_candidate.db",
-    ROOT
-    / "etl/data/staging/sprint_12f13_vde_materialized"
-    / "eco_drive_canonical_vde_materialized_candidate.db",
+    ROOT / "etl/data/staging/sprint_12f13_vde_materialized" / "eco_drive_canonical_vde_materialized_candidate.db",
 )
 
 ENRICHMENT_FIELDS = (
@@ -227,13 +226,9 @@ def _write_batch_summary(
 
 
 def _runtime_issue(runtime: Any, search_start: int, extraction_start: int) -> str:
-    search_errors = [
-        item for item in runtime.search_provider.audit[search_start:]
-        if item.get("status") == "ERROR"
-    ]
+    search_errors = [item for item in runtime.search_provider.audit[search_start:] if item.get("status") == "ERROR"]
     extraction_errors = [
-        item for item in runtime.claim_extractor.audit[extraction_start:]
-        if item.get("status") == "ERROR"
+        item for item in runtime.claim_extractor.audit[extraction_start:] if item.get("status") == "ERROR"
     ]
     parts = []
     if search_errors:
@@ -263,11 +258,7 @@ def _run_batch(
     prior_metrics: dict[str, dict[str, int]] = {}
     retry_ids = set(retry_sample_ids)
     if retry_empty_live:
-        retry_ids.update(
-            row["sample_id"]
-            for row in results
-            if int(row.get("new_live_evidence_rows") or 0) == 0
-        )
+        retry_ids.update(row["sample_id"] for row in results if int(row.get("new_live_evidence_rows") or 0) == 0)
     if retry_ids:
         for row in results:
             if row["sample_id"] in retry_ids:
@@ -304,17 +295,13 @@ def _run_batch(
             search_start = len(runtime.search_provider.audit)
             extraction_start = len(runtime.claim_extractor.audit)
             try:
-                research = research_technical_component(
-                    request_for_sample(sample), runtime=runtime
-                )
+                research = research_technical_component(request_for_sample(sample), runtime=runtime)
                 status = research.status.value
                 live_rows = claims_to_curated_evidence(sample, research.evidence.claims)
                 searches = len(runtime.search_provider.audit) - search_start
                 calls = len(runtime.claim_extractor.audit) - extraction_start
                 fetched = int(research.source_summary.get("fetched") or 0)
-                accepted = len(
-                    {row["source_url"] for row in live_rows if row.get("source_url")}
-                )
+                accepted = len({row["source_url"] for row in live_rows if row.get("source_url")})
                 issue = _runtime_issue(runtime, search_start, extraction_start)
             except Exception as exc:  # checkpoint first; affected batch remains resumable
                 hard_issue = f"{type(exc).__name__}: {str(exc)[:240]}"
@@ -336,7 +323,8 @@ def _run_batch(
                 "searches": searches + prior_metrics.get(sample["sample_id"], {}).get("searches", 0),
                 "research_calls": calls + prior_metrics.get(sample["sample_id"], {}).get("research_calls", 0),
                 "fetched_sources": fetched + prior_metrics.get(sample["sample_id"], {}).get("fetched_sources", 0),
-                "accepted_useful_sources": accepted + prior_metrics.get(sample["sample_id"], {}).get("accepted_useful_sources", 0),
+                "accepted_useful_sources": accepted
+                + prior_metrics.get(sample["sample_id"], {}).get("accepted_useful_sources", 0),
                 "new_live_evidence_rows": len(live_rows),
                 "runtime_issue": issue,
             }
@@ -397,13 +385,11 @@ def _coverage(rows: list[dict[str, Any]], provenance: list[dict[str, Any]]) -> d
         "frontal_area_found": sum(_present(row.get("frontal_area_m2")) for row in rows),
         "cda_available": sum(_present(row.get("cda_m2")) for row in rows),
         "tire_specs_found": sum(
-            any(_present(row.get(field)) for field in ("tire_front", "tire_rear", "tire_general"))
-            for row in rows
+            any(_present(row.get(field)) for field in ("tire_front", "tire_rear", "tire_general")) for row in rows
         ),
         "physical_fdr_found": sum(_present(row.get("physical_final_drive")) for row in rows),
         "drive_reduction_found": sum(
-            any(_present(row.get(field)) for field in ("reduction_front", "reduction_rear"))
-            for row in rows
+            any(_present(row.get(field)) for field in ("reduction_front", "reduction_rear")) for row in rows
         ),
         "gear_ratio_sets_found": sum(_present(row.get("gear_ratios")) for row in rows),
         "review_ok": reviews["REVIEW_OK"],
@@ -522,14 +508,19 @@ def _write_final_summary(path: Path, report: Mapping[str, Any], batches: list[di
         ("BMW_FROZEN_BENCHMARK_UNCHANGED", "YES" if report["bmw_frozen_benchmark_unchanged"] else "NO"),
         ("CANONICAL_WRITE_DISABLED", "YES"),
         ("PRODUCTION_DB_CHANGED", "NO" if report["db_unchanged"] else "YES"),
-        ("READY_FOR_COMPONENT_DB_REVIEW_PROMOTION", "YES" if report["ready_for_component_db_review_promotion"] else "NO"),
+        (
+            "READY_FOR_COMPONENT_DB_REVIEW_PROMOTION",
+            "YES" if report["ready_for_component_db_review_promotion"] else "NO",
+        ),
     )
     lines.extend(f"{key} = {value}" for key, value in ordered)
     lines.extend(["```", ""])
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
-def _merge(output: Path, batches: list[dict[str, Any]], hashes_before: dict[str, str], bmw_before: str) -> dict[str, Any]:
+def _merge(
+    output: Path, batches: list[dict[str, Any]], hashes_before: dict[str, str], bmw_before: str
+) -> dict[str, Any]:
     all_results: list[dict[str, Any]] = []
     all_evidence: list[dict[str, Any]] = []
     all_provenance: list[dict[str, Any]] = []
@@ -555,17 +546,12 @@ def _merge(output: Path, batches: list[dict[str, Any]], hashes_before: dict[str,
         {
             row.get("source_url")
             for row in all_evidence
-            if row.get("evidence_origin") == "V051_LIVE"
-            and _present(row.get("source_url"))
+            if row.get("evidence_origin") == "V051_LIVE" and _present(row.get("source_url"))
         }
     )
     live_vehicles = sum(int(row.get("new_live_evidence_rows") or 0) > 0 for row in all_results)
     runtime_issues = sorted(
-        {
-            str(row.get("runtime_issue"))
-            for row in all_results
-            if _present(row.get("runtime_issue"))
-        }
+        {str(row.get("runtime_issue")) for row in all_results if _present(row.get("runtime_issue"))}
         | {batch["runtime_issue"] for batch in batches if batch["runtime_issue"]}
     )
     exact_groups = sum(row["group_level"] == "EXACT_CODE" for row in groups)
@@ -630,13 +616,11 @@ def _merge(output: Path, batches: list[dict[str, Any]], hashes_before: dict[str,
     _write_csv(output / "COMPONENT_RESEARCH_EVIDENCE_V051.csv", all_evidence, EVIDENCE_FIELDS)
     _write_csv(output / "COMPONENT_VALUE_PROVENANCE_V051.csv", all_provenance, PROVENANCE_FIELDS)
     _write_csv(output / "TRANSMISSION_MATCH_GROUPS_V051.csv", groups, GROUP_FIELDS)
-    oem_fields = ("oem_group",) + tuple(
-        key for key in oem_rows[0] if key != "oem_group"
-    ) if oem_rows else ("oem_group",)
-    _write_csv(output / "OEM_COVERAGE_SUMMARY_V051.csv", oem_rows, oem_fields)
-    (output / "RUN_METRICS_V051.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True), encoding="utf-8"
+    oem_fields = (
+        ("oem_group",) + tuple(key for key in oem_rows[0] if key != "oem_group") if oem_rows else ("oem_group",)
     )
+    _write_csv(output / "OEM_COVERAGE_SUMMARY_V051.csv", oem_rows, oem_fields)
+    (output / "RUN_METRICS_V051.json").write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
     _write_final_summary(output / "COMPONENT_RESEARCH_V051_SUMMARY.md", report, batches)
     return report
 

@@ -378,11 +378,9 @@ def render_active_vde_source_bar() -> tuple[Optional[int], Optional[dict[str, An
         with left:
             vehicle_text = f"{vde_row.get('make', '-')} {vde_row.get('model', '-')}".strip()
             st.caption("Vehicle Demand")
-            st.markdown(
-                f"`VDE #{int(vde_id)}` {vehicle_text} {str(vde_row.get('year') or '-')}"
-            )
+            st.markdown(f"`VDE #{int(vde_id)}` {vehicle_text} {str(vde_row.get('year') or '-')}")
             st.caption(
-                f"{str(ctx.get('energy_basis') or '-')} { _format_metric_value(ctx.get('energy_value_mj_per_km'), format_str='%.4f', suffix=' MJ/km')} | "
+                f"{str(ctx.get('energy_basis') or '-')} {_format_metric_value(ctx.get('energy_value_mj_per_km'), format_str='%.4f', suffix=' MJ/km')} | "
                 f"{str(vde_row.get('cycle_name') or '-')}"
             )
             st.caption("NET available" if energy_values.get("vde_net_mj_per_km") is not None else "TOTAL only")
@@ -403,12 +401,20 @@ def render_active_vde_source_bar() -> tuple[Optional[int], Optional[dict[str, An
             if help_text:
                 st.caption(help_text)
             if "Same vehicle fuelcons_db line" not in reference_options:
-                st.caption("No same-vehicle fuelcons data is available for this VDE. Choose another source, assume efficiency, or enter an observed/imported result.")
-            if reference_type in {"Same vehicle fuelcons_db line", "Another fuelcons_db line", "Saved powertrain scenario"}:
+                st.caption(
+                    "No same-vehicle fuelcons data is available for this VDE. Choose another source, assume efficiency, or enter an observed/imported result."
+                )
+            if reference_type in {
+                "Same vehicle fuelcons_db line",
+                "Another fuelcons_db line",
+                "Saved powertrain scenario",
+            }:
                 candidate_df = _reference_candidates_for_type(vde_id, reference_type)
                 if candidate_df.empty:
                     if reference_type == "Same vehicle fuelcons_db line":
-                        st.caption("No same-vehicle observed data found. Choose another baseline source, assume efficiency, or enter an observed/imported result.")
+                        st.caption(
+                            "No same-vehicle observed data found. Choose another baseline source, assume efficiency, or enter an observed/imported result."
+                        )
                     else:
                         st.caption("No reference row found for the selected source.")
                 else:
@@ -430,8 +436,15 @@ def render_active_vde_source_bar() -> tuple[Optional[int], Optional[dict[str, An
                         label_to_id[row_label] = row_id
                     if labels_for_rows:
                         current_id = st.session_state.get(selection_key)
-                        current_row_label = next((label for label, row_id in label_to_id.items() if row_id == current_id), labels_for_rows[0])
-                        selected_row_label = st.selectbox("Reference row", labels_for_rows, index=labels_for_rows.index(current_row_label), key=f"{selection_key}_label")
+                        current_row_label = next(
+                            (label for label, row_id in label_to_id.items() if row_id == current_id), labels_for_rows[0]
+                        )
+                        selected_row_label = st.selectbox(
+                            "Reference row",
+                            labels_for_rows,
+                            index=labels_for_rows.index(current_row_label),
+                            key=f"{selection_key}_label",
+                        )
                         st.session_state[selection_key] = label_to_id[selected_row_label]
             else:
                 r1, r2 = st.columns(2)
@@ -443,7 +456,9 @@ def render_active_vde_source_bar() -> tuple[Optional[int], Optional[dict[str, An
             reference_summary = _selected_powertrain_reference(vde_id, vde_row)
             st.caption("Baseline powertrain source")
             st.markdown(str(reference_summary.get("source_label") or "Reference pending"))
-            compact_reference_parts = [_reference_type_display_label(reference_summary.get("source_type") or "Reference pending")]
+            compact_reference_parts = [
+                _reference_type_display_label(reference_summary.get("source_type") or "Reference pending")
+            ]
             if reference_summary.get("observed_fuel") is not None:
                 compact_reference_parts.append(
                     "Observed "
@@ -451,24 +466,29 @@ def render_active_vde_source_bar() -> tuple[Optional[int], Optional[dict[str, An
                 )
             if reference_summary.get("observed_pse") is not None:
                 compact_reference_parts.append(
-                    "PSE "
-                    + _format_metric_value(reference_summary.get("observed_pse"), format_str="%.3f")
+                    "PSE " + _format_metric_value(reference_summary.get("observed_pse"), format_str="%.3f")
                 )
             st.caption(" | ".join(part for part in compact_reference_parts if part))
             if show_technical and reference_summary.get("reference_vehicle_label") not in (None, "", "-"):
                 st.caption(str(reference_summary.get("reference_vehicle_label")))
-            if show_technical and (reference_summary.get("observed_fuel") is not None or reference_summary.get("observed_pse") is not None):
+            if show_technical and (
+                reference_summary.get("observed_fuel") is not None or reference_summary.get("observed_pse") is not None
+            ):
                 observed_parts = []
                 if reference_summary.get("observed_fuel") is not None:
                     observed_parts.append(f"{to_float(reference_summary.get('observed_fuel')):.2f} L/100km")
                 if reference_summary.get("observed_pse") is not None:
-                    observed_parts.append(f"PSE {_format_metric_value(reference_summary.get('observed_pse'), format_str='%.3f')}")
+                    observed_parts.append(
+                        f"PSE {_format_metric_value(reference_summary.get('observed_pse'), format_str='%.3f')}"
+                    )
                 st.caption("Observed: " + " | ".join(observed_parts))
 
         draft = _build_powertrain_scenario_draft(vde_id, vde_row)
         baseline_summary = dict((draft.get("proposal_result") or {}).get("baseline") or {})
         proposal_status = _current_proposal_status_label(draft)
-        readiness = _scenario_feature_readiness_snapshot(vde_id, vde_row, ctx, regression_vde=ctx.get("energy_value_mj_per_km"), reference_summary=reference_summary)
+        readiness = _scenario_feature_readiness_snapshot(
+            vde_id, vde_row, ctx, regression_vde=ctx.get("energy_value_mj_per_km"), reference_summary=reference_summary
+        )
         confidence_reason = _confidence_reason_label(
             readiness=readiness,
             active_method=str(draft.get("baseline_estimate", {}).get("method") or ""),
@@ -495,8 +515,14 @@ def render_active_vde_source_bar() -> tuple[Optional[int], Optional[dict[str, An
 
         with st.expander("Demand technical details", expanded=False):
             a1, a2, a3 = st.columns(3)
-            a1.metric("VDE_TOTAL", _format_metric_value(energy_values.get("vde_total_mj_per_km"), format_str="%.4f", suffix=" MJ/km"))
-            a2.metric("VDE_NET", _format_metric_value(energy_values.get("vde_net_mj_per_km"), format_str="%.4f", suffix=" MJ/km"))
+            a1.metric(
+                "VDE_TOTAL",
+                _format_metric_value(energy_values.get("vde_total_mj_per_km"), format_str="%.4f", suffix=" MJ/km"),
+            )
+            a2.metric(
+                "VDE_NET",
+                _format_metric_value(energy_values.get("vde_net_mj_per_km"), format_str="%.4f", suffix=" MJ/km"),
+            )
             a3.metric("Revision", str(resolve_vde_source_revision(vde_row) or "-"))
             b1, b2, b3 = st.columns(3)
             b1.metric("ABC A", _format_metric_value(vde_row.get("coast_A_N"), format_str="%.2f"))
@@ -623,11 +649,15 @@ def get_build_scenario_context(vde_id: int, vde_row: dict) -> Dict[str, Any]:
     _ensure_build_scenario_defaults(vde_id, vde_row)
     energy_values = resolve_vde_energy_values(vde_row)
     energy_basis = str(st.session_state.get("pwt_energy_basis") or "VDE_TOTAL").upper()
-    energy_value = energy_values["vde_net_mj_per_km"] if energy_basis == "VDE_NET" else energy_values["vde_total_mj_per_km"]
+    energy_value = (
+        energy_values["vde_net_mj_per_km"] if energy_basis == "VDE_NET" else energy_values["vde_total_mj_per_km"]
+    )
     return {
         "scenario_name": str(st.session_state.get("pwt_scenario_name") or ""),
         "scenario_intent": str(st.session_state.get("pwt_scenario_intent") or SCENARIO_INTENTS[1]),
-        "electrification": str(st.session_state.get("pwt_scenario_electrification") or default_electrification_from_vde(vde_id)).upper(),
+        "electrification": str(
+            st.session_state.get("pwt_scenario_electrification") or default_electrification_from_vde(vde_id)
+        ).upper(),
         "energy_basis": energy_basis,
         "energy_value_mj_per_km": energy_value,
         "draft_bev_placeholders": bool(st.session_state.get("pwt_bev_draft_placeholders")),
@@ -717,11 +747,27 @@ def _reference_metadata_from_row(reference_row: dict[str, Any]) -> dict[str, Any
         "gear_count": reference_row.get("gear_count"),
         "final_drive_ratio": reference_row.get("final_drive_ratio"),
     }
-    for key in ("engine_size_l", "transmission_type", "drive_type", "category", "electrification", "fuel_type", "gear_count", "final_drive_ratio", "engine_max_power_kw"):
+    for key in (
+        "engine_size_l",
+        "transmission_type",
+        "drive_type",
+        "category",
+        "electrification",
+        "fuel_type",
+        "gear_count",
+        "final_drive_ratio",
+        "engine_max_power_kw",
+    ):
         if scenario_values.get(key) not in (None, ""):
             powertrain[key] = scenario_values.get(key)
-    source_kind = "inherited_from_reference_scenario" if "scenario" in str(reference_row.get("engine_method") or "").lower() else "inherited_from_fuelcons"
-    sources = {key: scenario_sources.get(key) or source_kind for key, value in powertrain.items() if value not in (None, "")}
+    source_kind = (
+        "inherited_from_reference_scenario"
+        if "scenario" in str(reference_row.get("engine_method") or "").lower()
+        else "inherited_from_fuelcons"
+    )
+    sources = {
+        key: scenario_sources.get(key) or source_kind for key, value in powertrain.items() if value not in (None, "")
+    }
     powertrain["sources"] = sources
     powertrain["assumptions"] = assumptions
     return powertrain
@@ -738,7 +784,9 @@ def _selected_powertrain_reference(vde_id: int, vde_row: dict) -> dict[str, Any]
         "observed_energy": None,
         "observed_co2": None,
         "observed_pse": None,
-        "maturity_level": "engineering_assumption" if source_type == "Manual definition" else "simulation-ready metadata",
+        "maturity_level": "engineering_assumption"
+        if source_type == "Manual definition"
+        else "simulation-ready metadata",
         "metadata": {},
         "note": "",
     }
@@ -762,7 +810,9 @@ def _selected_powertrain_reference(vde_id: int, vde_row: dict) -> dict[str, Any]
                 st.session_state[selected_key] = selected_row_id
             except Exception:
                 selected_row_id = None
-        row_match = candidates.loc[candidates["id"] == selected_row_id] if selected_row_id is not None else candidates.iloc[:1]
+        row_match = (
+            candidates.loc[candidates["id"] == selected_row_id] if selected_row_id is not None else candidates.iloc[:1]
+        )
         if row_match.empty:
             row_match = candidates.iloc[:1]
         reference_row = dict(row_match.iloc[0])
@@ -821,9 +871,7 @@ def _technology_deltas(*, include_form_preview: bool = False) -> list[dict[str, 
     # src.vde_core.technology_delta.normalize_technology_delta -- the same
     # function Quick Scenario's Efficiency layer uses. Session-state
     # sourcing (raw, above) remains here since it's a UI concern.
-    return [
-        _normalize_technology_delta(item, index=index) for index, item in enumerate(raw, start=1)
-    ]
+    return [_normalize_technology_delta(item, index=index) for index, item in enumerate(raw, start=1)]
 
 
 def _reset_delta_form() -> None:
@@ -915,7 +963,12 @@ def _draft_delta_from_form() -> dict[str, Any] | None:
     name = str(st.session_state.get("pwt_delta_name") or "").strip()
     value = to_float(st.session_state.get("pwt_delta_value"))
     enabled = bool(st.session_state.get("pwt_delta_apply_toggle"))
-    if not name and basis in {"metadata_only", ""} and (value in (None, 0.0)) and not str(st.session_state.get("pwt_delta_notes") or "").strip():
+    if (
+        not name
+        and basis in {"metadata_only", ""}
+        and (value in (None, 0.0))
+        and not str(st.session_state.get("pwt_delta_notes") or "").strip()
+    ):
         return None
     return {
         "id": len(list(st.session_state.get("pwt_technology_deltas") or [])) + 1,
@@ -979,19 +1032,35 @@ def _build_baseline_proposal_rows(
         if key == "fuel_l_100km":
             baseline_text = _format_fuel_value(baseline_value)
             proposal_text = _format_fuel_value(proposal_value)
-            delta_text = "-" if baseline_value is None or proposal_value is None else _format_fuel_value(proposal_value - baseline_value)
+            delta_text = (
+                "-"
+                if baseline_value is None or proposal_value is None
+                else _format_fuel_value(proposal_value - baseline_value)
+            )
         elif key == "gco2_km":
             baseline_text = _format_co2_value(baseline_value)
             proposal_text = _format_co2_value(proposal_value)
-            delta_text = "-" if baseline_value is None or proposal_value is None else _format_co2_value(proposal_value - baseline_value)
+            delta_text = (
+                "-"
+                if baseline_value is None or proposal_value is None
+                else _format_co2_value(proposal_value - baseline_value)
+            )
         elif key == "energy_Wh_km":
             baseline_text = _format_energy_value(baseline_value)
             proposal_text = _format_energy_value(proposal_value)
-            delta_text = "-" if baseline_value is None or proposal_value is None else _format_energy_value(proposal_value - baseline_value)
+            delta_text = (
+                "-"
+                if baseline_value is None or proposal_value is None
+                else _format_energy_value(proposal_value - baseline_value)
+            )
         else:
             baseline_text = _format_metric_value(baseline_value, format_str="%.3f")
             proposal_text = _format_metric_value(proposal_value, format_str="%.3f")
-            delta_text = "-" if baseline_value is None or proposal_value is None else _format_metric_value(proposal_value - baseline_value, format_str="%.3f")
+            delta_text = (
+                "-"
+                if baseline_value is None or proposal_value is None
+                else _format_metric_value(proposal_value - baseline_value, format_str="%.3f")
+            )
         rows.append(
             {
                 "Metric": label,
@@ -1013,7 +1082,9 @@ def _metadata_chip_items(readiness: dict[str, Any], ctx: dict[str, Any]) -> list
     items = [
         f"Fuel: {_format_feature_value(values.get('fuel_type'), feature_key='fuel_type')}",
         f"Electrification: {str(ctx.get('electrification') or '-')}",
-        f"Engine: {_format_feature_value(values.get('engine_size_l'), feature_key='engine_size_l')} L" if values.get("engine_size_l") not in (None, "") else "Engine: missing",
+        f"Engine: {_format_feature_value(values.get('engine_size_l'), feature_key='engine_size_l')} L"
+        if values.get("engine_size_l") not in (None, "")
+        else "Engine: missing",
         f"Power: {_format_feature_value(values.get('engine_max_power_kw'), feature_key='engine_max_power_kw')}",
         f"Transmission: {_format_feature_value(values.get('transmission_type'), feature_key='transmission_type')}",
         f"Drive: {_format_feature_value(values.get('drive_type'), feature_key='drive_type')}",
@@ -1107,7 +1178,9 @@ def _build_powertrain_metadata_editor_df(
         rows.append(
             {
                 "field": label_map.get(key, key),
-                "value": display_value if key not in {"mass_kg", "test_mass_kg"} else _format_feature_value(value, feature_key=key),
+                "value": display_value
+                if key not in {"mass_kg", "test_mass_kg"}
+                else _format_feature_value(value, feature_key=key),
                 "source": source,
                 "local_override": bool(source == "scenario_override"),
                 "required_for_ml": bool(importance_map.get(key) == "critical_for_ml"),
@@ -1123,10 +1196,7 @@ def _apply_powertrain_metadata_editor_df(editor_df: pd.DataFrame, vde_row: dict)
     if editor_df is None or editor_df.empty:
         return ["Powertrain metadata table is empty."]
 
-    feature_rows = {
-        str(row.get("_feature_key") or ""): dict(row)
-        for row in editor_df.to_dict(orient="records")
-    }
+    feature_rows = {str(row.get("_feature_key") or ""): dict(row) for row in editor_df.to_dict(orient="records")}
 
     def _text_value(key: str) -> str:
         return str((feature_rows.get(key) or {}).get("value") or "").strip()
@@ -1154,7 +1224,9 @@ def _apply_powertrain_metadata_editor_df(editor_df: pd.DataFrame, vde_row: dict)
             st.session_state["pwt_scenario_electrification"] = electrification
 
     engine_size_l = _numeric_value("engine_size_l")
-    st.session_state["pwt_feature_engine_size_l"] = "" if engine_size_l is None else f"{engine_size_l:.3f}".rstrip("0").rstrip(".")
+    st.session_state["pwt_feature_engine_size_l"] = (
+        "" if engine_size_l is None else f"{engine_size_l:.3f}".rstrip("0").rstrip(".")
+    )
     if _text_value("engine_size_l") and engine_size_l is None:
         errors.append("Engine size must be numeric.")
 
@@ -1169,13 +1241,19 @@ def _apply_powertrain_metadata_editor_df(editor_df: pd.DataFrame, vde_row: dict)
         errors.append("Gear count must be numeric.")
 
     final_drive_ratio = _numeric_value("final_drive_ratio")
-    st.session_state["pwt_fdr"] = "" if final_drive_ratio is None else f"{final_drive_ratio:.3f}".rstrip("0").rstrip(".")
+    st.session_state["pwt_fdr"] = (
+        "" if final_drive_ratio is None else f"{final_drive_ratio:.3f}".rstrip("0").rstrip(".")
+    )
     if _text_value("final_drive_ratio") and final_drive_ratio is None:
         errors.append("Final drive ratio must be numeric.")
 
-    if _text_value("mass_kg") and _text_value("mass_kg") != _format_feature_value(vde_row.get("mass_kg"), feature_key="mass_kg"):
+    if _text_value("mass_kg") and _text_value("mass_kg") != _format_feature_value(
+        vde_row.get("mass_kg"), feature_key="mass_kg"
+    ):
         errors.append("Mass is review-only here. Edit mass in VDE Setup.")
-    if _text_value("test_mass_kg") and _text_value("test_mass_kg") != _format_feature_value(vde_row.get("test_mass_kg"), feature_key="test_mass_kg"):
+    if _text_value("test_mass_kg") and _text_value("test_mass_kg") != _format_feature_value(
+        vde_row.get("test_mass_kg"), feature_key="test_mass_kg"
+    ):
         errors.append("Test mass is review-only here. Edit mass in VDE Setup.")
 
     critical_missing = []
@@ -1196,10 +1274,12 @@ def _build_manual_baseline_editor_df() -> pd.DataFrame:
                 "co2_g_km": to_float(st.session_state.get("pwt_manual_gco2_km")),
                 "source": str(st.session_state.get("pwt_manual_source") or "user_input"),
                 "confidence": str(st.session_state.get("pwt_manual_confidence") or "unknown"),
-                "status": "OK" if any(
+                "status": "OK"
+                if any(
                     (to_float(st.session_state.get(key)) or 0.0) > 0.0
                     for key in ("pwt_manual_fuel_l100", "pwt_manual_energy_whkm", "pwt_manual_gco2_km")
-                ) else "Pending",
+                )
+                else "Pending",
                 "notes": str(st.session_state.get("pwt_manual_notes") or ""),
             }
         ]
@@ -1282,14 +1362,20 @@ def _render_powertrain_metadata_review(
         values = dict(readiness.get("values") or {})
         c1, c2, c3 = st.columns(3)
         c1.metric("Category", _format_feature_value(values.get("category"), feature_key="category"))
-        c2.metric("Transmission", _format_feature_value(values.get("transmission_type"), feature_key="transmission_type"))
+        c2.metric(
+            "Transmission", _format_feature_value(values.get("transmission_type"), feature_key="transmission_type")
+        )
         c3.metric("Drive type", _format_feature_value(values.get("drive_type"), feature_key="drive_type"))
         d1, d2, d3 = st.columns(3)
         d1.metric("Engine size [L]", _format_feature_value(values.get("engine_size_l"), feature_key="engine_size_l"))
         d2.metric("Gear count", _format_feature_value(values.get("gear_count"), feature_key="gear_count"))
-        d3.metric("Final drive ratio", _format_feature_value(values.get("final_drive_ratio"), feature_key="final_drive_ratio"))
+        d3.metric(
+            "Final drive ratio", _format_feature_value(values.get("final_drive_ratio"), feature_key="final_drive_ratio")
+        )
         e1, e2 = st.columns(2)
-        e1.metric("Power [hp]", _format_feature_value(values.get("engine_max_power_kw"), feature_key="engine_max_power_kw"))
+        e1.metric(
+            "Power [hp]", _format_feature_value(values.get("engine_max_power_kw"), feature_key="engine_max_power_kw")
+        )
         e2.metric("Fuel type", _format_feature_value(values.get("fuel_type"), feature_key="fuel_type"))
         st.caption("Edit these overrides in Scenario Pairing.")
         st.caption(_scenario_override_label())
@@ -1369,14 +1455,12 @@ def _render_feature_readiness_highlight(readiness: dict[str, Any]) -> None:
     complete, total, missing_labels = _metadata_status_summary(readiness)
     status = str(readiness.get("status_label") or "-")
     detail = str(readiness.get("status_detail") or "")
-    missing_count = len(list(readiness.get("critical_ml_missing") or [])) + len(list(readiness.get("regression_useful_missing") or []))
+    missing_count = len(list(readiness.get("critical_ml_missing") or [])) + len(
+        list(readiness.get("regression_useful_missing") or [])
+    )
 
     if missing_labels:
-        st.warning(
-            "Complete scenario metadata before estimation: "
-            + ", ".join(missing_labels)
-            + "."
-        )
+        st.warning("Complete scenario metadata before estimation: " + ", ".join(missing_labels) + ".")
         c1, c2 = st.columns([1.4, 1])
         c1.caption(f"{status} | {complete}/{total} features ready")
         c2.caption(f"{missing_count} feature(s) still need attention")
@@ -1433,7 +1517,9 @@ def _render_baseline_side_options_panel(
 ) -> None:
     st.markdown("#### Baseline Method")
     render_powertrain_method_cards(vde_id, vde_row, ctx, regression_vde)
-    st.caption("Choose how the baseline is produced. Complete scenario metadata in the highlighted block below when needed.")
+    st.caption(
+        "Choose how the baseline is produced. Complete scenario metadata in the highlighted block below when needed."
+    )
 
 
 def render_powertrain_technical_footer(vde_id: int, vde_row: dict) -> None:
@@ -1451,7 +1537,11 @@ def render_powertrain_technical_footer(vde_id: int, vde_row: dict) -> None:
     show_technical = _show_technical_details()
     energy_values = resolve_vde_energy_values(vde_row)
     active_method = _resolve_active_pwt_setup_method(vde_id, vde_row, ctx)
-    regression_state = _resolve_regression_state(vde_id, vde_row, ctx, regression_vde, render_filters=False) if regression_vde is not None else {}
+    regression_state = (
+        _resolve_regression_state(vde_id, vde_row, ctx, regression_vde, render_filters=False)
+        if regression_vde is not None
+        else {}
+    )
     result = draft.get("baseline_estimate", {}).get("result")
     assumptions = dict((result.assumptions if result else {}) or {})
     proposal_summary = dict(draft.get("proposal_result") or {})
@@ -1460,15 +1550,22 @@ def render_powertrain_technical_footer(vde_id: int, vde_row: dict) -> None:
     with st.expander("Demand audit", expanded=show_technical):
         revision_text = resolve_vde_source_revision(vde_row) or "-"
         d1, d2, d3, d4 = st.columns(4)
-        d1.metric("VDE_TOTAL", _format_metric_value(energy_values.get("vde_total_mj_per_km"), format_str="%.4f", suffix=" MJ/km"))
-        d2.metric("VDE_NET", _format_metric_value(energy_values.get("vde_net_mj_per_km"), format_str="%.4f", suffix=" MJ/km"))
+        d1.metric(
+            "VDE_TOTAL",
+            _format_metric_value(energy_values.get("vde_total_mj_per_km"), format_str="%.4f", suffix=" MJ/km"),
+        )
+        d2.metric(
+            "VDE_NET", _format_metric_value(energy_values.get("vde_net_mj_per_km"), format_str="%.4f", suffix=" MJ/km")
+        )
         d3.metric("Mass basis", "test_mass_kg" if vde_row.get("test_mass_kg") not in (None, "") else "mass_kg")
         d4.metric("Revision", revision_text)
         d5, d6, d7 = st.columns(3)
         d5.metric("ABC A", _format_metric_value(vde_row.get("coast_A_N"), format_str="%.2f"))
         d6.metric("ABC B", _format_metric_value(vde_row.get("coast_B_N_per_kph"), format_str="%.4f"))
         d7.metric("ABC C", _format_metric_value(vde_row.get("coast_C_N_per_kph2"), format_str="%.5f"))
-        st.caption("Source state: " + ("NET available" if energy_values.get("vde_net_mj_per_km") is not None else "TOTAL only"))
+        st.caption(
+            "Source state: " + ("NET available" if energy_values.get("vde_net_mj_per_km") is not None else "TOTAL only")
+        )
 
     with st.expander("Baseline source audit", expanded=False):
         st.write(reference_summary)
@@ -1707,7 +1804,11 @@ def _scenario_feature_readiness_snapshot(
         regression_state = _resolve_regression_state(vde_id, vde_row, ctx, regression_vde, render_filters=False)
         regression_can_fit = bool((regression_state.get("sample_quality") or {}).get("can_fit"))
 
-    if ctx.get("energy_value_mj_per_km") is None or sources.get("category") == "missing" or sources.get("electrification") == "missing":
+    if (
+        ctx.get("energy_value_mj_per_km") is None
+        or sources.get("category") == "missing"
+        or sources.get("electrification") == "missing"
+    ):
         status_label = "Missing critical metadata"
         status_detail = "Resolve vehicle demand and core scenario classification before estimation."
     elif not critical_ml_missing:
@@ -1762,22 +1863,34 @@ def _apply_scenario_feature_overrides(
     values = dict(snapshot["values"])
     sources = dict(snapshot["sources"])
 
-    for key in ("mass_kg", "test_mass_kg", "category", "electrification", "transmission_type", "drive_type", "engine_size_l"):
+    for key in (
+        "mass_kg",
+        "test_mass_kg",
+        "category",
+        "electrification",
+        "transmission_type",
+        "drive_type",
+        "engine_size_l",
+    ):
         if values.get(key) not in (None, ""):
             vehicle[key] = values.get(key)
-    for key in ("fuel_type", "gear_count", "final_drive_ratio", "engine_max_power_kw", "engine_size_l", "transmission_type", "drive_type"):
+    for key in (
+        "fuel_type",
+        "gear_count",
+        "final_drive_ratio",
+        "engine_max_power_kw",
+        "engine_size_l",
+        "transmission_type",
+        "drive_type",
+    ):
         if values.get(key) not in (None, ""):
             powertrain[key] = values.get(key)
 
     vehicle["scenario_feature_sources"] = sources
     vehicle["scenario_feature_values"] = values
     vehicle["scenario_feature_overrides"] = dict(snapshot["overrides"])
-    vehicle["scenario_feature_missing"] = [
-        key for key, source in sources.items() if source == "missing"
-    ]
-    vehicle["scenario_feature_imputed"] = [
-        key for key, source in sources.items() if source == "imputed_later"
-    ]
+    vehicle["scenario_feature_missing"] = [key for key, source in sources.items() if source == "missing"]
+    vehicle["scenario_feature_imputed"] = [key for key, source in sources.items() if source == "imputed_later"]
     vehicle["scenario_feature_confidence_impacts"] = list(snapshot["confidence_impacts"])
     vehicle["scenario_feature_readiness"] = {
         "status_label": snapshot["status_label"],
@@ -1861,7 +1974,8 @@ def _build_powertrain_scenario_draft(vde_id: int, vde_row: dict) -> dict[str, An
             "status": readiness.get("status_label"),
             "status_detail": readiness.get("status_detail"),
             "missing_features": list(readiness.get("critical_ml_missing") or []),
-            "imputed_features": list(readiness.get("regression_useful_missing") or []) + list(readiness.get("peer_useful_missing") or []),
+            "imputed_features": list(readiness.get("regression_useful_missing") or [])
+            + list(readiness.get("peer_useful_missing") or []),
             "recommended_method": active_method,
             "warnings": list(readiness.get("confidence_impacts") or []),
         },
@@ -1874,7 +1988,9 @@ def _build_powertrain_scenario_draft(vde_id: int, vde_row: dict) -> dict[str, An
             "reference_summary": baseline_reference,
             "confidence": str((baseline_result.confidence if baseline_result else "-") or "-"),
             "warnings": list((baseline_result.warnings if baseline_result else []) or []),
-            "provenance": dict(((baseline_result.assumptions if baseline_result else {}) or {}).get("confidence_summary") or {}),
+            "provenance": dict(
+                ((baseline_result.assumptions if baseline_result else {}) or {}).get("confidence_summary") or {}
+            ),
         },
         "technology_deltas": deltas,
         "proposal_result": proposal_result,
@@ -1882,7 +1998,8 @@ def _build_powertrain_scenario_draft(vde_id: int, vde_row: dict) -> dict[str, An
             "inherited_fields": [key for key, value in metadata_sources.items() if str(value).startswith("inherited_")],
             "overridden_fields": list((readiness.get("overrides") or {}).keys()),
             "assumptions": dict((baseline_result.assumptions if baseline_result else {}) or {}),
-            "warnings": list((baseline_result.warnings if baseline_result else []) or []) + list(proposal_result.get("warnings") or []),
+            "warnings": list((baseline_result.warnings if baseline_result else []) or [])
+            + list(proposal_result.get("warnings") or []),
         },
     }
 
@@ -2003,10 +2120,7 @@ def _confidence_preview_label(result: Any, confidence_summary: dict[str, Any], a
     if result is None:
         return "Pending result"
 
-    has_output = any(
-        value is not None
-        for value in (result.fuel_l_100km, result.energy_Wh_km, result.gco2_km)
-    )
+    has_output = any(value is not None for value in (result.fuel_l_100km, result.energy_Wh_km, result.gco2_km))
     if not has_output:
         return "Pending result"
 
@@ -2030,7 +2144,10 @@ def _confidence_reason_label(
     regression_state: dict[str, Any] | None = None,
 ) -> str:
     status = str((readiness or {}).get("status_label") or "")
-    if active_method == "Observed / Derived PSE" and to_float((reference_summary or {}).get("observed_pse")) is not None:
+    if (
+        active_method == "Observed / Derived PSE"
+        and to_float((reference_summary or {}).get("observed_pse")) is not None
+    ):
         if status == "Regression recommended":
             return "Observed reference PSE selected · ML metadata incomplete"
         if status == "ML available with imputed features":
@@ -2142,9 +2259,17 @@ def _ml_method_option_state(
     status = str(setup.get("status") or "unknown")
 
     if status == "available" and missing_count == 0 and peer_count == 0:
-        return {"status": "Out of domain", "detail": "Artifact is loaded, but no comparable peer context was found.", "peer_count": peer_count}
+        return {
+            "status": "Out of domain",
+            "detail": "Artifact is loaded, but no comparable peer context was found.",
+            "peer_count": peer_count,
+        }
     if status == "available" and missing_count == 0:
-        return {"status": "Recommended", "detail": "Artifact loaded and feature coverage is sufficient.", "peer_count": peer_count}
+        return {
+            "status": "Recommended",
+            "detail": "Artifact loaded and feature coverage is sufficient.",
+            "peer_count": peer_count,
+        }
     if status == "available":
         return {
             "status": "Missing features",
@@ -2153,8 +2278,16 @@ def _ml_method_option_state(
             "readiness": readiness["status_label"],
         }
     if status == "export_pending":
-        return {"status": "Needs artifact", "detail": "Notebook exists, but no inference artifact is wired.", "peer_count": peer_count}
-    return {"status": "Unavailable", "detail": "ML runtime inference is not ready for this scenario.", "peer_count": peer_count}
+        return {
+            "status": "Needs artifact",
+            "detail": "Notebook exists, but no inference artifact is wired.",
+            "peer_count": peer_count,
+        }
+    return {
+        "status": "Unavailable",
+        "detail": "ML runtime inference is not ready for this scenario.",
+        "peer_count": peer_count,
+    }
 
 
 def _regression_method_option_state(
@@ -2174,16 +2307,40 @@ def _regression_method_option_state(
     ml_state = _ml_method_option_state(vde_id, vde_row, ctx, regression_vde)
 
     if "regression_dataset_empty" in warnings:
-        return {"status": "Insufficient dataset", "detail": "No peer records matched the current scenario filters.", "row_count": row_count}
+        return {
+            "status": "Insufficient dataset",
+            "detail": "No peer records matched the current scenario filters.",
+            "row_count": row_count,
+        }
     if "regression_dataset_insufficient" in warnings:
-        return {"status": "Insufficient dataset", "detail": f"Only {row_count} peer records are available after filtering.", "row_count": row_count}
+        return {
+            "status": "Insufficient dataset",
+            "detail": f"Only {row_count} peer records are available after filtering.",
+            "row_count": row_count,
+        }
     if "regression_dataset_small" in warnings:
-        return {"status": "Needs enough peer data", "detail": f"Only {row_count} peer records are available for regression.", "row_count": row_count}
+        return {
+            "status": "Needs enough peer data",
+            "detail": f"Only {row_count} peer records are available for regression.",
+            "row_count": row_count,
+        }
     if "regression_dataset_moderate" in warnings and ml_state["status"] != "Recommended":
-        return {"status": "Recommended fallback", "detail": f"{row_count} peer records are available for the data-driven fallback. Readiness: {readiness['status_label']}.", "row_count": row_count}
+        return {
+            "status": "Recommended fallback",
+            "detail": f"{row_count} peer records are available for the data-driven fallback. Readiness: {readiness['status_label']}.",
+            "row_count": row_count,
+        }
     if ml_state["status"] != "Recommended":
-        return {"status": "Recommended fallback", "detail": f"{row_count} peer records are available for the data-driven fallback. Readiness: {readiness['status_label']}.", "row_count": row_count}
-    return {"status": "Available", "detail": f"{row_count} peer records are available for regression.", "row_count": row_count}
+        return {
+            "status": "Recommended fallback",
+            "detail": f"{row_count} peer records are available for the data-driven fallback. Readiness: {readiness['status_label']}.",
+            "row_count": row_count,
+        }
+    return {
+        "status": "Available",
+        "detail": f"{row_count} peer records are available for regression.",
+        "row_count": row_count,
+    }
 
 
 def _method_option_state(
@@ -2812,9 +2969,9 @@ def _render_bench_badges(items: list[str]) -> None:
         return
     chips = "".join(
         (
-            "<span style=\"display:inline-block;margin:0 0.35rem 0.35rem 0;"
+            '<span style="display:inline-block;margin:0 0.35rem 0.35rem 0;'
             "padding:0.2rem 0.6rem;border:1px solid #d0d7de;border-radius:999px;"
-            "background:#f7f9fb;font-size:0.85rem;\">"
+            'background:#f7f9fb;font-size:0.85rem;">'
             f"{html.escape(str(item))}</span>"
         )
         for item in items
@@ -2875,9 +3032,7 @@ def _render_scenario_bench_visual(vde_row: dict, snapshot: dict[str, Any], statu
         result_title = "Result pending"
 
     st.markdown("### Scenario Bench - Virtual Dyno")
-    st.caption(
-        "Maneuver / Cycle -> Vehicle Demand -> PSE -> Final Result -> Confidence"
-    )
+    st.caption("Maneuver / Cycle -> Vehicle Demand -> PSE -> Final Result -> Confidence")
     st.markdown(
         (
             "<div style='border:1px solid #d0d7de;border-radius:8px;padding:1rem 1rem 0.8rem 1rem;"
@@ -2944,7 +3099,18 @@ def _render_scenario_bench_visual(vde_row: dict, snapshot: dict[str, Any], statu
 
 def _summary_card_status_class(status: str) -> str:
     normalized = str(status or "").strip().lower()
-    if normalized in {"ok", "available", "current", "pre-check ok", "guidance available", "recommended", "ready", "optional", "confirmed", "derived"}:
+    if normalized in {
+        "ok",
+        "available",
+        "current",
+        "pre-check ok",
+        "guidance available",
+        "recommended",
+        "ready",
+        "optional",
+        "confirmed",
+        "derived",
+    }:
         return "is-ok"
     if normalized in {"missing", "warn", "warning", "low confidence", "artifact issue", "not ready"}:
         return "is-warn"
@@ -3028,9 +3194,24 @@ def _render_bench_detail_panel(vde_id: int, vde_row: dict, snapshot: dict[str, A
             st.markdown("**Current state**")
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Selected basis", str(ctx.get("energy_basis") or "-"))
-            c2.metric(f"Demand used [{unit_label('energy_per_distance', _current_unit_system())}]", _format_demand_value(ctx.get("energy_value_mj_per_km"), unavailable="Pending").replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""))
-            c3.metric(f"VDE_TOTAL [{unit_label('energy_per_distance', _current_unit_system())}]", _format_demand_value(energy_values.get("vde_total_mj_per_km")).replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""))
-            c4.metric(f"VDE_NET [{unit_label('energy_per_distance', _current_unit_system())}]", _format_demand_value(energy_values.get("vde_net_mj_per_km")).replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""))
+            c2.metric(
+                f"Demand used [{unit_label('energy_per_distance', _current_unit_system())}]",
+                _format_demand_value(ctx.get("energy_value_mj_per_km"), unavailable="Pending").replace(
+                    f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+                ),
+            )
+            c3.metric(
+                f"VDE_TOTAL [{unit_label('energy_per_distance', _current_unit_system())}]",
+                _format_demand_value(energy_values.get("vde_total_mj_per_km")).replace(
+                    f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+                ),
+            )
+            c4.metric(
+                f"VDE_NET [{unit_label('energy_per_distance', _current_unit_system())}]",
+                _format_demand_value(energy_values.get("vde_net_mj_per_km")).replace(
+                    f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+                ),
+            )
             abc1, abc2, abc3 = st.columns(3)
             abc1.metric("ABC A", _format_metric_value(vde_row.get("coast_A_N"), format_str="%.2f"))
             abc2.metric("ABC B", _format_metric_value(vde_row.get("coast_B_N_per_kph"), format_str="%.4f"))
@@ -3049,20 +3230,46 @@ def _render_bench_detail_panel(vde_id: int, vde_row: dict, snapshot: dict[str, A
             pse_summary = dict((result.assumptions if result else {}).get("pse_summary") or {})
             st.markdown("**Current state**")
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("PSE", _format_metric_value(pse_summary.get("value"), format_str="%.3f") if pse_summary.get("value") is not None else "PSE pending")
+            c1.metric(
+                "PSE",
+                _format_metric_value(pse_summary.get("value"), format_str="%.3f")
+                if pse_summary.get("value") is not None
+                else "PSE pending",
+            )
             c2.metric("Mode", str(pse_summary.get("mode") or "-").title())
             c3.metric("Source", str(pse_summary.get("source_label") or "Unavailable"))
             c4.metric("Target type", str(pse_summary.get("target_type") or "-"))
             d1, d2 = st.columns(2)
-            d1.metric(f"Demand [{unit_label('energy_per_distance', _current_unit_system())}]", _format_demand_value(pse_summary.get("demand_mj_per_km")).replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""))
-            d2.metric(f"Consumed energy [{unit_label('energy_per_distance', _current_unit_system())}]", _format_demand_value(pse_summary.get("consumed_energy_mj_per_km")).replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""))
+            d1.metric(
+                f"Demand [{unit_label('energy_per_distance', _current_unit_system())}]",
+                _format_demand_value(pse_summary.get("demand_mj_per_km")).replace(
+                    f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+                ),
+            )
+            d2.metric(
+                f"Consumed energy [{unit_label('energy_per_distance', _current_unit_system())}]",
+                _format_demand_value(pse_summary.get("consumed_energy_mj_per_km")).replace(
+                    f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+                ),
+            )
             st.caption(_pse_help_text())
             st.markdown("**Next action**")
-            st.caption(_pse_pending_message(method_label) if pse_summary.get("value") is None else "Review the PSE source and decide whether to save or refine assumptions.")
+            st.caption(
+                _pse_pending_message(method_label)
+                if pse_summary.get("value") is None
+                else "Review the PSE source and decide whether to save or refine assumptions."
+            )
             st.markdown(f"**Related workspace:** `{hotspot['tab']}`")
-            st.caption(str(pse_summary.get("warning") or "PSE is cycle-effective and should not be interpreted as pure engine efficiency."))
+            st.caption(
+                str(
+                    pse_summary.get("warning")
+                    or "PSE is cycle-effective and should not be interpreted as pure engine efficiency."
+                )
+            )
             if pse_summary.get("source") == "ml_fuel_prediction":
-                st.caption("Current ML artifact predicts final fuel/energy outputs. PSE is derived from that result; direct PSE prediction is planned/future.")
+                st.caption(
+                    "Current ML artifact predicts final fuel/energy outputs. PSE is derived from that result; direct PSE prediction is planned/future."
+                )
             return
 
         if active == "transmission":
@@ -3072,7 +3279,12 @@ def _render_bench_detail_panel(vde_id: int, vde_row: dict, snapshot: dict[str, A
             c1.metric("Transmission", str(vde_row.get("transmission_type") or "-"))
             c2.metric("Model", str(transmission_model or "-"))
             c3.metric("Gears", str(st.session_state.get("pwt_gears") or vde_row.get("gear_count") or "-"))
-            c4.metric("Final drive", _format_metric_value(st.session_state.get("pwt_fdr") or vde_row.get("final_drive_ratio"), format_str="%.3f"))
+            c4.metric(
+                "Final drive",
+                _format_metric_value(
+                    st.session_state.get("pwt_fdr") or vde_row.get("final_drive_ratio"), format_str="%.3f"
+                ),
+            )
             st.markdown("**Next action**")
             st.caption("Complete drivetrain metadata if needed.")
             st.markdown(f"**Related workspace:** `{hotspot['tab']}`")
@@ -3084,7 +3296,9 @@ def _render_bench_detail_panel(vde_id: int, vde_row: dict, snapshot: dict[str, A
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Fuel type", str(powertrain_features.get("fuel_type") or "-"))
             c2.metric("Eta PT", _format_metric_value(powertrain_features.get("eta_pt_est"), format_str="%.3f"))
-            c3.metric("LHV", _format_metric_value(powertrain_features.get("LHV_MJ_per_L"), format_str="%.2f", suffix=" MJ/L"))
+            c3.metric(
+                "LHV", _format_metric_value(powertrain_features.get("LHV_MJ_per_L"), format_str="%.2f", suffix=" MJ/L")
+            )
             c4.metric("gCO2 / L", _format_metric_value(powertrain_features.get("gCO2_per_L"), format_str="%.1f"))
             st.markdown("**Next action**")
             st.caption("Review fuel and efficiency assumptions.")
@@ -3096,9 +3310,16 @@ def _render_bench_detail_panel(vde_id: int, vde_row: dict, snapshot: dict[str, A
             st.markdown("**Current state**")
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Electrification", str(ctx.get("electrification") or "-"))
-            c2.metric("Drive efficiency", _format_metric_value(powertrain_features.get("bev_eff_drive"), format_str="%.3f"))
-            c3.metric("Utility factor", _format_metric_value(powertrain_features.get("utility_factor"), format_str="%.2f"))
-            c4.metric("Grid CO2", _format_metric_value(powertrain_features.get("grid_gco2_per_kwh"), format_str="%.1f", suffix=" g/kWh"))
+            c2.metric(
+                "Drive efficiency", _format_metric_value(powertrain_features.get("bev_eff_drive"), format_str="%.3f")
+            )
+            c3.metric(
+                "Utility factor", _format_metric_value(powertrain_features.get("utility_factor"), format_str="%.2f")
+            )
+            c4.metric(
+                "Grid CO2",
+                _format_metric_value(powertrain_features.get("grid_gco2_per_kwh"), format_str="%.1f", suffix=" g/kWh"),
+            )
             st.markdown("**Next action**")
             st.caption("Review electric path assumptions.")
             st.markdown(f"**Related workspace:** `{hotspot['tab']}`")
@@ -3128,9 +3349,28 @@ def _render_bench_detail_panel(vde_id: int, vde_row: dict, snapshot: dict[str, A
         st.markdown("**Current state**")
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Method", method_label)
-        c2.metric(f"Fuel [{_fuel_display_unit()}]", _format_fuel_value(result.fuel_l_100km, unavailable="Pending").replace(f" {_fuel_display_unit()}", "") if result else "Pending")
-        c3.metric(f"Energy [{unit_label('energy_wh_per_distance', _current_unit_system())}]", _format_energy_value(result.energy_Wh_km, unavailable="Pending").replace(f" {unit_label('energy_wh_per_distance', _current_unit_system())}", "") if result else "Pending")
-        c4.metric(f"CO2 [{unit_label('co2_per_distance', _current_unit_system())}]", _format_co2_value(result.gco2_km, unavailable="Pending").replace(f" {unit_label('co2_per_distance', _current_unit_system())}", "") if result else "Pending")
+        c2.metric(
+            f"Fuel [{_fuel_display_unit()}]",
+            _format_fuel_value(result.fuel_l_100km, unavailable="Pending").replace(f" {_fuel_display_unit()}", "")
+            if result
+            else "Pending",
+        )
+        c3.metric(
+            f"Energy [{unit_label('energy_wh_per_distance', _current_unit_system())}]",
+            _format_energy_value(result.energy_Wh_km, unavailable="Pending").replace(
+                f" {unit_label('energy_wh_per_distance', _current_unit_system())}", ""
+            )
+            if result
+            else "Pending",
+        )
+        c4.metric(
+            f"CO2 [{unit_label('co2_per_distance', _current_unit_system())}]",
+            _format_co2_value(result.gco2_km, unavailable="Pending").replace(
+                f" {unit_label('co2_per_distance', _current_unit_system())}", ""
+            )
+            if result
+            else "Pending",
+        )
         if result is not None:
             st.markdown("**Next action**")
             st.caption("Review and save.")
@@ -3152,7 +3392,9 @@ def render_powertrain_scenario_bench(vde_id: int, vde_row: dict) -> None:
     readiness = dict(draft.get("feature_readiness") or {})
     reference_summary = dict(draft.get("powertrain_reference") or {})
     proposal_summary = dict(draft.get("proposal_result") or {})
-    method_label = str(draft.get("baseline_estimate", {}).get("method") or _pwt_method_label(result.method if result else None))
+    method_label = str(
+        draft.get("baseline_estimate", {}).get("method") or _pwt_method_label(result.method if result else None)
+    )
     demand_value = _format_demand_value(ctx.get("energy_value_mj_per_km"), unavailable="Pending")
     baseline_summary = dict(proposal_summary.get("baseline") or {})
     proposal_metrics = dict(proposal_summary.get("proposal") or {})
@@ -3171,15 +3413,34 @@ def render_powertrain_scenario_bench(vde_id: int, vde_row: dict) -> None:
         final_result_value = "Proposal pending"
 
     demand_status = "OK" if ctx.get("energy_value_mj_per_km") is not None else "Missing"
-    source_status = "OK" if str(reference_summary.get("source_label") or "").strip() and str(reference_summary.get("source_label") or "") != "No reference row available" else "Missing"
-    baseline_status = "Confirmed" if confirmed_method is not None else ("Ready" if baseline_summary.get("fuel_l_100km") is not None else "Pending")
-    pse_status = "Derived" if pse_summary.get("value") is not None or baseline_summary.get("pse") is not None else "Pending"
+    source_status = (
+        "OK"
+        if str(reference_summary.get("source_label") or "").strip()
+        and str(reference_summary.get("source_label") or "") != "No reference row available"
+        else "Missing"
+    )
+    baseline_status = (
+        "Confirmed"
+        if confirmed_method is not None
+        else ("Ready" if baseline_summary.get("fuel_l_100km") is not None else "Pending")
+    )
+    pse_status = (
+        "Derived" if pse_summary.get("value") is not None or baseline_summary.get("pse") is not None else "Pending"
+    )
     delta_counts = dict(proposal_summary.get("delta_counts") or {})
-    delta_status = "Registered only" if delta_counts.get("applied", 0) == 0 and len(draft.get("technology_deltas") or []) > 0 else ("Draft" if delta_counts.get("applied", 0) > 0 else "Locked" if confirmed_method is None else "Pending")
+    delta_status = (
+        "Registered only"
+        if delta_counts.get("applied", 0) == 0 and len(draft.get("technology_deltas") or []) > 0
+        else ("Draft" if delta_counts.get("applied", 0) > 0 else "Locked" if confirmed_method is None else "Pending")
+    )
     final_status = "Ready" if final_result_value != "Proposal pending" else "Pending"
     save_status = "Ready" if final_result_value != "Proposal pending" else "Not ready"
     _ = dict(assumptions.get("peer_group_quality") or {})
-    confidence_value = str(proposal_summary.get("confidence") or _confidence_preview_label(result, confidence_summary, assumptions)).replace("_", " ").title()
+    confidence_value = (
+        str(proposal_summary.get("confidence") or _confidence_preview_label(result, confidence_summary, assumptions))
+        .replace("_", " ")
+        .title()
+    )
     delta_value_text = "No delta"
     delta_detail = "Proposal equals baseline"
     if lead_delta is not None:
@@ -3204,8 +3465,16 @@ def render_powertrain_scenario_bench(vde_id: int, vde_row: dict) -> None:
         else:
             baseline_detail = f"PSE {_format_metric_value(baseline_summary.get('pse'), format_str='%.3f')}"
 
-    proposal_detail = "Same as baseline" if delta_value_text == "No delta" else f"Delta {_format_fuel_value((to_float(proposal_metrics.get('fuel_l_100km')) or 0.0) - (to_float(baseline_summary.get('fuel_l_100km')) or 0.0))}"
-    proposal_value = "Same as baseline" if delta_value_text == "No delta" and baseline_summary.get("fuel_l_100km") is not None else final_result_value
+    proposal_detail = (
+        "Same as baseline"
+        if delta_value_text == "No delta"
+        else f"Delta {_format_fuel_value((to_float(proposal_metrics.get('fuel_l_100km')) or 0.0) - (to_float(baseline_summary.get('fuel_l_100km')) or 0.0))}"
+    )
+    proposal_value = (
+        "Same as baseline"
+        if delta_value_text == "No delta" and baseline_summary.get("fuel_l_100km") is not None
+        else final_result_value
+    )
     confidence_detail = _confidence_reason_label(
         readiness=readiness,
         active_method=method_label,
@@ -3250,13 +3519,18 @@ def render_powertrain_scenario_bench(vde_id: int, vde_row: dict) -> None:
         ),
         _summary_card_markup(
             title="Baseline",
-            value=_format_fuel_value(baseline_summary.get("fuel_l_100km"), unavailable="Baseline pending") if baseline_summary.get("fuel_l_100km") is not None else "Baseline pending",
+            value=_format_fuel_value(baseline_summary.get("fuel_l_100km"), unavailable="Baseline pending")
+            if baseline_summary.get("fuel_l_100km") is not None
+            else "Baseline pending",
             status=baseline_status,
             detail=baseline_detail,
         ),
         _summary_card_markup(
             title="PSE",
-            value=_format_metric_value(pse_summary.get("value") if pse_summary.get("value") is not None else baseline_summary.get("pse"), format_str="%.3f"),
+            value=_format_metric_value(
+                pse_summary.get("value") if pse_summary.get("value") is not None else baseline_summary.get("pse"),
+                format_str="%.3f",
+            ),
             status=pse_status,
             detail="Powertrain System Efficiency",
         ),
@@ -3284,9 +3558,12 @@ def render_powertrain_scenario_bench(vde_id: int, vde_row: dict) -> None:
             st.markdown(card, unsafe_allow_html=True)
 
 
-def filters_bar(vde_id: int, electrification: str, key_ns: str = "fb", *, allow_current_vehicle_scope: bool = True) -> Dict[str, Any]:
+def filters_bar(
+    vde_id: int, electrification: str, key_ns: str = "fb", *, allow_current_vehicle_scope: bool = True
+) -> Dict[str, Any]:
     def k(name):
         return f"{key_ns}_{name}"
+
     st.markdown("### Filters")
     c1, c2, c3, c4, c5 = st.columns([1.1, 1.1, 1.1, 1.1, 1])
 
@@ -3334,7 +3611,9 @@ def filters_bar(vde_id: int, electrification: str, key_ns: str = "fb", *, allow_
     with c4:
         make_choice = st.selectbox("Make", ["(all)"] + makes, key=k("fl_make"))
     with c5:
-        p_choice = st.selectbox("Power (hp)", ["(all)", "<=150 HP", "151-300 HP", "301-500 HP", "501-700 HP", ">700 HP"], key=k("fl_pbin"))
+        p_choice = st.selectbox(
+            "Power (hp)", ["(all)", "<=150 HP", "151-300 HP", "301-500 HP", "501-700 HP", ">700 HP"], key=k("fl_pbin")
+        )
 
     filters: Dict[str, Any] = {}
     if allow_current_vehicle_scope and view_scope == "Only this Vehicle id":
@@ -3354,6 +3633,7 @@ def filters_bar(vde_id: int, electrification: str, key_ns: str = "fb", *, allow_
 
     def hp_to_kw(hp):
         return float(hp) / 1.34102209
+
     pmap = {
         "<=150 HP": (None, 150),
         "151-300 HP": (151, 300),
@@ -3418,23 +3698,13 @@ def _regression_filters_summary(filters: Dict[str, Any]) -> str:
 def _build_vde_row_lookup(df: pd.DataFrame | None) -> dict[int, dict[str, Any]]:
     if df is None or df.empty or "vde_id" not in df.columns:
         return {}
-    vde_ids = sorted(
-        {
-            int(vde_id)
-            for vde_id in df["vde_id"].dropna().tolist()
-            if str(vde_id).strip()
-        }
-    )
+    vde_ids = sorted({int(vde_id) for vde_id in df["vde_id"].dropna().tolist() if str(vde_id).strip()})
     if not vde_ids:
         return {}
     rows_df = fetch_vde_rows_by_ids(vde_ids)
     if rows_df.empty:
         return {}
-    return {
-        int(row["id"]): row.to_dict()
-        for _, row in rows_df.iterrows()
-        if pd.notna(row.get("id"))
-    }
+    return {int(row["id"]): row.to_dict() for _, row in rows_df.iterrows() if pd.notna(row.get("id"))}
 
 
 def _resolve_scenario_vde_row(
@@ -3553,15 +3823,51 @@ def render_fuelcons_table(
                 index=["ICE", "MHEV", "HEV", "PHEV", "BEV"].index(str(row.get("electrification", "ICE"))),
                 key=f"fc_elec_{rid}",
             )
-            f_comb = c2.number_input("fuel L/100km", value=float(row["fuel_l_per_100km"]) if pd.notna(row.get("fuel_l_per_100km")) else 0.0, step=0.01, format="%.2f", key=f"fc_fcomb_{rid}")
-            e_comb = c3.number_input("energy Wh/km", value=float(row["energy_Wh_per_km"]) if pd.notna(row.get("energy_Wh_per_km")) else 0.0, step=1.0, format="%.0f", key=f"fc_ecomb_{rid}")
-            f_ftp = c4.number_input("FTP-75 L/100", value=float(row["fuel_ftp75_l_per_100km"]) if pd.notna(row.get("fuel_ftp75_l_per_100km")) else 0.0, step=0.01, format="%.2f", key=f"fc_fftp_{rid}")
-            e_ftp = c5.number_input("FTP-75 Wh/km", value=float(row["energy_ftp75_Wh_per_km"]) if pd.notna(row.get("energy_ftp75_Wh_per_km")) else 0.0, step=1.0, format="%.0f", key=f"fc_eftp_{rid}")
+            f_comb = c2.number_input(
+                "fuel L/100km",
+                value=float(row["fuel_l_per_100km"]) if pd.notna(row.get("fuel_l_per_100km")) else 0.0,
+                step=0.01,
+                format="%.2f",
+                key=f"fc_fcomb_{rid}",
+            )
+            e_comb = c3.number_input(
+                "energy Wh/km",
+                value=float(row["energy_Wh_per_km"]) if pd.notna(row.get("energy_Wh_per_km")) else 0.0,
+                step=1.0,
+                format="%.0f",
+                key=f"fc_ecomb_{rid}",
+            )
+            f_ftp = c4.number_input(
+                "FTP-75 L/100",
+                value=float(row["fuel_ftp75_l_per_100km"]) if pd.notna(row.get("fuel_ftp75_l_per_100km")) else 0.0,
+                step=0.01,
+                format="%.2f",
+                key=f"fc_fftp_{rid}",
+            )
+            e_ftp = c5.number_input(
+                "FTP-75 Wh/km",
+                value=float(row["energy_ftp75_Wh_per_km"]) if pd.notna(row.get("energy_ftp75_Wh_per_km")) else 0.0,
+                step=1.0,
+                format="%.0f",
+                key=f"fc_eftp_{rid}",
+            )
             note = c6.text_input("Note", value=str(row.get("method_note") or ""), key=f"fc_note_{rid}")
 
             c7, c8, c9 = st.columns([1, 1, 6])
-            f_hwy = c7.number_input("HWFET L/100", value=float(row["fuel_hwfet_l_per_100km"]) if pd.notna(row.get("fuel_hwfet_l_per_100km")) else 0.0, step=0.01, format="%.2f", key=f"fc_fhwy_{rid}")
-            e_hwy = c8.number_input("HWFET Wh/km", value=float(row["energy_hwfet_Wh_per_km"]) if pd.notna(row.get("energy_hwfet_Wh_per_km")) else 0.0, step=1.0, format="%.0f", key=f"fc_ehwy_{rid}")
+            f_hwy = c7.number_input(
+                "HWFET L/100",
+                value=float(row["fuel_hwfet_l_per_100km"]) if pd.notna(row.get("fuel_hwfet_l_per_100km")) else 0.0,
+                step=0.01,
+                format="%.2f",
+                key=f"fc_fhwy_{rid}",
+            )
+            e_hwy = c8.number_input(
+                "HWFET Wh/km",
+                value=float(row["energy_hwfet_Wh_per_km"]) if pd.notna(row.get("energy_hwfet_Wh_per_km")) else 0.0,
+                step=1.0,
+                format="%.0f",
+                key=f"fc_ehwy_{rid}",
+            )
             st.caption("Fill only the fields you want to change; empty values do not overwrite.")
 
             a1, a2, a3 = st.columns([1.1, 1.1, 6])
@@ -3620,8 +3926,7 @@ def render_scenario_definition_section(vde_id: int, vde_row: dict) -> Dict[str, 
     st.subheader("Scenario Definition")
     st.caption("Define demand and reference context before baseline estimation.")
     st.caption(
-        f"Building scenario from VDE #{int(vde_id)} - "
-        f"{vde_row.get('make', '-')} {vde_row.get('model', '-')}".strip()
+        f"Building scenario from VDE #{int(vde_id)} - {vde_row.get('make', '-')} {vde_row.get('model', '-')}".strip()
         + f" {vde_row.get('year', '-')}"
         + f" | {vde_row.get('cycle_name', '-')}"
         + f" | source revision {current_revision or '-'}"
@@ -3651,7 +3956,9 @@ def render_scenario_definition_section(vde_id: int, vde_row: dict) -> Dict[str, 
     energy_options = ["Use VDE_TOTAL"]
     if energy_values["vde_net_mj_per_km"] is not None:
         energy_options = ["Use VDE_NET (recommended)", "Use VDE_TOTAL"]
-        current_basis_label = "Use VDE_NET (recommended)" if st.session_state.get("pwt_energy_basis") == "VDE_NET" else "Use VDE_TOTAL"
+        current_basis_label = (
+            "Use VDE_NET (recommended)" if st.session_state.get("pwt_energy_basis") == "VDE_NET" else "Use VDE_TOTAL"
+        )
     else:
         current_basis_label = "Use VDE_TOTAL"
         st.warning("VDE_NET is unavailable for this VDE source. Use VDE_TOTAL or complete Transmission in VDE Setup.")
@@ -3665,15 +3972,21 @@ def render_scenario_definition_section(vde_id: int, vde_row: dict) -> Dict[str, 
         index=energy_options.index(current_basis_label),
         key="pwt_energy_basis_label",
     )
-    st.session_state["pwt_energy_basis"] = "VDE_NET" if st.session_state.get("pwt_energy_basis_label") == "Use VDE_NET (recommended)" else "VDE_TOTAL"
+    st.session_state["pwt_energy_basis"] = (
+        "VDE_NET" if st.session_state.get("pwt_energy_basis_label") == "Use VDE_NET (recommended)" else "VDE_TOTAL"
+    )
 
     energy_basis = st.session_state["pwt_energy_basis"]
-    selected_value = energy_values["vde_net_mj_per_km"] if energy_basis == "VDE_NET" else energy_values["vde_total_mj_per_km"]
+    selected_value = (
+        energy_values["vde_net_mj_per_km"] if energy_basis == "VDE_NET" else energy_values["vde_total_mj_per_km"]
+    )
     info1, info2, info3 = st.columns(3)
     info1.metric("Demand basis", energy_basis)
     info2.metric(
         f"Demand used [{unit_label('energy_per_distance', _current_unit_system())}]",
-        _format_demand_value(selected_value, unavailable="-").replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""),
+        _format_demand_value(selected_value, unavailable="-").replace(
+            f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+        ),
     )
     info3.metric(
         "Baseline source",
@@ -3683,11 +3996,15 @@ def render_scenario_definition_section(vde_id: int, vde_row: dict) -> Dict[str, 
         a1, a2, a3 = st.columns(3)
         a1.metric(
             f"VDE_TOTAL [{unit_label('energy_per_distance', _current_unit_system())}]",
-            _format_demand_value(energy_values.get("vde_total_mj_per_km")).replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""),
+            _format_demand_value(energy_values.get("vde_total_mj_per_km")).replace(
+                f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+            ),
         )
         a2.metric(
             f"VDE_NET [{unit_label('energy_per_distance', _current_unit_system())}]",
-            _format_demand_value(energy_values.get("vde_net_mj_per_km")).replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""),
+            _format_demand_value(energy_values.get("vde_net_mj_per_km")).replace(
+                f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+            ),
         )
         a3.metric("Source status", "Live snapshot")
         b1, b2, b3 = st.columns(3)
@@ -3711,13 +4028,19 @@ def render_scenario_definition_section(vde_id: int, vde_row: dict) -> Dict[str, 
     )
     reference_type = _reference_type_key(st.session_state.get("pwt_reference_source_type"))
     if "Same vehicle fuelcons_db line" not in reference_options:
-        st.caption("No same-vehicle fuelcons data is available for this VDE. Create a new scenario or choose another source.")
+        st.caption(
+            "No same-vehicle fuelcons data is available for this VDE. Create a new scenario or choose another source."
+        )
     if reference_type in {"Same vehicle fuelcons_db line", "Another fuelcons_db line"}:
         candidate_df = _reference_candidates_for_type(vde_id, reference_type)
         if candidate_df.empty:
             st.info("Baseline source: Create new scenario")
         else:
-            selection_key = "pwt_reference_same_row_id" if reference_type == "Same vehicle fuelcons_db line" else "pwt_reference_other_row_id"
+            selection_key = (
+                "pwt_reference_same_row_id"
+                if reference_type == "Same vehicle fuelcons_db line"
+                else "pwt_reference_other_row_id"
+            )
             labels = []
             label_to_id: dict[str, int] = {}
             for _, row in candidate_df.iterrows():
@@ -3730,8 +4053,12 @@ def render_scenario_definition_section(vde_id: int, vde_row: dict) -> Dict[str, 
                 label_to_id[label] = row_id
             if labels:
                 current_id = st.session_state.get(selection_key)
-                current_label = next((label for label, row_id in label_to_id.items() if row_id == current_id), labels[0])
-                selected_label = st.selectbox("Reference row", labels, index=labels.index(current_label), key=f"{selection_key}_label")
+                current_label = next(
+                    (label for label, row_id in label_to_id.items() if row_id == current_id), labels[0]
+                )
+                selected_label = st.selectbox(
+                    "Reference row", labels, index=labels.index(current_label), key=f"{selection_key}_label"
+                )
                 st.session_state[selection_key] = label_to_id[selected_label]
     elif reference_type == "Manual definition":
         r1, r2 = st.columns(2)
@@ -3766,13 +4093,22 @@ def render_scenario_definition_section(vde_id: int, vde_row: dict) -> Dict[str, 
             ref1.metric("Reference label", str(reference_summary.get("source_label") or "-"))
             ref2.metric(
                 "Observed baseline",
-                f"{reference_summary['observed_fuel']:.2f} L/100km" if reference_summary.get("observed_fuel") is not None else "Pending",
+                f"{reference_summary['observed_fuel']:.2f} L/100km"
+                if reference_summary.get("observed_fuel") is not None
+                else "Pending",
             )
             ref3.metric(
                 "Observed PSE",
-                _format_metric_value(reference_summary.get("observed_pse"), format_str="%.3f") if reference_summary.get("observed_pse") is not None else "Pending",
+                _format_metric_value(reference_summary.get("observed_pse"), format_str="%.3f")
+                if reference_summary.get("observed_pse") is not None
+                else "Pending",
             )
-            st.caption(str(reference_summary.get("note") or "Reference fuel result belongs to the source vehicle. Baseline estimate applies the selected conversion layer to the active VDE demand."))
+            st.caption(
+                str(
+                    reference_summary.get("note")
+                    or "Reference fuel result belongs to the source vehicle. Baseline estimate applies the selected conversion layer to the active VDE demand."
+                )
+            )
 
     metadata_complete, metadata_total, metadata_missing = _metadata_status_summary(readiness)
     metadata_title = "Complete scenario metadata"
@@ -3804,22 +4140,28 @@ def render_powertrain_inputs_panel(vde_id: int, vde_row: dict) -> Dict[str, Any]
     return ctx
 
 
-def render_powertrain_method_cards(vde_id: int, vde_row: dict, ctx: Dict[str, Any], regression_vde: float | None) -> str:
+def render_powertrain_method_cards(
+    vde_id: int, vde_row: dict, ctx: Dict[str, Any], regression_vde: float | None
+) -> str:
     active_method = _resolve_active_pwt_setup_method(vde_id, vde_row, ctx)
     reference_summary = _selected_powertrain_reference(vde_id, vde_row)
-    readiness = _scenario_feature_readiness_snapshot(vde_id, vde_row, ctx, regression_vde=regression_vde, reference_summary=reference_summary)
+    readiness = _scenario_feature_readiness_snapshot(
+        vde_id, vde_row, ctx, regression_vde=regression_vde, reference_summary=reference_summary
+    )
     observed_available = to_float(reference_summary.get("observed_pse")) is not None
     ml_state = _ml_method_option_state(vde_id, vde_row, ctx, regression_vde)
     regression_state = _regression_method_option_state(vde_id, vde_row, ctx, regression_vde)
     method_options = []
     if observed_available:
         method_options.append("Reuse observed reference PSE")
-    method_options.extend([
-        "ML prediction",
-        "Regression estimate",
-        "Assume efficiency",
-        "Enter observed/imported result",
-    ])
+    method_options.extend(
+        [
+            "ML prediction",
+            "Regression estimate",
+            "Assume efficiency",
+            "Enter observed/imported result",
+        ]
+    )
     current_method = _pwt_method_label(active_method)
     if current_method not in method_options:
         current_method = "Regression estimate" if "Regression estimate" in method_options else method_options[0]
@@ -3839,7 +4181,9 @@ def render_powertrain_method_cards(vde_id: int, vde_row: dict, ctx: Dict[str, An
         if observed_available:
             st.caption("Derives PSE from an observed reference result and applies it to the active VDE demand.")
         else:
-            st.warning("Observed reference PSE unavailable - choose another reference, use regression, assume efficiency, or enter an observed/imported result.")
+            st.warning(
+                "Observed reference PSE unavailable - choose another reference, use regression, assume efficiency, or enter an observed/imported result."
+            )
     elif active_method == "ML Prediction":
         st.caption("Model prediction based on available metadata/features.")
     elif active_method == "Regression":
@@ -3847,7 +4191,9 @@ def render_powertrain_method_cards(vde_id: int, vde_row: dict, ctx: Dict[str, An
     elif active_method == "Manual / Imported":
         st.caption("Enter fuel, energy or CO2 directly. PSE is derived afterward for diagnostics and provenance.")
     else:
-        st.caption("Enter an assumed powertrain efficiency/PSE. The system computes fuel/CO2 from the active VDE demand.")
+        st.caption(
+            "Enter an assumed powertrain efficiency/PSE. The system computes fuel/CO2 from the active VDE demand."
+        )
 
     with st.expander("Advanced: method details", expanded=_show_technical_details()):
         if active_method == "Observed / Derived PSE":
@@ -3871,7 +4217,9 @@ def _render_baseline_demand_stage(vde_id: int, vde_row: dict) -> dict[str, Any]:
     energy_options = ["Use VDE_TOTAL"]
     if resolve_vde_energy_values(vde_row)["vde_net_mj_per_km"] is not None:
         energy_options = ["Use VDE_NET (recommended)", "Use VDE_TOTAL"]
-        current_basis_label = "Use VDE_NET (recommended)" if st.session_state.get("pwt_energy_basis") == "VDE_NET" else "Use VDE_TOTAL"
+        current_basis_label = (
+            "Use VDE_NET (recommended)" if st.session_state.get("pwt_energy_basis") == "VDE_NET" else "Use VDE_TOTAL"
+        )
     else:
         current_basis_label = "Use VDE_TOTAL"
     if st.session_state.get("pwt_energy_basis_label") not in energy_options:
@@ -3883,13 +4231,20 @@ def _render_baseline_demand_stage(vde_id: int, vde_row: dict) -> dict[str, Any]:
         index=energy_options.index(current_basis_label),
         key="pwt_energy_basis_label",
     )
-    st.session_state["pwt_energy_basis"] = "VDE_NET" if st.session_state.get("pwt_energy_basis_label") == "Use VDE_NET (recommended)" else "VDE_TOTAL"
+    st.session_state["pwt_energy_basis"] = (
+        "VDE_NET" if st.session_state.get("pwt_energy_basis_label") == "Use VDE_NET (recommended)" else "VDE_TOTAL"
+    )
     ctx = get_build_scenario_context(vde_id, vde_row)
     d1, d2, d3, d4 = st.columns(4)
     d1.metric("VDE", f"#{int(vde_id)}")
     d2.metric("Cycle", str(vde_row.get("cycle_name") or "-"))
     d3.metric("Demand basis", str(ctx.get("energy_basis") or "-"))
-    d4.metric(f"Demand [{unit_label('energy_per_distance', _current_unit_system())}]", _format_demand_value(ctx.get("energy_value_mj_per_km"), unavailable="Pending").replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""))
+    d4.metric(
+        f"Demand [{unit_label('energy_per_distance', _current_unit_system())}]",
+        _format_demand_value(ctx.get("energy_value_mj_per_km"), unavailable="Pending").replace(
+            f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+        ),
+    )
     return ctx
 
 
@@ -3900,13 +4255,27 @@ def _render_baseline_source_stage(reference_summary: dict[str, Any], *, observed
     s1.metric("Selected source", selected_source)
     s2.metric("Reference vehicle", str(reference_summary.get("reference_vehicle_label") or "-"))
     if reference_summary.get("source_type") == "Same vehicle fuelcons_db line" and not observed_available:
-        st.caption("No same-vehicle observed data found. Choose another baseline source, assume efficiency, or enter an observed/imported result.")
+        st.caption(
+            "No same-vehicle observed data found. Choose another baseline source, assume efficiency, or enter an observed/imported result."
+        )
     if reference_summary.get("observed_fuel") is not None or reference_summary.get("observed_pse") is not None:
         r1, r2 = st.columns(2)
-        r1.metric(f"Observed fuel [{_fuel_display_unit()}]", _format_fuel_value(reference_summary.get("observed_fuel"), unavailable="Pending").replace(f" {_fuel_display_unit()}", ""))
-        r2.metric("Observed PSE", _format_metric_value(reference_summary.get("observed_pse"), format_str="%.3f") if reference_summary.get("observed_pse") is not None else "Pending")
+        r1.metric(
+            f"Observed fuel [{_fuel_display_unit()}]",
+            _format_fuel_value(reference_summary.get("observed_fuel"), unavailable="Pending").replace(
+                f" {_fuel_display_unit()}", ""
+            ),
+        )
+        r2.metric(
+            "Observed PSE",
+            _format_metric_value(reference_summary.get("observed_pse"), format_str="%.3f")
+            if reference_summary.get("observed_pse") is not None
+            else "Pending",
+        )
     else:
         st.caption("Choose another baseline source, assume efficiency, or enter an observed/imported result.")
+
+
 def _render_confirmed_baseline_section(
     *,
     vde_id: int,
@@ -3948,10 +4317,14 @@ def _render_confirmed_baseline_section(
         p1.metric("Energy basis", str(ctx.get("energy_basis") or "-"))
         p2.metric(
             f"Energy used [{unit_label('energy_per_distance', _current_unit_system())}]",
-            _format_demand_value(ctx.get("energy_value_mj_per_km"), unavailable="-").replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""),
+            _format_demand_value(ctx.get("energy_value_mj_per_km"), unavailable="-").replace(
+                f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+            ),
         )
         p3.metric("Electrification", str(ctx.get("electrification") or "-"))
-        st.caption("Assume efficiency reads the shared powertrain context below and converts vehicle demand with explicit efficiency assumptions.")
+        st.caption(
+            "Assume efficiency reads the shared powertrain context below and converts vehicle demand with explicit efficiency assumptions."
+        )
     elif active_method == "Regression":
         render_regression_inputs(vde_id, vde_row, ctx, ctx.get("energy_value_mj_per_km"))
     elif active_method == "ML Prediction":
@@ -3972,14 +4345,22 @@ def _render_confirmed_baseline_section(
         )
     else:
         p1, p2, p3, p4 = st.columns(4)
-        p1.metric(f"Fuel [{_fuel_display_unit()}]", _format_fuel_value(result.fuel_l_100km, unavailable="Pending").replace(f" {_fuel_display_unit()}", ""))
+        p1.metric(
+            f"Fuel [{_fuel_display_unit()}]",
+            _format_fuel_value(result.fuel_l_100km, unavailable="Pending").replace(f" {_fuel_display_unit()}", ""),
+        )
         p2.metric(
             "PSE",
             _format_metric_value(pse_summary.get("value"), format_str="%.3f")
             if pse_summary.get("value") is not None
             else "Pending",
         )
-        p3.metric(f"CO2 [{unit_label('co2_per_distance', _current_unit_system())}]", _format_co2_value(result.gco2_km, unavailable="Pending").replace(f" {unit_label('co2_per_distance', _current_unit_system())}", ""))
+        p3.metric(
+            f"CO2 [{unit_label('co2_per_distance', _current_unit_system())}]",
+            _format_co2_value(result.gco2_km, unavailable="Pending").replace(
+                f" {unit_label('co2_per_distance', _current_unit_system())}", ""
+            ),
+        )
         p4.metric("Confidence", str((result.confidence if result else "-") or "-").replace("_", " ").title())
         st.caption(_pse_help_text())
         st.caption(_pwt_method_label(active_method))
@@ -3995,7 +4376,9 @@ def _render_confirmed_baseline_section(
         b1.metric("Method", _pwt_method_label(confirmed_method))
         b2.metric(
             f"Fuel [{_fuel_display_unit()}]",
-            _format_fuel_value(confirmed_result.fuel_l_100km if confirmed_result else None, unavailable="-").replace(f" {_fuel_display_unit()}", ""),
+            _format_fuel_value(confirmed_result.fuel_l_100km if confirmed_result else None, unavailable="-").replace(
+                f" {_fuel_display_unit()}", ""
+            ),
         )
         b3.metric(
             "PSE",
@@ -4003,8 +4386,13 @@ def _render_confirmed_baseline_section(
             if confirmed_pse_summary.get("value") is not None
             else "Pending",
         )
-        b4.metric("Confidence", str((confirmed_result.confidence if confirmed_result else "-") or "-").replace("_", " ").title())
-        confirmed_reference_label = str((confirmed_snapshot or {}).get("reference_summary", {}).get("source_label") or "")
+        b4.metric(
+            "Confidence",
+            str((confirmed_result.confidence if confirmed_result else "-") or "-").replace("_", " ").title(),
+        )
+        confirmed_reference_label = str(
+            (confirmed_snapshot or {}).get("reference_summary", {}).get("source_label") or ""
+        )
         if confirmed_reference_label:
             st.caption(f"Reference locked: {confirmed_reference_label}")
         if confirmed_method != active_method:
@@ -4035,13 +4423,17 @@ def render_powertrain_conversion_workspace(vde_id: int, vde_row: dict) -> Dict[s
     reference_summary = _selected_powertrain_reference(vde_id, vde_row)
     observed_available = to_float(reference_summary.get("observed_pse")) is not None
     regression_vde = ctx.get("energy_value_mj_per_km")
-    readiness = _scenario_feature_readiness_snapshot(vde_id, vde_row, ctx, regression_vde=regression_vde, reference_summary=reference_summary)
+    readiness = _scenario_feature_readiness_snapshot(
+        vde_id, vde_row, ctx, regression_vde=regression_vde, reference_summary=reference_summary
+    )
     active_method = _resolve_active_pwt_setup_method(vde_id, vde_row, ctx)
     confirmed_method = _confirmed_pwt_setup_method()
     confirmed_snapshot = _confirmed_baseline_snapshot(vde_id)
     ml_state = _ml_method_option_state(vde_id, vde_row, ctx, regression_vde)
     regression_state = _regression_method_option_state(vde_id, vde_row, ctx, regression_vde)
-    request = _build_active_fuel_estimate_request(vde_id, vde_row, ctx, regression_vde, reference_summary=reference_summary)
+    request = _build_active_fuel_estimate_request(
+        vde_id, vde_row, ctx, regression_vde, reference_summary=reference_summary
+    )
     result = run_fuel_estimation(request) if request is not None else None
     pse_summary = dict((result.assumptions if result else {}).get("pse_summary") or {})
     confirmed_request = confirmed_snapshot.get("request") if confirmed_snapshot else None
@@ -4056,7 +4448,9 @@ def render_powertrain_conversion_workspace(vde_id: int, vde_row: dict) -> Dict[s
             reference_summary=reference_summary,
         )
         confirmed_result = run_fuel_estimation(confirmed_request) if confirmed_request is not None else None
-    confirmed_pse_summary: dict[str, Any] = dict((confirmed_result.assumptions if confirmed_result else {}).get("pse_summary") or {})
+    confirmed_pse_summary: dict[str, Any] = dict(
+        (confirmed_result.assumptions if confirmed_result else {}).get("pse_summary") or {}
+    )
     _ = _preferred_pwt_setup_method(vde_id, vde_row, ctx)
     confidence_reason = _confidence_reason_label(
         readiness=readiness,
@@ -4077,9 +4471,13 @@ def render_powertrain_conversion_workspace(vde_id: int, vde_row: dict) -> Dict[s
 
     with main_col:
         if _current_pwt_input_mode() == "Guided":
-            st.caption("Follow the baseline calculation top to bottom: define demand, choose the baseline source, review the active method, then lock the chosen baseline.")
+            st.caption(
+                "Follow the baseline calculation top to bottom: define demand, choose the baseline source, review the active method, then lock the chosen baseline."
+            )
         else:
-            st.caption("Spreadsheet Assist keeps demand, source, and baseline confirmation visible in one compact workspace.")
+            st.caption(
+                "Spreadsheet Assist keeps demand, source, and baseline confirmation visible in one compact workspace."
+            )
 
         ctx = _render_baseline_demand_stage(vde_id, vde_row)
         st.divider()
@@ -4135,9 +4533,19 @@ def render_technology_proposal_workspace(vde_id: int, vde_row: dict) -> None:
         st.info("Baseline pending - estimate the baseline powertrain before staging technology deltas.")
         return
     s1, s2, s3, s4 = st.columns(4)
-    s1.metric(f"Baseline [{_fuel_display_unit()}]", _format_fuel_value(baseline.get("fuel_l_100km"), unavailable="-").replace(f" {_fuel_display_unit()}", ""))
+    s1.metric(
+        f"Baseline [{_fuel_display_unit()}]",
+        _format_fuel_value(baseline.get("fuel_l_100km"), unavailable="-").replace(f" {_fuel_display_unit()}", ""),
+    )
     s2.metric("Delta status", "No delta" if not deltas else str(proposal.get("status") or "Pending"))
-    s3.metric(f"Proposal [{_fuel_display_unit()}]", "Same as baseline" if not deltas else _format_fuel_value(proposal_metrics.get("fuel_l_100km"), unavailable="-").replace(f" {_fuel_display_unit()}", ""))
+    s3.metric(
+        f"Proposal [{_fuel_display_unit()}]",
+        "Same as baseline"
+        if not deltas
+        else _format_fuel_value(proposal_metrics.get("fuel_l_100km"), unavailable="-").replace(
+            f" {_fuel_display_unit()}", ""
+        ),
+    )
     s4.metric("Confidence", str(proposal.get("confidence") or "-").replace("_", " ").title())
 
     st.markdown("#### Delta")
@@ -4234,19 +4642,35 @@ def render_technology_proposal_workspace(vde_id: int, vde_row: dict) -> None:
     lead_delta_value = to_float((lead_delta or {}).get("effect_value"))
     lead_delta_label = _compact_delta_basis_label((lead_delta or {}).get("effect_basis"))
     p1, p2, p3, p4 = st.columns(4)
-    p1.metric(f"Baseline [{_fuel_display_unit()}]", _format_fuel_value(baseline.get("fuel_l_100km"), unavailable="-").replace(f" {_fuel_display_unit()}", ""))
+    p1.metric(
+        f"Baseline [{_fuel_display_unit()}]",
+        _format_fuel_value(baseline.get("fuel_l_100km"), unavailable="-").replace(f" {_fuel_display_unit()}", ""),
+    )
     p2.metric(
         "Delta",
-        f"{lead_delta_value:+.1f}%" if lead_delta_value is not None and "multiplier" not in lead_delta_label.lower() else (
-            f"{lead_delta_value:.3f}" if lead_delta_value is not None else "0"
-        ),
+        f"{lead_delta_value:+.1f}%"
+        if lead_delta_value is not None and "multiplier" not in lead_delta_label.lower()
+        else (f"{lead_delta_value:.3f}" if lead_delta_value is not None else "0"),
         lead_delta_label if lead_delta else "Proposal equals baseline",
     )
-    p3.metric(f"Proposal [{_fuel_display_unit()}]", "Same as baseline" if not deltas else _format_fuel_value(proposal_metrics.get("fuel_l_100km"), unavailable="-").replace(f" {_fuel_display_unit()}", ""))
+    p3.metric(
+        f"Proposal [{_fuel_display_unit()}]",
+        "Same as baseline"
+        if not deltas
+        else _format_fuel_value(proposal_metrics.get("fuel_l_100km"), unavailable="-").replace(
+            f" {_fuel_display_unit()}", ""
+        ),
+    )
     fuel_delta = None
-    if to_float(baseline.get("fuel_l_100km")) is not None and to_float(proposal_metrics.get("fuel_l_100km")) is not None:
+    if (
+        to_float(baseline.get("fuel_l_100km")) is not None
+        and to_float(proposal_metrics.get("fuel_l_100km")) is not None
+    ):
         fuel_delta = to_float(proposal_metrics.get("fuel_l_100km")) - to_float(baseline.get("fuel_l_100km"))
-    p4.metric(f"Delta absolute [{_fuel_display_unit()}]", _format_fuel_value(fuel_delta, unavailable="-").replace(f" {_fuel_display_unit()}", ""))
+    p4.metric(
+        f"Delta absolute [{_fuel_display_unit()}]",
+        _format_fuel_value(fuel_delta, unavailable="-").replace(f" {_fuel_display_unit()}", ""),
+    )
 
     preview_rows = _build_baseline_proposal_rows(baseline, proposal_metrics)
     if preview_rows:
@@ -4348,8 +4772,12 @@ def _render_scenario_extras_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, An
         st.caption(_scenario_override_label())
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Gear count", _format_feature_value(values.get("gear_count"), feature_key="gear_count"))
-        c2.metric("Final drive", _format_feature_value(values.get("final_drive_ratio"), feature_key="final_drive_ratio"))
-        c3.metric("Transmission", _format_feature_value(values.get("transmission_type"), feature_key="transmission_type"))
+        c2.metric(
+            "Final drive", _format_feature_value(values.get("final_drive_ratio"), feature_key="final_drive_ratio")
+        )
+        c3.metric(
+            "Transmission", _format_feature_value(values.get("transmission_type"), feature_key="transmission_type")
+        )
         c4.metric("Drive type", _format_feature_value(values.get("drive_type"), feature_key="drive_type"))
         d1, d2, d3, d4 = st.columns(4)
         d1.metric("Engine size", _format_feature_value(values.get("engine_size_l"), feature_key="engine_size_l"))
@@ -4361,7 +4789,9 @@ def _render_scenario_extras_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, An
         trans_models.append("Other...")
         t1, t2 = st.columns([1.2, 1.8])
         choice = t1.selectbox("Transmission model", trans_models, key="pwt_trans_model_choice")
-        tm_value = t2.text_input("Custom transmission model", key="pwt_trans_model_custom") if choice == "Other..." else choice
+        tm_value = (
+            t2.text_input("Custom transmission model", key="pwt_trans_model_custom") if choice == "Other..." else choice
+        )
         st.session_state["pwt_trans_model"] = (tm_value or "").strip() or None
 
 
@@ -4370,13 +4800,17 @@ def render_powertrain_conversion_inputs(vde_row: dict, ctx: Dict[str, Any]) -> N
     electrification = str(ctx.get("electrification") or "ICE").upper()
     energy_basis = str(ctx.get("energy_basis") or "VDE_TOTAL").upper()
     energy_values = resolve_vde_energy_values(vde_row)
-    selected_vde = energy_values["vde_total_mj_per_km"] if energy_basis == "VDE_TOTAL" else energy_values["vde_net_mj_per_km"]
+    selected_vde = (
+        energy_values["vde_total_mj_per_km"] if energy_basis == "VDE_TOTAL" else energy_values["vde_net_mj_per_km"]
+    )
 
     c_info1, c_info2, c_info3 = st.columns(3)
     c_info1.metric("Energy basis", energy_basis)
     c_info2.metric(
         f"Selected VDE [{unit_label('energy_per_distance', _current_unit_system())}]",
-        _format_demand_value(selected_vde, unavailable="-").replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""),
+        _format_demand_value(selected_vde, unavailable="-").replace(
+            f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+        ),
     )
     c_info3.metric("Electrification", electrification)
     if energy_values["warnings"]:
@@ -4397,7 +4831,9 @@ def render_powertrain_conversion_inputs(vde_row: dict, ctx: Dict[str, Any]) -> N
     if electrification in ("BEV", "PHEV"):
         st.markdown("**Electric path parameters**")
         c1, c2 = st.columns(2)
-        c1.number_input("Driveline efficiency", min_value=0.0, max_value=1.0, step=0.005, format="%.3f", key="sb_eta_drive")
+        c1.number_input(
+            "Driveline efficiency", min_value=0.0, max_value=1.0, step=0.005, format="%.3f", key="sb_eta_drive"
+        )
         c2.number_input("Grid [gCO2/kWh]", min_value=0.0, step=1.0, format="%.0f", key="sb_grid")
 
 
@@ -4442,15 +4878,19 @@ def _regression_dataset_warnings(regdf: pd.DataFrame) -> list[str]:
 
 def _render_regression_dataset_feedback(warnings: list[str], row_count: int) -> None:
     if "regression_dataset_empty" in warnings:
-        st.error("No peer records matched the active filters. Adjust the Regression dataset before saving this scenario.")
-    elif "regression_dataset_insufficient" in warnings:
         st.error(
-            f"Regression sample is too small ({row_count} records). Relax filters or use ML/Physics fallback."
+            "No peer records matched the active filters. Adjust the Regression dataset before saving this scenario."
         )
+    elif "regression_dataset_insufficient" in warnings:
+        st.error(f"Regression sample is too small ({row_count} records). Relax filters or use ML/Physics fallback.")
     elif "regression_dataset_small" in warnings:
-        st.warning(f"Small regression dataset: {row_count} records. Review the scatter and model summary before trusting the estimate.")
+        st.warning(
+            f"Small regression dataset: {row_count} records. Review the scatter and model summary before trusting the estimate."
+        )
     elif "regression_dataset_moderate" in warnings:
-        st.info(f"Regression sample is usable ({row_count} records), but a broader peer sample would improve confidence.")
+        st.info(
+            f"Regression sample is usable ({row_count} records), but a broader peer sample would improve confidence."
+        )
 
 
 def _resolve_regression_state(
@@ -4576,7 +5016,9 @@ def _build_regression_runner(vde_id: int, electrification: str, filters: Dict[st
 def render_regression_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any], regression_vde: float | None) -> None:
     st.markdown("#### Regression Inputs")
     if regression_vde is None:
-        st.warning("Regression preview requires VDE energy, but neither VDE_NET nor VDE_TOTAL is available on this snapshot.")
+        st.warning(
+            "Regression preview requires VDE energy, but neither VDE_NET nor VDE_TOTAL is available on this snapshot."
+        )
         return
     regression_state = _resolve_regression_state(vde_id, vde_row, ctx, regression_vde, render_filters=True)
     candidate_df = regression_state["candidate_dataset"]
@@ -4592,7 +5034,9 @@ def render_regression_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any], re
     s2.metric("Sample quality", str(sample_quality["label"]))
     s3.metric(
         f"Estimated fuel [{_fuel_display_unit()}]",
-        _format_fuel_value(payload.get("fuel_l_per_100km"), unavailable="Pending").replace(f" {_fuel_display_unit()}", ""),
+        _format_fuel_value(payload.get("fuel_l_per_100km"), unavailable="Pending").replace(
+            f" {_fuel_display_unit()}", ""
+        ),
     )
 
     if not sample_quality["can_fit"]:
@@ -4606,7 +5050,9 @@ def render_regression_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any], re
         t3.metric("Demand basis", str(ctx.get("energy_basis") or "-"))
         t4.metric(
             f"Target demand [{unit_label('energy_per_distance', _current_unit_system())}]",
-            _format_demand_value(regression_vde, unavailable="Pending").replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""),
+            _format_demand_value(regression_vde, unavailable="Pending").replace(
+                f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+            ),
         )
         d1, d2, d3 = st.columns(3)
         d1.metric("Candidate pool", str(len(candidate_df)))
@@ -4619,7 +5065,9 @@ def render_regression_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any], re
         c2.write(model.get("hw"))
         c3.markdown("**Model (Combined)**")
         c3.write(model.get("combined"))
-        eta_lines = [0.20, 0.25, 0.30, 0.35] if ctx["electrification"] != "BEV" else [0.85, 0.90, 0.95, 0.98, 1.00, 1.05]
+        eta_lines = (
+            [0.20, 0.25, 0.30, 0.35] if ctx["electrification"] != "BEV" else [0.85, 0.90, 0.95, 0.98, 1.00, 1.05]
+        )
         st.caption("Inline preview uses the same active filters and the same dataset used by the Regression runner.")
         df_plot = build_scatter_from_fuel(regdf)
         plot_scatter_with_overlays(
@@ -4630,9 +5078,24 @@ def render_regression_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any], re
             chart_key="pwt_regression_preview",
         )
         p1, p2, p3 = st.columns(3)
-        p1.metric(f"Estimated fuel [{_fuel_display_unit()}]", _format_fuel_value(payload.get("fuel_l_per_100km"), unavailable="Pending").replace(f" {_fuel_display_unit()}", ""))
-        p2.metric(f"Estimated energy [{unit_label('energy_wh_per_distance', _current_unit_system())}]", _format_energy_value(payload.get("energy_Wh_per_km"), unavailable="Pending").replace(f" {unit_label('energy_wh_per_distance', _current_unit_system())}", ""))
-        p3.metric(f"Estimated CO2 [{unit_label('co2_per_distance', _current_unit_system())}]", _format_co2_value(payload.get("gco2_per_km"), unavailable="Pending").replace(f" {unit_label('co2_per_distance', _current_unit_system())}", ""))
+        p1.metric(
+            f"Estimated fuel [{_fuel_display_unit()}]",
+            _format_fuel_value(payload.get("fuel_l_per_100km"), unavailable="Pending").replace(
+                f" {_fuel_display_unit()}", ""
+            ),
+        )
+        p2.metric(
+            f"Estimated energy [{unit_label('energy_wh_per_distance', _current_unit_system())}]",
+            _format_energy_value(payload.get("energy_Wh_per_km"), unavailable="Pending").replace(
+                f" {unit_label('energy_wh_per_distance', _current_unit_system())}", ""
+            ),
+        )
+        p3.metric(
+            f"Estimated CO2 [{unit_label('co2_per_distance', _current_unit_system())}]",
+            _format_co2_value(payload.get("gco2_per_km"), unavailable="Pending").replace(
+                f" {unit_label('co2_per_distance', _current_unit_system())}", ""
+            ),
+        )
         phase_urb = payload.get("fuel_ftp75_l_per_100km") or payload.get("energy_ftp75_Wh_per_km")
         phase_hw = payload.get("fuel_hwfet_l_per_100km") or payload.get("energy_hwfet_Wh_per_km")
         if phase_urb is not None or phase_hw is not None:
@@ -4673,7 +5136,9 @@ def render_ml_prediction_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any],
     if status == "export_pending":
         st.info("ML notebook exists, but no exported inference artifact was found.")
     elif status == "artifact_load_failed":
-        st.warning("An ML artifact candidate was found, but loading it failed. Review the artifact before using ML Prediction.")
+        st.warning(
+            "An ML artifact candidate was found, but loading it failed. Review the artifact before using ML Prediction."
+        )
     elif status == "available":
         st.success("ML inference artifact loaded. Preview and save can use the common pipeline.")
 
@@ -4681,7 +5146,7 @@ def render_ml_prediction_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any],
     c1.metric("Artifact", status.replace("_", " ").title())
     c2.metric("Available features", str(len(setup.get("features", {}).get("available_feature_names") or [])))
     c3.metric("Missing features", str(len(setup.get("features", {}).get("missing_features") or [])))
-    if (setup.get("features", {}).get("missing_features") or []):
+    if setup.get("features", {}).get("missing_features") or []:
         st.info("Complete powertrain metadata in Scenario Pairing.")
     st.caption(_simple_readiness_status(readiness)[1])
 
@@ -4712,12 +5177,12 @@ def render_ml_prediction_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any],
 
     if not peer_metrics.empty:
         compact_metrics = peer_metrics.copy()
-        compact_metrics = compact_metrics[compact_metrics["metric"].isin(["fuel_l_per_100km", "gco2_per_km", "energy_Wh_per_km", "vde_total_mj_per_km", "vde_net_mj_per_km"])]
-        show_cols = [
-            col
-            for col in ["label", "median", "std_dev", "min", "max"]
-            if col in compact_metrics.columns
+        compact_metrics = compact_metrics[
+            compact_metrics["metric"].isin(
+                ["fuel_l_per_100km", "gco2_per_km", "energy_Wh_per_km", "vde_total_mj_per_km", "vde_net_mj_per_km"]
+            )
         ]
+        show_cols = [col for col in ["label", "median", "std_dev", "min", "max"] if col in compact_metrics.columns]
         if show_cols:
             with st.expander("Advanced: nearest peers", expanded=_show_technical_details()):
                 st.dataframe(compact_metrics[show_cols], use_container_width=True, hide_index=True)
@@ -4734,7 +5199,9 @@ def render_ml_prediction_inputs(vde_id: int, vde_row: dict, ctx: Dict[str, Any],
 
 def _fuel_scenario_extra_payload() -> dict:
     payload = {
-        "gear_count": int(to_float(st.session_state.get("pwt_gears"))) if to_float(st.session_state.get("pwt_gears")) is not None else None,
+        "gear_count": int(to_float(st.session_state.get("pwt_gears")))
+        if to_float(st.session_state.get("pwt_gears")) is not None
+        else None,
         "final_drive_ratio": to_float(st.session_state.get("pwt_fdr")),
     }
     return {k: v for k, v in payload.items() if v not in (None, "")}
@@ -5071,16 +5538,28 @@ def _render_scorecard_saved_column(
     _render_link_state_badge(revision_state["status"])
     st.caption(str(data.get("created_at") or "-"))
     st.metric("Source VDE", f"#{int(data['vde_id'])}" if pd.notna(data.get("vde_id")) else "-")
-    st.metric("Vehicle", f"{(scenario_vde_row or {}).get('make', '-')} {(scenario_vde_row or {}).get('model', '-')}".strip())
+    st.metric(
+        "Vehicle", f"{(scenario_vde_row or {}).get('make', '-')} {(scenario_vde_row or {}).get('model', '-')}".strip()
+    )
     st.metric("Method", str(data.get("engine_method") or data.get("method_note") or "-"))
     st.metric("Energy basis", str(data.get("energy_basis") or "-"))
     st.metric("Confidence", str(confidence_summary.get("label") or provenance.get("confidence") or "-"))
     st.metric("PSE", _format_metric_value(pse_summary.get("value"), format_str="%.3f"))
-    st.metric("Fuel [L/100km]", f"{float(data['fuel_l_per_100km']):.2f}" if pd.notna(data.get("fuel_l_per_100km")) else "N/A")
-    st.metric("Energy [Wh/km]", f"{float(data['energy_Wh_per_km']):.1f}" if pd.notna(data.get("energy_Wh_per_km")) else "N/A")
+    st.metric(
+        "Fuel [L/100km]", f"{float(data['fuel_l_per_100km']):.2f}" if pd.notna(data.get("fuel_l_per_100km")) else "N/A"
+    )
+    st.metric(
+        "Energy [Wh/km]", f"{float(data['energy_Wh_per_km']):.1f}" if pd.notna(data.get("energy_Wh_per_km")) else "N/A"
+    )
     st.metric("CO2 [g/km]", f"{float(data['gco2_per_km']):.1f}" if pd.notna(data.get("gco2_per_km")) else "N/A")
-    st.metric("FTP-75", f"{float(data['fuel_ftp75_l_per_100km']):.2f} L/100" if pd.notna(data.get("fuel_ftp75_l_per_100km")) else "N/A")
-    st.metric("HWFET", f"{float(data['fuel_hwfet_l_per_100km']):.2f} L/100" if pd.notna(data.get("fuel_hwfet_l_per_100km")) else "N/A")
+    st.metric(
+        "FTP-75",
+        f"{float(data['fuel_ftp75_l_per_100km']):.2f} L/100" if pd.notna(data.get("fuel_ftp75_l_per_100km")) else "N/A",
+    )
+    st.metric(
+        "HWFET",
+        f"{float(data['fuel_hwfet_l_per_100km']):.2f} L/100" if pd.notna(data.get("fuel_hwfet_l_per_100km")) else "N/A",
+    )
     _render_bench_badges(list(confidence_summary.get("status_items") or []))
     with st.expander("Provenance", expanded=False):
         st.caption(revision_state["message"])
@@ -5185,7 +5664,9 @@ def _render_comparison_report_overview(vde_id: int, vde_row: dict) -> None:
     )
 
     st.subheader("Executive Summary")
-    st.caption("Live report view for the current anchor scenario. Read left to right: Vehicle Demand -> PSE -> Final Result -> Confidence.")
+    st.caption(
+        "Live report view for the current anchor scenario. Read left to right: Vehicle Demand -> PSE -> Final Result -> Confidence."
+    )
 
     top1, top2, top3, top4 = st.columns(4)
     top1.metric("Anchor VDE", f"#{int(current_vde_row.get('id'))}")
@@ -5196,8 +5677,18 @@ def _render_comparison_report_overview(vde_id: int, vde_row: dict) -> None:
     base1, base2, base3, base4 = st.columns(4)
     base1.metric("Vehicle", f"{current_vde_row.get('make', '-')} {current_vde_row.get('model', '-')}".strip())
     base2.metric("Cycle", str(current_vde_row.get("cycle_name") or "-"))
-    base3.metric(f"VDE_TOTAL [{unit_label('energy_per_distance', _current_unit_system())}]", _format_demand_value(energy_values.get("vde_total_mj_per_km")).replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""))
-    base4.metric(f"VDE_NET [{unit_label('energy_per_distance', _current_unit_system())}]", _format_demand_value(energy_values.get("vde_net_mj_per_km")).replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""))
+    base3.metric(
+        f"VDE_TOTAL [{unit_label('energy_per_distance', _current_unit_system())}]",
+        _format_demand_value(energy_values.get("vde_total_mj_per_km")).replace(
+            f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+        ),
+    )
+    base4.metric(
+        f"VDE_NET [{unit_label('energy_per_distance', _current_unit_system())}]",
+        _format_demand_value(energy_values.get("vde_net_mj_per_km")).replace(
+            f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+        ),
+    )
     if link_summary["total"]:
         st.caption(
             f"Anchor link health: {link_summary['current']} current, "
@@ -5205,7 +5696,9 @@ def _render_comparison_report_overview(vde_id: int, vde_row: dict) -> None:
         )
 
     if saved_df.empty:
-        st.info("No saved Powertrain Scenario is linked to this VDE yet. Save at least one scenario to populate the live report story.")
+        st.info(
+            "No saved Powertrain Scenario is linked to this VDE yet. Save at least one scenario to populate the live report story."
+        )
         return
 
     latest_row = saved_df.sort_values("id", ascending=False).iloc[0]
@@ -5215,7 +5708,11 @@ def _render_comparison_report_overview(vde_id: int, vde_row: dict) -> None:
     basis_label = str(latest_row.get("energy_basis") or "-")
     basis_value = provenance.get("energy_basis_value")
     if basis_value is None:
-        basis_value = energy_values.get("vde_net_mj_per_km") if basis_label == "VDE_NET" else energy_values.get("vde_total_mj_per_km")
+        basis_value = (
+            energy_values.get("vde_net_mj_per_km")
+            if basis_label == "VDE_NET"
+            else energy_values.get("vde_total_mj_per_km")
+        )
 
     if pd.notna(latest_row.get("fuel_l_per_100km")):
         result_label = "Fuel"
@@ -5230,7 +5727,9 @@ def _render_comparison_report_overview(vde_id: int, vde_row: dict) -> None:
     story1, story2, story3, story4 = st.columns(4)
     story1.metric(
         f"Vehicle Demand ({basis_label}) [{unit_label('energy_per_distance', _current_unit_system())}]",
-        _format_demand_value(basis_value, unavailable="-").replace(f" {unit_label('energy_per_distance', _current_unit_system())}", ""),
+        _format_demand_value(basis_value, unavailable="-").replace(
+            f" {unit_label('energy_per_distance', _current_unit_system())}", ""
+        ),
     )
     story2.metric("PSE", _format_metric_value(pse_summary.get("value"), format_str="%.3f"))
     story3.metric(result_label, result_value)
@@ -5244,7 +5743,9 @@ def _render_comparison_report_overview(vde_id: int, vde_row: dict) -> None:
         f"PSE source: {pse_source} | Basis: {basis_label}"
     )
     if pse_summary.get("source") == "ml_fuel_prediction":
-        st.caption("Current ML artifact predicts final fuel/energy outputs. PSE in this report is derived from that result.")
+        st.caption(
+            "Current ML artifact predicts final fuel/energy outputs. PSE in this report is derived from that result."
+        )
 
 
 def render_scorecard_panel(vde_id: int, vde_row: dict) -> None:
@@ -5333,7 +5834,9 @@ def render_scorecard_panel(vde_id: int, vde_row: dict) -> None:
                 "PSE": _scenario_scorecard_field_value(row, "pse_value", current_vde_row, vde_row_lookup),
                 "PSE Source": _scenario_scorecard_field_value(row, "pse_source_label", current_vde_row, vde_row_lookup),
                 "Confidence": _scenario_scorecard_field_value(row, "confidence_label", current_vde_row, vde_row_lookup),
-                "Statuses": _scenario_scorecard_field_value(row, "confidence_statuses", current_vde_row, vde_row_lookup),
+                "Statuses": _scenario_scorecard_field_value(
+                    row, "confidence_statuses", current_vde_row, vde_row_lookup
+                ),
                 "Fuel [L/100km]": row.get("fuel_l_per_100km"),
                 "Energy [Wh/km]": row.get("energy_Wh_per_km"),
                 "CO2 [g/km]": row.get("gco2_per_km"),
@@ -5383,14 +5886,22 @@ def render_scorecard_panel(vde_id: int, vde_row: dict) -> None:
     _render_scorecard_group(
         "What Changed / Scenario State",
         [
-            ("Source VDE", f"#{int(current_vde_row.get('id'))}" if not is_global_scope else "Scenario-specific", "source_vde"),
+            (
+                "Source VDE",
+                f"#{int(current_vde_row.get('id'))}" if not is_global_scope else "Scenario-specific",
+                "source_vde",
+            ),
             ("Link state", "-", "link_state"),
             ("Engine method", "-", "method"),
             ("Energy basis", "-", "energy_basis"),
             ("Live revision", current_revision if not is_global_scope else "Scenario-specific", "live_revision"),
             ("Gears", "-", "gear_count"),
             ("Final drive ratio", "-", "final_drive_ratio"),
-            ("Saved revision", current_revision if not is_global_scope else "Saved with each scenario", "saved_revision"),
+            (
+                "Saved revision",
+                current_revision if not is_global_scope else "Saved with each scenario",
+                "saved_revision",
+            ),
             ("Created at", "-", "created_at"),
         ],
         current_vde_row,
@@ -5402,13 +5913,35 @@ def render_scorecard_panel(vde_id: int, vde_row: dict) -> None:
     _render_scorecard_group(
         "Vehicle / Powertrain",
         [
-            ("Source VDE", f"#{int(current_vde_row.get('id'))}" if not is_global_scope else "Scenario-specific", "source_vde"),
-            ("Vehicle", f"{current_vde_row.get('make', '-')} {current_vde_row.get('model', '-')}".strip() if not is_global_scope else "Own source VDE", "vehicle"),
-            ("Electrification", current_vde_row.get("engine_type") if not is_global_scope else "Scenario-specific", "electrification"),
-            ("Legislation", current_vde_row.get("legislation") if not is_global_scope else "Own source VDE", "legislation"),
+            (
+                "Source VDE",
+                f"#{int(current_vde_row.get('id'))}" if not is_global_scope else "Scenario-specific",
+                "source_vde",
+            ),
+            (
+                "Vehicle",
+                f"{current_vde_row.get('make', '-')} {current_vde_row.get('model', '-')}".strip()
+                if not is_global_scope
+                else "Own source VDE",
+                "vehicle",
+            ),
+            (
+                "Electrification",
+                current_vde_row.get("engine_type") if not is_global_scope else "Scenario-specific",
+                "electrification",
+            ),
+            (
+                "Legislation",
+                current_vde_row.get("legislation") if not is_global_scope else "Own source VDE",
+                "legislation",
+            ),
             ("Category", current_vde_row.get("category") if not is_global_scope else "Own source VDE", "category"),
             ("Cycle", current_vde_row.get("cycle_name") if not is_global_scope else "Own source VDE", "cycle"),
-            ("Transmission", current_vde_row.get("transmission_type") if not is_global_scope else "Own source VDE", "transmission"),
+            (
+                "Transmission",
+                current_vde_row.get("transmission_type") if not is_global_scope else "Own source VDE",
+                "transmission",
+            ),
             ("Mass [kg]", current_vde_row.get("mass_kg") if not is_global_scope else "Own source VDE", "mass_kg"),
             ("Fuel type", "-", "fuel_type"),
         ],
@@ -5435,7 +5968,11 @@ def render_scorecard_panel(vde_id: int, vde_row: dict) -> None:
             ("BEV driveline eff.", "-", "bev_eff_drive"),
             ("Utility factor", "-", "utility_factor"),
             ("Warnings", "-", "warnings"),
-            ("Saved revision", current_revision if not is_global_scope else "Saved with each scenario", "saved_revision"),
+            (
+                "Saved revision",
+                current_revision if not is_global_scope else "Saved with each scenario",
+                "saved_revision",
+            ),
         ],
         current_vde_row,
         selected_df,
@@ -5519,7 +6056,9 @@ def _render_saved_compare_panel(
                 "Basis": row.get("energy_basis"),
                 "PSE": _scenario_scorecard_field_value(row, "pse_value", current_vde_row, vde_row_lookup),
                 "Confidence": _scenario_scorecard_field_value(row, "confidence_label", current_vde_row, vde_row_lookup),
-                "Statuses": _scenario_scorecard_field_value(row, "confidence_statuses", current_vde_row, vde_row_lookup),
+                "Statuses": _scenario_scorecard_field_value(
+                    row, "confidence_statuses", current_vde_row, vde_row_lookup
+                ),
                 "Fuel [L/100km]": row.get("fuel_l_per_100km"),
                 "Energy [Wh/km]": row.get("energy_Wh_per_km"),
                 "CO2 [g/km]": row.get("gco2_per_km"),
@@ -5538,9 +6077,7 @@ def _render_saved_compare_panel(
         with badge_cols[idx % len(badge_cols)]:
             st.caption(f"Scenario #{int(row['id'])}")
             _render_link_state_badge(revision_state["status"])
-            st.caption(
-                f"Source VDE #{int(row['vde_id'])}" if pd.notna(row.get("vde_id")) else "Source VDE unavailable"
-            )
+            st.caption(f"Source VDE #{int(row['vde_id'])}" if pd.notna(row.get("vde_id")) else "Source VDE unavailable")
             st.caption(str(row.get("engine_method") or row.get("method_note") or "-"))
             if scenario_vde_row is not None:
                 st.caption(f"{scenario_vde_row.get('make', '-')} {scenario_vde_row.get('model', '-')}".strip())
@@ -5548,7 +6085,12 @@ def _render_saved_compare_panel(
 
     compare_fields = [
         ("Source VDE", lambda row, source_row, _: f"#{int(row['vde_id'])}" if pd.notna(row.get("vde_id")) else "-"),
-        ("Vehicle", lambda _, source_row, __: f"{(source_row or {}).get('make', '-')} {(source_row or {}).get('model', '-')}".strip()),
+        (
+            "Vehicle",
+            lambda _,
+            source_row,
+            __: f"{(source_row or {}).get('make', '-')} {(source_row or {}).get('model', '-')}".strip(),
+        ),
         ("Live VDE revision", lambda _, source_row, __: resolve_vde_source_revision(source_row) or "-"),
         ("Saved VDE revision", lambda row, _, __: row.get("source_vde_revision") or "-"),
         ("Link state", lambda _, __, state: _link_state_table_label(state["status"])),
@@ -5561,7 +6103,10 @@ def _render_saved_compare_panel(
         ("PSE source", lambda row, _, __: _pse_summary_from_saved_row(row).get("source_label") or "-"),
         ("PSE status", lambda row, _, __: _pse_summary_from_saved_row(row).get("status") or "-"),
         ("Confidence", lambda row, _, __: _confidence_summary_from_saved_row(row).get("label") or "-"),
-        ("Confidence statuses", lambda row, _, __: ", ".join(_confidence_summary_from_saved_row(row).get("status_items") or []) or "-"),
+        (
+            "Confidence statuses",
+            lambda row, _, __: ", ".join(_confidence_summary_from_saved_row(row).get("status_items") or []) or "-",
+        ),
         ("Engine version", lambda row, _, __: row.get("engine_version") or "-"),
         ("Fuel [L/100km]", lambda row, _, __: row.get("fuel_l_per_100km")),
         ("Energy [Wh/km]", lambda row, _, __: row.get("energy_Wh_per_km")),
@@ -5598,13 +6143,19 @@ def _render_saved_compare_panel(
             p1.metric("Source VDE", f"#{int(row['vde_id'])}" if pd.notna(row.get("vde_id")) else "-")
             p2.metric("Basis", str(row.get("energy_basis") or "-"))
             p3.metric("PSE", _format_metric_value(pse_summary.get("value"), format_str="%.3f"))
-            p4.metric("Confidence", str(_confidence_summary_from_saved_row(row).get("label") or provenance.get("confidence") or "-"))
+            p4.metric(
+                "Confidence",
+                str(_confidence_summary_from_saved_row(row).get("label") or provenance.get("confidence") or "-"),
+            )
             if scenario_vde_row is not None:
                 live_vehicle = f"{scenario_vde_row.get('make', '-')} {scenario_vde_row.get('model', '-')}".strip()
-                st.caption(
-                    f"Live row: {live_vehicle} | rev {resolve_vde_source_revision(scenario_vde_row) or '-'}"
+                st.caption(f"Live row: {live_vehicle} | rev {resolve_vde_source_revision(scenario_vde_row) or '-'}")
+            st.caption(
+                str(
+                    pse_summary.get("warning")
+                    or "PSE is cycle-effective and should not be interpreted as pure engine efficiency."
                 )
-            st.caption(str(pse_summary.get("warning") or "PSE is cycle-effective and should not be interpreted as pure engine efficiency."))
+            )
             st.write(
                 {
                     "provenance": provenance,
@@ -5626,7 +6177,9 @@ def _render_common_save_mode(vde_id: int, current_vde_row: dict) -> tuple[str, i
         return "insert_new", None
 
     if existing_rows.empty:
-        st.info("No saved Powertrain Scenario exists for this VDE yet. The current review can only be saved as a new scenario.")
+        st.info(
+            "No saved Powertrain Scenario exists for this VDE yet. The current review can only be saved as a new scenario."
+        )
         return "insert_new", None
 
     options, label_to_id, row_lookup = _saved_update_target_options(existing_rows, current_vde_row)
@@ -5658,7 +6211,11 @@ def _build_observed_reference_request(
         powertrain_features["bev_eff_drive"] = observed_pse
     else:
         powertrain_features["eta_pt_est"] = observed_pse
-    if metadata.get("fuel_type") not in (None, "") and powertrain_features.get("fuel_type") in (None, "", "(leave missing)"):
+    if metadata.get("fuel_type") not in (None, "") and powertrain_features.get("fuel_type") in (
+        None,
+        "",
+        "(leave missing)",
+    ):
         powertrain_features["fuel_type"] = metadata.get("fuel_type")
     request = build_fuel_estimate_request_from_vde(
         vde_row,
@@ -5693,7 +6250,9 @@ def _build_active_fuel_estimate_request(
         request = _build_observed_reference_request(vde_id, vde_row, ctx, reference_summary)
         if request is None:
             return None
-        return _apply_scenario_feature_overrides(request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary)
+        return _apply_scenario_feature_overrides(
+            request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary
+        )
 
     if method == "Manual / Imported":
         request = build_fuel_estimate_request_from_vde(
@@ -5708,7 +6267,9 @@ def _build_active_fuel_estimate_request(
                 "gco2_km": to_float(st.session_state.get("pwt_manual_gco2_km")) or None,
             },
         )
-        return _apply_scenario_feature_overrides(request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary)
+        return _apply_scenario_feature_overrides(
+            request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary
+        )
 
     if method == "Physics Simple":
         powertrain_features = _build_powertrain_features_from_state(vde_row, ctx)
@@ -5722,7 +6283,9 @@ def _build_active_fuel_estimate_request(
         if electrification == "BEV" and bool(ctx.get("draft_bev_placeholders")):
             request.vehicle_features.update(apply_bev_placeholders(vde_id))
             request.vehicle_features["draft_bev_placeholders"] = True
-        return _apply_scenario_feature_overrides(request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary)
+        return _apply_scenario_feature_overrides(
+            request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary
+        )
 
     if method == "Regression":
         if regression_vde is None:
@@ -5739,7 +6302,9 @@ def _build_active_fuel_estimate_request(
                 "regression_runner": _build_regression_runner(vde_id, electrification, filters),
             },
         )
-        return _apply_scenario_feature_overrides(request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary)
+        return _apply_scenario_feature_overrides(
+            request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary
+        )
 
     if method == "ML Prediction":
         request = build_fuel_estimate_request_from_vde(
@@ -5755,15 +6320,21 @@ def _build_active_fuel_estimate_request(
         if electrification == "BEV" and bool(ctx.get("draft_bev_placeholders")):
             request.vehicle_features.update(apply_bev_placeholders(vde_id))
             request.vehicle_features["draft_bev_placeholders"] = True
-        return _apply_scenario_feature_overrides(request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary)
+        return _apply_scenario_feature_overrides(
+            request, vde_id=vde_id, vde_row=vde_row, ctx=ctx, reference_summary=reference_summary
+        )
 
     return None
 
 
-def render_fuel_review_save_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any], regression_vde: float | None) -> None:
+def render_fuel_review_save_panel(
+    vde_id: int, vde_row: dict, ctx: Dict[str, Any], regression_vde: float | None
+) -> None:
     st.subheader("Result & Save")
     draft = _build_powertrain_scenario_draft(vde_id, vde_row)
-    baseline_method = str(draft.get("baseline_estimate", {}).get("method") or st.session_state.get("pwt_setup_method") or "")
+    baseline_method = str(
+        draft.get("baseline_estimate", {}).get("method") or st.session_state.get("pwt_setup_method") or ""
+    )
     request = _build_active_fuel_estimate_request(
         vde_id,
         vde_row,
@@ -5803,7 +6374,9 @@ def render_fuel_review_save_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any
         )
     )
     status_label = str(proposal_summary.get("status") or "Pending")
-    confidence_label = str(proposal_summary.get("confidence") or confidence_summary.get("label") or result.confidence or "-")
+    confidence_label = str(
+        proposal_summary.get("confidence") or confidence_summary.get("label") or result.confidence or "-"
+    )
     summary1, summary2, summary3 = st.columns(3)
     summary1.metric("Proposal", "Equals baseline" if status_label == "No quantitative delta" else status_label)
     summary2.metric("Confidence", confidence_label.replace("_", " ").title())
@@ -5829,7 +6402,9 @@ def render_fuel_review_save_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any
                 "Delta": delta.get("name"),
                 "Basis": _compact_delta_basis_label(delta.get("effect_basis")),
                 "Value": delta.get("effect_value"),
-                "Status": "Draft preview" if delta.get("is_preview_only") else str(delta.get("quantitative_status") or "-").replace("_", " "),
+                "Status": "Draft preview"
+                if delta.get("is_preview_only")
+                else str(delta.get("quantitative_status") or "-").replace("_", " "),
             }
         )
     if delta_rows:
@@ -5845,7 +6420,9 @@ def render_fuel_review_save_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any
         st.caption(f"Selected saved Powertrain Scenario for update: #{target_row_id}")
     button_label = "Update Powertrain Scenario" if save_mode == "update_existing" else "Save Powertrain Scenario"
     if st.button(button_label, use_container_width=True, key="btn_save_fuel_scenario_common"):
-        if not any(staged.payload.get(key) is not None for key in ("fuel_l_per_100km", "energy_Wh_per_km", "gco2_per_km")):
+        if not any(
+            staged.payload.get(key) is not None for key in ("fuel_l_per_100km", "energy_Wh_per_km", "gco2_per_km")
+        ):
             st.warning("Nothing to save for the current powertrain scenario.")
         else:
             saved = save_fuel_estimate_result(
@@ -5881,16 +6458,23 @@ def render_fuel_review_save_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any
             c1.metric("SHAP", str(assumptions.get("shap_status") or "Unavailable"))
             c2.metric("Peer group quality", str((assumptions.get("peer_group_quality") or {}).get("label") or "-"))
         if save_mode == "update_existing":
-            st.caption("Update mode reuses the selected saved scenario row and refreshes its persisted result/provenance to the current draft.")
+            st.caption(
+                "Update mode reuses the selected saved scenario row and refreshes its persisted result/provenance to the current draft."
+            )
         else:
-            st.caption("Create mode preserves existing saved scenarios and writes the current draft as a new scenario row.")
+            st.caption(
+                "Create mode preserves existing saved scenarios and writes the current draft as a new scenario row."
+            )
 
     if feature_readiness or feature_sources:
         with st.expander("Advanced: feature readiness", expanded=show_technical):
             f1, f2, f3 = st.columns(3)
             f1.metric("Status", str(feature_readiness.get("status_label") or "-"))
             f2.metric("Overrides", str(len(result.request.vehicle_features.get("scenario_feature_overrides") or {})))
-            f3.metric("Confidence impacts", str(len(result.request.vehicle_features.get("scenario_feature_confidence_impacts") or [])))
+            f3.metric(
+                "Confidence impacts",
+                str(len(result.request.vehicle_features.get("scenario_feature_confidence_impacts") or [])),
+            )
             st.caption(str(feature_readiness.get("status_detail") or _scenario_override_label()))
             rows = []
             for field in FEATURE_READINESS_FIELDS:
@@ -5979,9 +6563,13 @@ def render_fuel_review_save_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any
                     ]
                     st.dataframe(explanation_df[show_cols], use_container_width=True, hide_index=True)
             else:
-                st.caption(str(explanation.get("message") or "SHAP not available for this model in the current integration."))
+                st.caption(
+                    str(explanation.get("message") or "SHAP not available for this model in the current integration.")
+                )
             if pse_summary.get("source") == "ml_fuel_prediction":
-                st.caption("PSE is derived from the ML fuel prediction explained above. It is not a direct ML PSE prediction in the current artifact.")
+                st.caption(
+                    "PSE is derived from the ML fuel prediction explained above. It is not a direct ML PSE prediction in the current artifact."
+                )
 
     with st.expander("Advanced: phase outputs", expanded=show_technical):
         _render_phase_outputs_table(result.phase_outputs)
@@ -6106,9 +6694,28 @@ def _render_method_analysis_summary(result: Any, ctx: Dict[str, Any]) -> None:
     s4.metric("Confidence", str(confidence_summary.get("label") or result.confidence or "-") if result else "-")
 
     r1, r2, r3, r4 = st.columns(4)
-    r1.metric(f"Fuel [{_fuel_display_unit()}]", _format_fuel_value(result.fuel_l_100km, unavailable="Pending").replace(f" {_fuel_display_unit()}", "") if result else "Pending")
-    r2.metric(f"Energy [{unit_label('energy_wh_per_distance', _current_unit_system())}]", _format_energy_value(result.energy_Wh_km, unavailable="Pending").replace(f" {unit_label('energy_wh_per_distance', _current_unit_system())}", "") if result else "Pending")
-    r3.metric(f"CO2 [{unit_label('co2_per_distance', _current_unit_system())}]", _format_co2_value(result.gco2_km, unavailable="Pending").replace(f" {unit_label('co2_per_distance', _current_unit_system())}", "") if result else "Pending")
+    r1.metric(
+        f"Fuel [{_fuel_display_unit()}]",
+        _format_fuel_value(result.fuel_l_100km, unavailable="Pending").replace(f" {_fuel_display_unit()}", "")
+        if result
+        else "Pending",
+    )
+    r2.metric(
+        f"Energy [{unit_label('energy_wh_per_distance', _current_unit_system())}]",
+        _format_energy_value(result.energy_Wh_km, unavailable="Pending").replace(
+            f" {unit_label('energy_wh_per_distance', _current_unit_system())}", ""
+        )
+        if result
+        else "Pending",
+    )
+    r3.metric(
+        f"CO2 [{unit_label('co2_per_distance', _current_unit_system())}]",
+        _format_co2_value(result.gco2_km, unavailable="Pending").replace(
+            f" {unit_label('co2_per_distance', _current_unit_system())}", ""
+        )
+        if result
+        else "Pending",
+    )
     r4.metric("Warnings", str(len(result.warnings or [])) if result else "0")
     _render_bench_badges(list(confidence_summary.get("status_items") or []))
     st.caption(
@@ -6153,9 +6760,17 @@ def _render_ml_method_analysis(request: FuelEstimateRequest, result: Any) -> Non
     m5, m6, m7, m8 = st.columns(4)
     m5.metric("Coverage", str(assumptions.get("coverage_status") or "unknown"))
     m6.metric("Expected targets", ", ".join(assumptions.get("expected_targets") or setup.get("targets") or []) or "-")
-    m7.metric("Features used", str(len(assumptions.get("features_used") or setup.get("features", {}).get("available_feature_names") or [])))
-    m8.metric("Missing features", str(len(assumptions.get("missing_features") or setup.get("features", {}).get("missing_features") or [])))
-    st.caption("ML analysis reads the active draft through the same estimation contract used by review/save. SHAP and peers remain advisory.")
+    m7.metric(
+        "Features used",
+        str(len(assumptions.get("features_used") or setup.get("features", {}).get("available_feature_names") or [])),
+    )
+    m8.metric(
+        "Missing features",
+        str(len(assumptions.get("missing_features") or setup.get("features", {}).get("missing_features") or [])),
+    )
+    st.caption(
+        "ML analysis reads the active draft through the same estimation contract used by review/save. SHAP and peers remain advisory."
+    )
 
     explanation = assumptions.get("ml_explanation") or {}
     if explanation.get("status") == "available":
@@ -6178,14 +6793,18 @@ def _render_ml_method_analysis(request: FuelEstimateRequest, result: Any) -> Non
                 "artifact_candidates": setup.get("artifact_candidates"),
                 "coverage_status": assumptions.get("coverage_status") or "unknown",
                 "coverage_details": assumptions.get("coverage_details"),
-                "features_used": assumptions.get("features_used") or setup.get("features", {}).get("available_feature_names"),
-                "missing_features": assumptions.get("missing_features") or setup.get("features", {}).get("missing_features"),
+                "features_used": assumptions.get("features_used")
+                or setup.get("features", {}).get("available_feature_names"),
+                "missing_features": assumptions.get("missing_features")
+                or setup.get("features", {}).get("missing_features"),
                 "peer_group_quality": peer_quality,
                 "warnings": result.warnings if result else [],
             }
         )
     if dict(assumptions.get("pse_summary") or {}).get("source") == "ml_fuel_prediction":
-        st.caption("PSE is derived from the ML fuel prediction shown above. It is not a direct ML PSE target in the current artifact.")
+        st.caption(
+            "PSE is derived from the ML fuel prediction shown above. It is not a direct ML PSE target in the current artifact."
+        )
 
 
 def render_analysis_lab_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any], regression_vde: float | None) -> None:
@@ -6202,7 +6821,9 @@ def render_analysis_lab_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any], r
         regdf = regression_state["dataset"]
         model = regression_state["model"]
         warnings = regression_state["warnings"]
-        eta_lines = [0.20, 0.25, 0.30, 0.35] if ctx["electrification"] != "BEV" else [0.85, 0.90, 0.95, 0.98, 1.00, 1.05]
+        eta_lines = (
+            [0.20, 0.25, 0.30, 0.35] if ctx["electrification"] != "BEV" else [0.85, 0.90, 0.95, 0.98, 1.00, 1.05]
+        )
         result = run_fuel_estimation(request) if request is not None else None
 
         if result is not None:
@@ -6210,7 +6831,10 @@ def render_analysis_lab_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any], r
 
         st.caption("Method Analysis consumes the active Regression filters defined in Powertrain Scenario.")
         with st.expander("Effective Regression Filters", expanded=False):
-            st.write(reg_filters or {"info": "No regression filters staged yet. Configure Regression in Powertrain Scenario first."})
+            st.write(
+                reg_filters
+                or {"info": "No regression filters staged yet. Configure Regression in Powertrain Scenario first."}
+            )
 
         _render_regression_dataset_feedback(warnings, len(regdf))
         if "regression_dataset_empty" in warnings or "regression_dataset_insufficient" in warnings:
@@ -6242,11 +6866,15 @@ def render_analysis_lab_panel(vde_id: int, vde_row: dict, ctx: Dict[str, Any], r
         if active_method == "ML Prediction":
             _render_ml_method_analysis(request, result)
             _render_method_analysis_diagnostics(result, title="ML draft diagnostics")
-            st.caption("Method Analysis explains the active ML draft without changing any staged Powertrain Scenario inputs.")
+            st.caption(
+                "Method Analysis explains the active ML draft without changing any staged Powertrain Scenario inputs."
+            )
             return
 
         _render_method_analysis_diagnostics(result)
-        st.caption("Method Analysis explains the current method. Powertrain Scenario remains the only place where draft inputs are edited.")
+        st.caption(
+            "Method Analysis explains the current method. Powertrain Scenario remains the only place where draft inputs are edited."
+        )
         return
 
     render_prediction_lab_panel()
@@ -6264,9 +6892,13 @@ def render_saved_scenarios_panel(vde_id: int) -> None:
     saved_df = fetch_fuelcons_by_vde(vde_id) if scope == "Current VDE only" else fetch_fuelcons_all({})
     vde_row_lookup = _build_vde_row_lookup(saved_df)
     if scope == "All saved scenarios":
-        st.caption("Comparison is now scenario-first: each saved scenario is checked against its own live VDE source row.")
+        st.caption(
+            "Comparison is now scenario-first: each saved scenario is checked against its own live VDE source row."
+        )
     else:
-        st.caption("Use this area to review saved scenarios before editing or updating them. Link state shows whether the saved scenario still matches the live VDE source.")
+        st.caption(
+            "Use this area to review saved scenarios before editing or updating them. Link state shows whether the saved scenario still matches the live VDE source."
+        )
     _render_saved_compare_panel(saved_df, current_vde_row, vde_row_lookup, scope)
     st.markdown("---")
     render_fuelcons_table(
@@ -6275,4 +6907,3 @@ def render_saved_scenarios_panel(vde_id: int) -> None:
         current_vde_row=current_vde_row if scope == "Current VDE only" else None,
         vde_row_lookup=vde_row_lookup,
     )
-

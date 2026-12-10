@@ -53,7 +53,11 @@ def default_lookup_source(domain: str) -> str:
 def is_component_lookup_source(domain: str, source_kind: str) -> bool:
     source = str(source_kind or "").strip()
     labels = lookup_source_options(domain)
-    return source in {labels[0], LOOKUP_SOURCE_LABELS["default"]["component"], LOOKUP_SOURCE_LABELS["tire"]["component"]}
+    return source in {
+        labels[0],
+        LOOKUP_SOURCE_LABELS["default"]["component"],
+        LOOKUP_SOURCE_LABELS["tire"]["component"],
+    }
 
 
 def is_vde_lookup_source(domain: str, source_kind: str) -> bool:
@@ -182,7 +186,18 @@ def _vde_lookup_rows_cached(
         item = dict(row or {})
         haystack = " ".join(
             str(item.get(key) or "").lower()
-            for key in ("id", "make", "model", "notes", "year", "tire_code", "trailer_code", "rrc_N_per_kN", "front_pressure_psi", "rear_pressure_psi")
+            for key in (
+                "id",
+                "make",
+                "model",
+                "notes",
+                "year",
+                "tire_code",
+                "trailer_code",
+                "rrc_N_per_kN",
+                "front_pressure_psi",
+                "rear_pressure_psi",
+            )
         )
         if needle and needle not in haystack:
             continue
@@ -196,7 +211,9 @@ def _vde_lookup_rows_cached(
                     "Tire code": item.get("tire_code"),
                     "RRC": item.get("rrc_N_per_kN"),
                     "SMERF": item.get("smerf"),
-                    "Reference pressure": item.get("front_pressure_psi") if not is_blank(item.get("front_pressure_psi")) else item.get("rear_pressure_psi"),
+                    "Reference pressure": item.get("front_pressure_psi")
+                    if not is_blank(item.get("front_pressure_psi"))
+                    else item.get("rear_pressure_psi"),
                     "Description": item.get("notes"),
                     "_raw": item,
                 }
@@ -238,7 +255,11 @@ def apply_lookup_to_inputs(domain: str, source_kind: str, selected_row: dict | N
 
 
 def lookup_row_by_id(domain: str, source_kind: str, lookup_id) -> dict | None:
-    rows = component_lookup_rows(domain, "") if is_component_lookup_source(domain, source_kind) else vde_lookup_rows(domain, "")
+    rows = (
+        component_lookup_rows(domain, "")
+        if is_component_lookup_source(domain, source_kind)
+        else vde_lookup_rows(domain, "")
+    )
     target = str(lookup_id or "")
     for row in rows:
         if str(dict(row).get("lookup_id") or "") == target:
@@ -257,7 +278,11 @@ def lookup_empty_message(
     if list(results or []):
         return ""
     if str(domain or "").strip() == "tire" and is_component_lookup_source(domain, source_kind):
-        return "No Tire Database records available." if (not filters_active and is_blank(query)) else "No matching Tire Database records."
+        return (
+            "No Tire Database records available."
+            if (not filters_active and is_blank(query))
+            else "No matching Tire Database records."
+        )
     return "No matching records."
 
 
@@ -395,7 +420,11 @@ def _vde_domain_abc(domain: str, row: dict) -> dict:
         "parasitic": ("parasitic_A_coef_N", "parasitic_B_coef_Npkph", "parasitic_C_coef_Npkph2"),
     }
     keys = mappings.get(str(domain or ""), (None, None, None))
-    return {"A": row.get(keys[0]) if keys[0] else None, "B": row.get(keys[1]) if keys[1] else None, "C": row.get(keys[2]) if keys[2] else None}
+    return {
+        "A": row.get(keys[0]) if keys[0] else None,
+        "B": row.get(keys[1]) if keys[1] else None,
+        "C": row.get(keys[2]) if keys[2] else None,
+    }
 
 
 def _raw_pressure_psi(raw: dict):

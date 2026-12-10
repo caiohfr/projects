@@ -129,9 +129,7 @@ def _quick_source_label(quick_scenario: QuickScenario) -> str:
     return f"{base} ({quick_scenario.label})" if quick_scenario.label else base
 
 
-def _stamped_vde_row(
-    vehicle_resolution: QuickVehicleResolution, sentinel_id: int
-) -> dict[str, Any]:
+def _stamped_vde_row(vehicle_resolution: QuickVehicleResolution, sentinel_id: int) -> dict[str, Any]:
     row = dict(vehicle_resolution.resolved_vde_row or {})
     row["id"] = sentinel_id
     row["record_origin"] = _QUICK_RECORD_ORIGIN

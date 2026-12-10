@@ -147,7 +147,9 @@ TEMPLATE_PROPOSAL_MAP = {
             "Delta ABC",
             "UPDATE_TRANS_DRAG_ABC",
         ),
-        "Transmission coastdown share": _proposal_entry("transmission", "Transmission coastdown share", "TRANS_LOSS_PCT"),
+        "Transmission coastdown share": _proposal_entry(
+            "transmission", "Transmission coastdown share", "TRANS_LOSS_PCT"
+        ),
         "Not used": _proposal_entry(
             "transmission",
             "Not used",

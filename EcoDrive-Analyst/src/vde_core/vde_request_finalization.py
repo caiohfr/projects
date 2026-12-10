@@ -16,10 +16,25 @@ _DOMAIN_LABELS = {
     "parasitic": "Parasitics",
 }
 _COMPONENT_ID_FIELDS = {
-    "transmission": ("transmission_component_name", "transmission_component_code", "transmission_component_db_id", "transmission_vde_db_id"),
+    "transmission": (
+        "transmission_component_name",
+        "transmission_component_code",
+        "transmission_component_db_id",
+        "transmission_vde_db_id",
+    ),
     "brake": ("brake_component_name", "brake_component_code", "brake_component_db_id", "brake_vde_db_id"),
-    "axle_hubs": ("axle_hubs_component_name", "axle_hubs_component_code", "axle_hubs_component_db_id", "axle_hubs_vde_db_id"),
-    "parasitic": ("parasitic_component_name", "parasitic_component_code", "parasitic_component_db_id", "parasitic_vde_db_id"),
+    "axle_hubs": (
+        "axle_hubs_component_name",
+        "axle_hubs_component_code",
+        "axle_hubs_component_db_id",
+        "axle_hubs_vde_db_id",
+    ),
+    "parasitic": (
+        "parasitic_component_name",
+        "parasitic_component_code",
+        "parasitic_component_db_id",
+        "parasitic_vde_db_id",
+    ),
 }
 _MASS_LABELS = {
     "EPA_CURB_TO_TWC": "Curb mass",
@@ -155,7 +170,7 @@ def _short_identifier(value) -> str:
         return ""
     for prefix in ("TIRE-", "COMPONENT-"):
         if text.upper().startswith(prefix):
-            text = text[len(prefix):]
+            text = text[len(prefix) :]
     return text[:40]
 
 

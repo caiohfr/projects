@@ -1,4 +1,4 @@
-﻿"""
+"""
 Input adapters for the EcoDrive RoadLoad Engine.
 
 Adapters translate UI, database, or external records into RoadLoadRequest
@@ -233,4 +233,3 @@ def build_request_from_baseline_dict(baseline, **kwargs):
         source=_get(baseline, "source", "baseline_dict"),
         **kwargs,
     )
-

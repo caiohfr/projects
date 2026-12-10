@@ -71,7 +71,9 @@ def _inspect(path: Path) -> dict:
         )
     else:
         required_fragments = ("/pyproject.toml", "/README.md", "/src/vde_core/__init__.py")
-    absent_fragments = [fragment for fragment in required_fragments if not any(fragment in member for member in normalized)]
+    absent_fragments = [
+        fragment for fragment in required_fragments if not any(fragment in member for member in normalized)
+    ]
     if path.suffix == ".whl":
         runtime_exclusions = [
             member

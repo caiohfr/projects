@@ -93,9 +93,7 @@ def vehicle_demand_domain_state_from_result(
 
     return DomainSourceState(
         domain=DomainKind.VEHICLE_DEMAND,
-        configuration=VehicleDemandConfiguration(
-            source_identity=source_identity, vehicle_demand_result=result
-        ),
+        configuration=VehicleDemandConfiguration(source_identity=source_identity, vehicle_demand_result=result),
         provenance=ProvenanceKind.CALCULATED,
     )
 
@@ -160,9 +158,7 @@ def vehicle_demand_domain_state_from_legacy_vde_row(
     result = calculate_vehicle_demand(request, cycle_frame) if cycle_frame is not None else None
     return DomainSourceState(
         domain=DomainKind.VEHICLE_DEMAND,
-        configuration=VehicleDemandConfiguration(
-            source_identity=source_identity, vehicle_demand_result=result
-        ),
+        configuration=VehicleDemandConfiguration(source_identity=source_identity, vehicle_demand_result=result),
         provenance=ProvenanceKind.CALCULATED,
     )
 
@@ -216,9 +212,7 @@ def engine_domain_state_from_legacy_row(
     """
 
     fuelcons_row = fuelcons_row or {}
-    descriptors = tuple(
-        str(value) for value in (vde_row.get("engine_type"), vde_row.get("engine_aspiration")) if value
-    )
+    descriptors = tuple(str(value) for value in (vde_row.get("engine_type"), vde_row.get("engine_aspiration")) if value)
     return DomainSourceState(
         domain=DomainKind.ENGINE_FUEL_CONVERTER,
         configuration=EngineConfiguration(
@@ -251,7 +245,9 @@ def transmission_domain_state_from_legacy_row(
         configuration=TransmissionConfiguration(
             transmission_type=vde_row.get("transmission_type"),
             transmission_model_id=vde_row.get("transmission_model"),
-            gear_count=fuelcons_row.get("gear_count") if fuelcons_row.get("gear_count") is not None else vde_row.get("gear_count"),
+            gear_count=fuelcons_row.get("gear_count")
+            if fuelcons_row.get("gear_count") is not None
+            else vde_row.get("gear_count"),
             final_drive_ratio=(
                 fuelcons_row.get("final_drive_ratio")
                 if fuelcons_row.get("final_drive_ratio") is not None
@@ -324,7 +320,9 @@ def controls_domain_state_from_legacy_row(fuelcons_row: Mapping[str, Any] | None
     return DomainSourceState(
         domain=DomainKind.ENERGY_MANAGEMENT_CONTROLS,
         configuration=ControlsConfiguration(utility_factor_pct=fuelcons_row.get("utility_factor_pct")),
-        provenance=ProvenanceKind.SOURCE_OBSERVED if fuelcons_row.get("utility_factor_pct") is not None else ProvenanceKind.NOT_AVAILABLE,
+        provenance=ProvenanceKind.SOURCE_OBSERVED
+        if fuelcons_row.get("utility_factor_pct") is not None
+        else ProvenanceKind.NOT_AVAILABLE,
     )
 
 

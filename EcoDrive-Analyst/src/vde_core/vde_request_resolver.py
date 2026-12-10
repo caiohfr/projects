@@ -133,7 +133,13 @@ def _transmission_triplet(payload: dict | None) -> dict[str, float | None]:
     return _abc_from_sequence(
         (
             _first_nonblank(data.get("A_TRANS"), data.get("trans_A_coef_N"), abc.get("A"), data.get("A")),
-            _first_nonblank(data.get("B_TRANS"), data.get("trans_B_coef_Npkph"), data.get("trans_B_Npkph"), abc.get("B"), data.get("B")),
+            _first_nonblank(
+                data.get("B_TRANS"),
+                data.get("trans_B_coef_Npkph"),
+                data.get("trans_B_Npkph"),
+                abc.get("B"),
+                data.get("B"),
+            ),
             _first_nonblank(data.get("C_TRANS"), data.get("trans_C_coef_Npkph2"), abc.get("C"), data.get("C")),
         )
     )
@@ -199,7 +205,11 @@ def _nonblank_mapping(payload: dict | None) -> dict:
 
 def _component_provenance(payload: dict | None) -> dict:
     data = dict(payload or {})
-    return {field_name: data.get(field_name) for field_name in COMPONENT_PROVENANCE_FIELDS if not is_blank(data.get(field_name))}
+    return {
+        field_name: data.get(field_name)
+        for field_name in COMPONENT_PROVENANCE_FIELDS
+        if not is_blank(data.get(field_name))
+    }
 
 
 def _snapshot_view(snapshot: dict) -> dict:
@@ -214,13 +224,22 @@ def _get_import_meta(workbook_state: dict) -> dict:
 
 def _effective_baseline_payload(workbook_state: dict, baseline_context: dict | None = None) -> tuple[dict, dict]:
     import_meta = _get_import_meta(workbook_state)
-    printed = deepcopy(dict(import_meta.get("baseline_printed") or dict(dict(baseline_context or {}).get("printed") or {})))
-    correction = deepcopy(dict(import_meta.get("baseline_corrections") or dict(dict(baseline_context or {}).get("correction") or {})))
+    printed = deepcopy(
+        dict(import_meta.get("baseline_printed") or dict(dict(baseline_context or {}).get("printed") or {}))
+    )
+    correction = deepcopy(
+        dict(import_meta.get("baseline_corrections") or dict(dict(baseline_context or {}).get("correction") or {}))
+    )
     effective = deepcopy(dict(import_meta.get("effective_baseline") or {}))
     if not effective:
         field_keys = set(printed) | set(correction)
-        effective = {field_key: resolve_effective_baseline(printed.get(field_key), correction.get(field_key)) for field_key in field_keys}
-    corrected_fields = [field_key for field_key in sorted(set(printed) | set(correction)) if not is_blank(correction.get(field_key))]
+        effective = {
+            field_key: resolve_effective_baseline(printed.get(field_key), correction.get(field_key))
+            for field_key in field_keys
+        }
+    corrected_fields = [
+        field_key for field_key in sorted(set(printed) | set(correction)) if not is_blank(correction.get(field_key))
+    ]
     return effective, {
         "printed": _json_safe_value(printed),
         "correction": _json_safe_value(correction),
@@ -237,11 +256,10 @@ def _build_baseline_snapshot(workbook_state: dict, baseline_context: dict | None
     if cycle_df is None:
         cycle_df = use_standard_cycle(legislation)
     snapshot = {
-        "selected_baseline_vde_id": effective.get("selected_baseline_vde_id") or context.get("selected_baseline_vde_id"),
+        "selected_baseline_vde_id": effective.get("selected_baseline_vde_id")
+        or context.get("selected_baseline_vde_id"),
         "associated_component_resolutions": deepcopy(
-            effective.get("associated_component_resolutions")
-            or context.get("associated_component_resolutions")
-            or []
+            effective.get("associated_component_resolutions") or context.get("associated_component_resolutions") or []
         ),
         "legislation": legislation,
         "category": effective.get("category") or context.get("category"),
@@ -252,12 +270,17 @@ def _build_baseline_snapshot(workbook_state: dict, baseline_context: dict | None
         "make": effective.get("make") or context.get("make"),
         "model": effective.get("model") or context.get("model"),
         "year": effective.get("year") or effective.get("model_year") or context.get("year"),
-        "description": effective.get("description") or effective.get("notes") or context.get("description") or context.get("notes"),
+        "description": effective.get("description")
+        or effective.get("notes")
+        or context.get("description")
+        or context.get("notes"),
         "cycle_name": effective.get("cycle_name") or context.get("cycle_name") or "Pending",
         "mass_kg": _to_float(effective.get("mass_kg") or effective.get("curb_mass_kg") or context.get("mass_kg")),
         "test_mass_kg": _to_float(effective.get("test_mass_kg") or context.get("test_mass_kg")),
         "payload_kg": _to_float(effective.get("payload_kg") or context.get("payload_kg")),
-        "weight_dist_fr_pct": _to_float(effective.get("weight_dist_fr_pct") or effective.get("fr_weight_pct") or context.get("weight_dist_fr_pct")),
+        "weight_dist_fr_pct": _to_float(
+            effective.get("weight_dist_fr_pct") or effective.get("fr_weight_pct") or context.get("weight_dist_fr_pct")
+        ),
         "inertia_class": _to_float(effective.get("inertia_class") or context.get("inertia_class")),
         "CdA": _to_float(effective.get("cda_m2") or effective.get("CdA") or context.get("CdA")),
         "frontal_area_m2": _to_float(effective.get("frontal_area_m2") or context.get("frontal_area_m2")),
@@ -266,8 +289,12 @@ def _build_baseline_snapshot(workbook_state: dict, baseline_context: dict | None
         "rear_tire_id": effective.get("rear_tire_id") or context.get("rear_tire_id"),
         "tire_db_id": effective.get("tire_db_id") or context.get("tire_db_id"),
         "tire_code": effective.get("tire_code") or context.get("tire_code"),
-        "front_pressure_psi": _to_float(effective.get("front_pressure_psi") or effective.get("psi_front") or context.get("front_pressure_psi")),
-        "rear_pressure_psi": _to_float(effective.get("rear_pressure_psi") or effective.get("psi_rear") or context.get("rear_pressure_psi")),
+        "front_pressure_psi": _to_float(
+            effective.get("front_pressure_psi") or effective.get("psi_front") or context.get("front_pressure_psi")
+        ),
+        "rear_pressure_psi": _to_float(
+            effective.get("rear_pressure_psi") or effective.get("psi_rear") or context.get("rear_pressure_psi")
+        ),
         "rrc_N_per_kN": _to_float(effective.get("rrc_N_per_kN") or context.get("rrc_N_per_kN")),
         "smerf": _to_float(effective.get("smerf") or context.get("smerf")),
         "tire_load_mass_basis": (
@@ -278,8 +305,14 @@ def _build_baseline_snapshot(workbook_state: dict, baseline_context: dict | None
         "test_mass_basis": effective.get("test_mass_basis") or context.get("test_mass_basis"),
         "mass_intention": effective.get("mass_intention") or context.get("mass_intention"),
         "GVWR_kg": _to_float(effective.get("gvwr_kg") or effective.get("GVWR_kg") or context.get("GVWR_kg")),
-        "GCWR_kg": _to_float(effective.get("mass_profile_gcwr_kg") or effective.get("GCWR_kg") or context.get("GCWR_kg")),
-        "trailer_weight_kg": _to_float(effective.get("mass_profile_trailer_mass_kg") or effective.get("trailer_weight_kg") or context.get("trailer_weight_kg")),
+        "GCWR_kg": _to_float(
+            effective.get("mass_profile_gcwr_kg") or effective.get("GCWR_kg") or context.get("GCWR_kg")
+        ),
+        "trailer_weight_kg": _to_float(
+            effective.get("mass_profile_trailer_mass_kg")
+            or effective.get("trailer_weight_kg")
+            or context.get("trailer_weight_kg")
+        ),
         "trailer_code": effective.get("trailer_code") or context.get("trailer_code"),
         "trailer_A": _to_float(effective.get("trailer_A") or context.get("trailer_A")),
         "trailer_B": _to_float(effective.get("trailer_B") or context.get("trailer_B")),
@@ -298,19 +331,30 @@ def _build_baseline_snapshot(workbook_state: dict, baseline_context: dict | None
         "tire_calc_source": effective.get("tire_calc_source") or context.get("tire_calc_source"),
         "brake_A": _to_float(effective.get("brake_A_coef_N") or effective.get("brake_A") or context.get("brake_A")),
         "brake_B": _to_float(effective.get("brake_B_Npkph") or effective.get("brake_B") or context.get("brake_B")),
-        "brake_C": _to_float(effective.get("brake_C_coef_Npkph2") or effective.get("brake_C") or context.get("brake_C")),
+        "brake_C": _to_float(
+            effective.get("brake_C_coef_Npkph2") or effective.get("brake_C") or context.get("brake_C")
+        ),
         "axle_hub_A": _to_float(effective.get("axle_hub_A") or context.get("axle_hub_A")),
         "axle_hub_B": _to_float(effective.get("axle_hub_B") or context.get("axle_hub_B")),
         "axle_hub_C": _to_float(effective.get("axle_hub_C") or context.get("axle_hub_C")),
-        "parasitic_A": _to_float(effective.get("parasitic_A_coef_N") or effective.get("parasitic_A") or context.get("parasitic_A")),
-        "parasitic_B": _to_float(effective.get("parasitic_B_Npkph") or effective.get("parasitic_B") or context.get("parasitic_B")),
-        "parasitic_C": _to_float(effective.get("parasitic_C_coef_Npkph2") or effective.get("parasitic_C") or context.get("parasitic_C")),
+        "parasitic_A": _to_float(
+            effective.get("parasitic_A_coef_N") or effective.get("parasitic_A") or context.get("parasitic_A")
+        ),
+        "parasitic_B": _to_float(
+            effective.get("parasitic_B_Npkph") or effective.get("parasitic_B") or context.get("parasitic_B")
+        ),
+        "parasitic_C": _to_float(
+            effective.get("parasitic_C_coef_Npkph2") or effective.get("parasitic_C") or context.get("parasitic_C")
+        ),
         "cycle_df": cycle_df,
     }
     trans_abc = _abc_from_sequence(
         (
             effective.get("trans_A_coef_N") or effective.get("trans_A_loss") or context.get("trans_A_coef_N"),
-            effective.get("trans_B_coef_Npkph") or effective.get("trans_B_loss") or context.get("trans_B_coef_Npkph") or context.get("trans_B_Npkph"),
+            effective.get("trans_B_coef_Npkph")
+            or effective.get("trans_B_loss")
+            or context.get("trans_B_coef_Npkph")
+            or context.get("trans_B_Npkph"),
             effective.get("trans_C_coef_Npkph2") or effective.get("trans_C_loss") or context.get("trans_C_coef_Npkph2"),
         )
     )
@@ -360,7 +404,9 @@ def _reference_triplet_from_details(details: dict, domain_key: str) -> dict[str,
                 _first_nonblank(details.get("baseline_component_C"), details.get("baseline_trans_C")),
             )
         )
-    return _abc_from_sequence((details.get("baseline_component_A"), details.get("baseline_component_B"), details.get("baseline_component_C")))
+    return _abc_from_sequence(
+        (details.get("baseline_component_A"), details.get("baseline_component_B"), details.get("baseline_component_C"))
+    )
 
 
 def _lookup_recalculate_requested(details: dict) -> bool:
@@ -410,21 +456,31 @@ def _current_component_triplet(snapshot: dict, domain_key: str) -> dict[str, flo
     if domain_key == "axle_hubs":
         return _abc_from_sequence((snapshot.get("axle_hub_A"), snapshot.get("axle_hub_B"), snapshot.get("axle_hub_C")))
     if domain_key == "parasitic":
-        return _abc_from_sequence((snapshot.get("parasitic_A"), snapshot.get("parasitic_B"), snapshot.get("parasitic_C")))
+        return _abc_from_sequence(
+            (snapshot.get("parasitic_A"), snapshot.get("parasitic_B"), snapshot.get("parasitic_C"))
+        )
     if domain_key == "tire":
-        return _abc_from_sequence((snapshot.get("tire_A_final"), snapshot.get("tire_B_final"), snapshot.get("tire_C_final")))
+        return _abc_from_sequence(
+            (snapshot.get("tire_A_final"), snapshot.get("tire_B_final"), snapshot.get("tire_C_final"))
+        )
     return _abc_from_sequence((None, None, None))
 
 
 def _component_triplet_from_details(domain_key: str, details: dict) -> dict[str, float | None]:
     if domain_key == "transmission":
-        return _abc_from_sequence((details.get("trans_A_coef_N"), details.get("trans_B_coef_Npkph"), details.get("trans_C_coef_Npkph2")))
+        return _abc_from_sequence(
+            (details.get("trans_A_coef_N"), details.get("trans_B_coef_Npkph"), details.get("trans_C_coef_Npkph2"))
+        )
     if domain_key == "brake":
-        return _abc_from_sequence((details.get("brake_A_coef_N"), details.get("brake_B_Npkph"), details.get("brake_C_coef_Npkph2")))
+        return _abc_from_sequence(
+            (details.get("brake_A_coef_N"), details.get("brake_B_Npkph"), details.get("brake_C_coef_Npkph2"))
+        )
     if domain_key == "axle_hubs":
         return _abc_from_sequence((details.get("axle_hub_A"), details.get("axle_hub_B"), details.get("axle_hub_C")))
     if domain_key == "parasitic":
-        return _abc_from_sequence((details.get("parasitic_A_coef_N"), details.get("parasitic_B_Npkph"), details.get("parasitic_C_Npkph2")))
+        return _abc_from_sequence(
+            (details.get("parasitic_A_coef_N"), details.get("parasitic_B_Npkph"), details.get("parasitic_C_Npkph2"))
+        )
     return _abc_from_sequence((None, None, None))
 
 
@@ -453,11 +509,23 @@ def _set_component_triplet(
     if domain_key == "brake":
         snapshot["brake_A"], snapshot["brake_B"], snapshot["brake_C"] = triplet["A"], triplet["B"], triplet["C"]
     elif domain_key == "axle_hubs":
-        snapshot["axle_hub_A"], snapshot["axle_hub_B"], snapshot["axle_hub_C"] = triplet["A"], triplet["B"], triplet["C"]
+        snapshot["axle_hub_A"], snapshot["axle_hub_B"], snapshot["axle_hub_C"] = (
+            triplet["A"],
+            triplet["B"],
+            triplet["C"],
+        )
     elif domain_key == "parasitic":
-        snapshot["parasitic_A"], snapshot["parasitic_B"], snapshot["parasitic_C"] = triplet["A"], triplet["B"], triplet["C"]
+        snapshot["parasitic_A"], snapshot["parasitic_B"], snapshot["parasitic_C"] = (
+            triplet["A"],
+            triplet["B"],
+            triplet["C"],
+        )
     elif domain_key == "tire":
-        snapshot["tire_A_final"], snapshot["tire_B_final"], snapshot["tire_C_final"] = triplet["A"], triplet["B"], triplet["C"]
+        snapshot["tire_A_final"], snapshot["tire_B_final"], snapshot["tire_C_final"] = (
+            triplet["A"],
+            triplet["B"],
+            triplet["C"],
+        )
         if source:
             snapshot["tire_calc_source"] = source
 
@@ -498,7 +566,9 @@ def _component_action_from_lookup(domain_key: str, lookup_result: dict) -> dict:
 
 def _component_action_from_manual(domain_key: str, details: dict, *, complete: bool) -> dict:
     fields = _MANUAL_COMPONENT_FIELD_MAP.get(domain_key, ())
-    snapshot = {field_name: details.get(field_name) for field_name in fields if details.get(field_name) not in (None, "")}
+    snapshot = {
+        field_name: details.get(field_name) for field_name in fields if details.get(field_name) not in (None, "")
+    }
     snapshot.update(_component_provenance(details))
     return {
         "action": "eligible_for_new_component" if complete else "snapshot_only",
@@ -549,10 +619,14 @@ def _domain_result(
 
 
 def _resolve_inherit(domain_key: str, proposal: dict | None, source_label: str) -> dict:
-    return _domain_result(domain_key, proposal, status="OK", notes=[f"Inherited from {source_label}."], source_label=source_label)
+    return _domain_result(
+        domain_key, proposal, status="OK", notes=[f"Inherited from {source_label}."], source_label=source_label
+    )
 
 
-def _resolve_mass(domain_key: str, proposal: dict, source_snapshot: dict, working_snapshot: dict, proposal_id: str, source_label: str) -> tuple[dict, list[dict], dict | None]:
+def _resolve_mass(
+    domain_key: str, proposal: dict, source_snapshot: dict, working_snapshot: dict, proposal_id: str, source_label: str
+) -> tuple[dict, list[dict], dict | None]:
     details = deepcopy(dict(proposal.get("details") or {}))
     proposal_type = str(proposal.get("proposal_type") or "").upper()
     explicit_test_mass = details.get("test_mass_kg")
@@ -644,63 +718,130 @@ def _resolve_mass(domain_key: str, proposal: dict, source_snapshot: dict, workin
         working_snapshot["GCWR_kg"] = resolved_mass.get("gcwr_kg")
     if "trailer_mass_kg" in resolved_mass:
         working_snapshot["trailer_weight_kg"] = resolved_mass.get("trailer_mass_kg")
-    trailer = _abc_from_sequence((resolved_mass.get("trailer_A"), resolved_mass.get("trailer_B"), resolved_mass.get("trailer_C")))
+    trailer = _abc_from_sequence(
+        (resolved_mass.get("trailer_A"), resolved_mass.get("trailer_B"), resolved_mass.get("trailer_C"))
+    )
     if _abc_complete(trailer):
-        current = _abc_from_sequence((source_snapshot.get("trailer_A"), source_snapshot.get("trailer_B"), source_snapshot.get("trailer_C")))
+        current = _abc_from_sequence(
+            (source_snapshot.get("trailer_A"), source_snapshot.get("trailer_B"), source_snapshot.get("trailer_C"))
+        )
         delta = trailer if not _abc_complete(current) else _abc_subtract(trailer, current)
         _apply_total_delta(working_snapshot, delta)
-        working_snapshot["trailer_A"], working_snapshot["trailer_B"], working_snapshot["trailer_C"] = trailer["A"], trailer["B"], trailer["C"]
-    status = _rollup_statuses([issue["severity"].title() for issue in issues], default=str(outcome.get("status") or "OK"))
+        working_snapshot["trailer_A"], working_snapshot["trailer_B"], working_snapshot["trailer_C"] = (
+            trailer["A"],
+            trailer["B"],
+            trailer["C"],
+        )
+    status = _rollup_statuses(
+        [issue["severity"].title() for issue in issues], default=str(outcome.get("status") or "OK")
+    )
     if status not in _STATUS_PRIORITY:
         status = "OK"
     if status == "Invalid":
-        return _domain_result(domain_key, proposal, status="Invalid", issues=issues, source_label=source_label, requested_values=details), issues, None
-    return _domain_result(
-        domain_key,
-        proposal,
-        status=status,
-        issues=issues,
-        source_label=source_label,
-        requested_values=details,
-        resolved_values={
-            "mass_kg": working_snapshot.get("mass_kg"),
-            "current_curb_mass_kg": working_snapshot.get("current_curb_mass_kg"),
-            "target_curb_mass_kg": working_snapshot.get("target_curb_mass_kg"),
-            "target_mass_kg": working_snapshot.get("target_mass_kg"),
-            "inertia_class": working_snapshot.get("inertia_class"),
-            "mass_intention": working_snapshot.get("mass_intention"),
-            "test_mass_kg": working_snapshot.get("test_mass_kg"),
-            "test_mass_basis": working_snapshot.get("test_mass_basis"),
-            "weight_dist_fr_pct": working_snapshot.get("weight_dist_fr_pct"),
-            "tire_load_mass_basis": working_snapshot.get("tire_load_mass_basis"),
-            "payload_kg": working_snapshot.get("payload_kg"),
-            "target_twc_interval": working_snapshot.get("target_twc_interval"),
-            "target_twc_lower_bound_exclusive": working_snapshot.get("target_twc_lower_bound_exclusive"),
-            "target_twc_upper_bound_inclusive": working_snapshot.get("target_twc_upper_bound_inclusive"),
-            "mass_rule_status": working_snapshot.get("mass_rule_status"),
-            "mass_rule_notes": working_snapshot.get("mass_rule_notes"),
-        },
-    ), issues, None
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status="Invalid",
+                issues=issues,
+                source_label=source_label,
+                requested_values=details,
+            ),
+            issues,
+            None,
+        )
+    return (
+        _domain_result(
+            domain_key,
+            proposal,
+            status=status,
+            issues=issues,
+            source_label=source_label,
+            requested_values=details,
+            resolved_values={
+                "mass_kg": working_snapshot.get("mass_kg"),
+                "current_curb_mass_kg": working_snapshot.get("current_curb_mass_kg"),
+                "target_curb_mass_kg": working_snapshot.get("target_curb_mass_kg"),
+                "target_mass_kg": working_snapshot.get("target_mass_kg"),
+                "inertia_class": working_snapshot.get("inertia_class"),
+                "mass_intention": working_snapshot.get("mass_intention"),
+                "test_mass_kg": working_snapshot.get("test_mass_kg"),
+                "test_mass_basis": working_snapshot.get("test_mass_basis"),
+                "weight_dist_fr_pct": working_snapshot.get("weight_dist_fr_pct"),
+                "tire_load_mass_basis": working_snapshot.get("tire_load_mass_basis"),
+                "payload_kg": working_snapshot.get("payload_kg"),
+                "target_twc_interval": working_snapshot.get("target_twc_interval"),
+                "target_twc_lower_bound_exclusive": working_snapshot.get("target_twc_lower_bound_exclusive"),
+                "target_twc_upper_bound_inclusive": working_snapshot.get("target_twc_upper_bound_inclusive"),
+                "mass_rule_status": working_snapshot.get("mass_rule_status"),
+                "mass_rule_notes": working_snapshot.get("mass_rule_notes"),
+            },
+        ),
+        issues,
+        None,
+    )
 
 
-def _resolve_aero(domain_key: str, proposal: dict, source_snapshot: dict, working_snapshot: dict, proposal_id: str, source_label: str) -> tuple[dict, list[dict], dict | None]:
+def _resolve_aero(
+    domain_key: str, proposal: dict, source_snapshot: dict, working_snapshot: dict, proposal_id: str, source_label: str
+) -> tuple[dict, list[dict], dict | None]:
     details = deepcopy(dict(proposal.get("details") or {}))
     proposal_type = str(proposal.get("proposal_type") or "").upper()
     issues: list[dict] = []
     notes: list[str] = []
     if proposal_type == "AERO_NOT_USED":
-        issues.append(_issue("aero_not_used_review", "review", "Aero Not used remains in Review and does not zero CdA automatically.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-        return _domain_result(domain_key, proposal, status="Review", issues=issues, notes=["Physical aero exclusion is not consolidated yet."], source_label=source_label), issues, _component_action_not_used(domain_key)
+        issues.append(
+            _issue(
+                "aero_not_used_review",
+                "review",
+                "Aero Not used remains in Review and does not zero CdA automatically.",
+                domain=domain_key,
+                proposal_id=proposal_id,
+                source_column=source_label,
+            )
+        )
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status="Review",
+                issues=issues,
+                notes=["Physical aero exclusion is not consolidated yet."],
+                source_label=source_label,
+            ),
+            issues,
+            _component_action_not_used(domain_key),
+        )
     if proposal_type == "AERO_DELTA_CDA":
         delta_cda = _to_float(details.get("delta_CdA"))
         if delta_cda is None:
-            issues.append(_issue("missing_delta_cda", "missing", "Delta CdA requires delta_CdA.", domain=domain_key, field_key="delta_CdA", proposal_id=proposal_id, source_column=source_label))
+            issues.append(
+                _issue(
+                    "missing_delta_cda",
+                    "missing",
+                    "Delta CdA requires delta_CdA.",
+                    domain=domain_key,
+                    field_key="delta_CdA",
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
         else:
             source_cda = _to_float(source_snapshot.get("CdA"))
             if source_cda is not None:
                 working_snapshot["CdA"] = source_cda + delta_cda
             else:
-                issues.append(_issue("missing_source_cda", "review", "Source CdA is missing; delta updates total C but effective CdA display stays unknown.", domain=domain_key, field_key="CdA", proposal_id=proposal_id, source_column=source_label))
+                issues.append(
+                    _issue(
+                        "missing_source_cda",
+                        "review",
+                        "Source CdA is missing; delta updates total C but effective CdA display stays unknown.",
+                        domain=domain_key,
+                        field_key="CdA",
+                        proposal_id=proposal_id,
+                        source_column=source_label,
+                    )
+                )
             _apply_total_delta(working_snapshot, {"A": 0.0, "B": 0.0, "C": float(cdA_to_C(delta_cda))})
             notes.append(f"Local delta vs {source_label}.")
     elif proposal_type == "AERO_ABSOLUTE_CDA":
@@ -711,20 +852,70 @@ def _resolve_aero(domain_key: str, proposal: dict, source_snapshot: dict, workin
             reference_cda = _to_float(details.get("baseline_CdA"))
             provenance = "manual_override"
         if new_cda is None:
-            issues.append(_issue("missing_new_cda", "missing", "Absolute CdA requires new_CdA.", domain=domain_key, field_key="new_CdA", proposal_id=proposal_id, source_column=source_label))
+            issues.append(
+                _issue(
+                    "missing_new_cda",
+                    "missing",
+                    "Absolute CdA requires new_CdA.",
+                    domain=domain_key,
+                    field_key="new_CdA",
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
         elif reference_cda is None:
-            issues.append(_issue("missing_reference_cda", "missing", "Absolute CdA always requires a baseline/reference CdA.", domain=domain_key, field_key="baseline_CdA", proposal_id=proposal_id, source_column=source_label))
+            issues.append(
+                _issue(
+                    "missing_reference_cda",
+                    "missing",
+                    "Absolute CdA always requires a baseline/reference CdA.",
+                    domain=domain_key,
+                    field_key="baseline_CdA",
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
         else:
             delta_cda = new_cda - reference_cda
             working_snapshot["CdA"] = new_cda
             _apply_total_delta(working_snapshot, {"A": 0.0, "B": 0.0, "C": float(cdA_to_C(delta_cda))})
             if provenance == "manual_override":
-                issues.append(_issue("manual_reference_override", "review", "Manual baseline/reference CdA override was used.", domain=domain_key, field_key="baseline_CdA", proposal_id=proposal_id, source_column=source_label))
+                issues.append(
+                    _issue(
+                        "manual_reference_override",
+                        "review",
+                        "Manual baseline/reference CdA override was used.",
+                        domain=domain_key,
+                        field_key="baseline_CdA",
+                        proposal_id=proposal_id,
+                        source_column=source_label,
+                    )
+                )
             notes.append(f"Local delta vs {source_label}.")
     status = _rollup_statuses([issue["severity"].title() for issue in issues], default="OK")
     if status not in _STATUS_PRIORITY:
         status = "OK"
-    return _domain_result(domain_key, proposal, status="Review" if status == "Review" else status, issues=issues, notes=notes, source_label=source_label, requested_values=details, resolved_values={"CdA": working_snapshot.get("CdA")}), issues, {"action": "snapshot_only", "domain": domain_key, "component_id": None, "component_snapshot": {"CdA": working_snapshot.get("CdA")}, "requires_confirmation": True, "issues": []}
+    return (
+        _domain_result(
+            domain_key,
+            proposal,
+            status="Review" if status == "Review" else status,
+            issues=issues,
+            notes=notes,
+            source_label=source_label,
+            requested_values=details,
+            resolved_values={"CdA": working_snapshot.get("CdA")},
+        ),
+        issues,
+        {
+            "action": "snapshot_only",
+            "domain": domain_key,
+            "component_id": None,
+            "component_snapshot": {"CdA": working_snapshot.get("CdA")},
+            "requires_confirmation": True,
+            "issues": [],
+        },
+    )
 
 
 def _resolve_component_delta_or_absolute(
@@ -757,21 +948,38 @@ def _resolve_component_delta_or_absolute(
                 source="explicit_not_used",
                 transmission_application_mode=transmission_mode,
             )
-            return _domain_result(
-                domain_key,
-                proposal,
-                status="OK",
-                issues=[],
-                notes=["Explicit Not used applied."],
-                source_label=source_label,
-                resolved_values={
-                    "transmission_application_mode": transmission_mode,
-                    "transmission_mode": _transmission_mode_label(transmission_mode),
-                },
-            ), issues, _component_action_not_used(domain_key)
+            return (
+                _domain_result(
+                    domain_key,
+                    proposal,
+                    status="OK",
+                    issues=[],
+                    notes=["Explicit Not used applied."],
+                    source_label=source_label,
+                    resolved_values={
+                        "transmission_application_mode": transmission_mode,
+                        "transmission_mode": _transmission_mode_label(transmission_mode),
+                    },
+                ),
+                issues,
+                _component_action_not_used(domain_key),
+            )
         if not _abc_complete(reference):
-            issues.append(_issue("missing_component_reference", "missing", f"{domain_key} Not used requires a source component reference.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label), issues, _component_action_not_used(domain_key)
+            issues.append(
+                _issue(
+                    "missing_component_reference",
+                    "missing",
+                    f"{domain_key} Not used requires a source component reference.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label),
+                issues,
+                _component_action_not_used(domain_key),
+            )
         _apply_component_delta_to_total(
             working_snapshot,
             domain_key,
@@ -785,11 +993,38 @@ def _resolve_component_delta_or_absolute(
             source="explicit_not_used",
             transmission_application_mode=transmission_mode,
         )
-        return _domain_result(domain_key, proposal, status="OK", issues=[], notes=["Explicit Not used applied."], source_label=source_label), issues, _component_action_not_used(domain_key)
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status="OK",
+                issues=[],
+                notes=["Explicit Not used applied."],
+                source_label=source_label,
+            ),
+            issues,
+            _component_action_not_used(domain_key),
+        )
 
-    if proposal_type in {"TRANS_METADATA_ONLY", "BRAKE_METADATA_ONLY", "AXLE_HUB_METADATA_ONLY", "PARASITIC_METADATA_ONLY"}:
-        lookup_id = details.get("component_db_id") or details.get("transmission_component_db_id") or details.get("brake_component_db_id") or details.get("axle_hubs_component_db_id") or details.get("parasitic_component_db_id")
-        vde_lookup_id = details.get("transmission_vde_db_id") or details.get("brake_vde_db_id") or details.get("axle_hubs_vde_db_id") or details.get("parasitic_vde_db_id")
+    if proposal_type in {
+        "TRANS_METADATA_ONLY",
+        "BRAKE_METADATA_ONLY",
+        "AXLE_HUB_METADATA_ONLY",
+        "PARASITIC_METADATA_ONLY",
+    }:
+        lookup_id = (
+            details.get("component_db_id")
+            or details.get("transmission_component_db_id")
+            or details.get("brake_component_db_id")
+            or details.get("axle_hubs_component_db_id")
+            or details.get("parasitic_component_db_id")
+        )
+        vde_lookup_id = (
+            details.get("transmission_vde_db_id")
+            or details.get("brake_vde_db_id")
+            or details.get("axle_hubs_vde_db_id")
+            or details.get("parasitic_vde_db_id")
+        )
         component = {}
         if vde_lookup_id not in (None, ""):
             new_triplet = _component_triplet_from_details(domain_key, details)
@@ -799,13 +1034,30 @@ def _resolve_component_delta_or_absolute(
             action["component_id"] = None
             result_issues = []
             if not _abc_complete(new_triplet):
-                issue = _issue("missing_vde_component_reference", "missing", f"Selected VDE does not contain a complete {domain_key} ABC reference.", domain=domain_key, proposal_id=proposal_id, source_column=source_label)
-                return _domain_result(domain_key, proposal, status="Missing", issues=[issue], source_label=source_label), [issue], action
+                issue = _issue(
+                    "missing_vde_component_reference",
+                    "missing",
+                    f"Selected VDE does not contain a complete {domain_key} ABC reference.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+                return (
+                    _domain_result(domain_key, proposal, status="Missing", issues=[issue], source_label=source_label),
+                    [issue],
+                    action,
+                )
         else:
             result = lookup_component(domain_key, str(lookup_id or ""), component_repositories)
             action = _component_action_from_lookup(domain_key, result)
             if not result["found"]:
-                return _domain_result(domain_key, proposal, status="Missing", issues=result["issues"], source_label=source_label), result["issues"], action
+                return (
+                    _domain_result(
+                        domain_key, proposal, status="Missing", issues=result["issues"], source_label=source_label
+                    ),
+                    result["issues"],
+                    action,
+                )
             component = dict(result["component"] or {})
             result_issues = result["issues"]
             new_triplet = {
@@ -843,7 +1095,13 @@ def _resolve_component_delta_or_absolute(
                 proposal_id=proposal_id,
                 source_column=source_label,
             )
-            return _domain_result(domain_key, proposal, status="Missing", issues=[*result_issues, issue], source_label=source_label), [*result_issues, issue], action
+            return (
+                _domain_result(
+                    domain_key, proposal, status="Missing", issues=[*result_issues, issue], source_label=source_label
+                ),
+                [*result_issues, issue],
+                action,
+            )
 
         recalculate_total = _lookup_recalculate_requested(details)
         manual_reference = _reference_triplet_from_details(details, domain_key)
@@ -881,26 +1139,34 @@ def _resolve_component_delta_or_absolute(
                 source_column=source_label,
             )
             issues = [*result_issues, issue]
-            return _domain_result(
-                domain_key,
-                proposal,
-                status="Missing",
-                issues=issues,
-                source_label=source_label,
-                requested_values=details,
-                resolved_values={
-                    "lookup_application_status": REQUIRES_USER_BASELINE_INPUT,
-                    "recalculate_total_abc": True,
-                    "new_component_abc": dict(new_triplet),
-                },
-                component_action=action,
-            ), issues, action
+            return (
+                _domain_result(
+                    domain_key,
+                    proposal,
+                    status="Missing",
+                    issues=issues,
+                    source_label=source_label,
+                    requested_values=details,
+                    resolved_values={
+                        "lookup_application_status": REQUIRES_USER_BASELINE_INPUT,
+                        "recalculate_total_abc": True,
+                        "new_component_abc": dict(new_triplet),
+                    },
+                    component_action=action,
+                ),
+                issues,
+                action,
+            )
 
         transmission_mode = (
-            TRANSMISSION_APPLICATION_MODE_DEFAULT
-            if recalculate_total
-            else TRANSMISSION_APPLICATION_MODE_KEEP_TOTAL_FIXED
-        ) if domain_key == "transmission" else transmission_mode
+            (
+                TRANSMISSION_APPLICATION_MODE_DEFAULT
+                if recalculate_total
+                else TRANSMISSION_APPLICATION_MODE_KEEP_TOTAL_FIXED
+            )
+            if domain_key == "transmission"
+            else transmission_mode
+        )
         if recalculate_total:
             _apply_total_delta(working_snapshot, application.delta_component_abc or {})
         _set_component_triplet(
@@ -934,38 +1200,129 @@ def _resolve_component_delta_or_absolute(
             if not recalculate_total
             else "TOTAL ABC recalculated from absolute new component minus explicit baseline component."
         )
-        return _domain_result(domain_key, proposal, status="OK", issues=result_issues, notes=notes, source_label=source_label, requested_values=details, resolved_values=resolved_values, component_action=action), result_issues, action
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status="OK",
+                issues=result_issues,
+                notes=notes,
+                source_label=source_label,
+                requested_values=details,
+                resolved_values=resolved_values,
+                component_action=action,
+            ),
+            result_issues,
+            action,
+        )
 
     if proposal_type == "TRANS_LOSS_PCT":
         pct = _to_float(details.get("loss_pct"))
         if pct is None:
-            issues.append(_issue("missing_loss_pct", "missing", "Transmission coastdown share requires a percentage.", domain=domain_key, field_key="loss_pct", proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=False)
+            issues.append(
+                _issue(
+                    "missing_loss_pct",
+                    "missing",
+                    "Transmission coastdown share requires a percentage.",
+                    domain=domain_key,
+                    field_key="loss_pct",
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label),
+                issues,
+                _component_action_from_manual(domain_key, details, complete=False),
+            )
         rule_version = str(details.get("rule_version") or "").strip().upper()
         if rule_version != "COASTDOWN_SHARE_V1":
             # Preserve unresolved legacy drafts exactly as they were resolved
             # before Coastdown Share v1.  New UI applies the explicit version.
             current = _current_component_triplet(source_snapshot, domain_key)
             if not _abc_complete(current):
-                issues.append(_issue("missing_transmission_reference", "missing", "Legacy transmission percentage requires a source transmission reference.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-                return _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=False)
+                issues.append(
+                    _issue(
+                        "missing_transmission_reference",
+                        "missing",
+                        "Legacy transmission percentage requires a source transmission reference.",
+                        domain=domain_key,
+                        proposal_id=proposal_id,
+                        source_column=source_label,
+                    )
+                )
+                return (
+                    _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label),
+                    issues,
+                    _component_action_from_manual(domain_key, details, complete=False),
+                )
             factor = 1.0 + (pct / 100.0)
             scaled = {"A": current["A"] * factor, "B": current["B"] * factor, "C": current["C"] * factor}
-            _apply_component_delta_to_total(working_snapshot, domain_key, _abc_subtract(scaled, current), transmission_application_mode=transmission_mode)
-            _set_component_triplet(working_snapshot, domain_key, scaled, source="legacy_loss_pct", transmission_application_mode=transmission_mode)
+            _apply_component_delta_to_total(
+                working_snapshot,
+                domain_key,
+                _abc_subtract(scaled, current),
+                transmission_application_mode=transmission_mode,
+            )
+            _set_component_triplet(
+                working_snapshot,
+                domain_key,
+                scaled,
+                source="legacy_loss_pct",
+                transmission_application_mode=transmission_mode,
+            )
             working_snapshot["transmission_loss_pct"] = pct
             scaled["transmission_application_mode"] = transmission_mode
             scaled["transmission_mode"] = _transmission_mode_label(transmission_mode)
-            return _domain_result(domain_key, proposal, status="Review", issues=[], notes=["Legacy transmission percentage rule retained; reapply to use Coastdown Share v1."], source_label=source_label, resolved_values=scaled), [], _component_action_from_manual(domain_key, details, complete=True)
+            return (
+                _domain_result(
+                    domain_key,
+                    proposal,
+                    status="Review",
+                    issues=[],
+                    notes=["Legacy transmission percentage rule retained; reapply to use Coastdown Share v1."],
+                    source_label=source_label,
+                    resolved_values=scaled,
+                ),
+                [],
+                _component_action_from_manual(domain_key, details, complete=True),
+            )
 
         if not math.isfinite(pct) or pct < 0.0 or pct > 100.0:
-            issues.append(_issue("invalid_loss_pct", "invalid", "Transmission coastdown share must be between 0 and 100%.", domain=domain_key, field_key="loss_pct", proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Invalid", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=False)
+            issues.append(
+                _issue(
+                    "invalid_loss_pct",
+                    "invalid",
+                    "Transmission coastdown share must be between 0 and 100%.",
+                    domain=domain_key,
+                    field_key="loss_pct",
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Invalid", issues=issues, source_label=source_label),
+                issues,
+                _component_action_from_manual(domain_key, details, complete=False),
+            )
 
         source_total = _copy_abc(source_snapshot.get("initial_abc_total") or source_snapshot.get("abc_total"))
         if not _abc_complete(source_total):
-            issues.append(_issue("missing_source_abc_total", "missing", "Transmission coastdown share requires the Walk From ABC_TOTAL.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=False)
+            issues.append(
+                _issue(
+                    "missing_source_abc_total",
+                    "missing",
+                    "Transmission coastdown share requires the Walk From ABC_TOTAL.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label),
+                issues,
+                _component_action_from_manual(domain_key, details, complete=False),
+            )
 
         transmission_mode = TRANSMISSION_APPLICATION_MODE_KEEP_TOTAL_FIXED
         _set_transmission_application_mode(working_snapshot, transmission_mode)
@@ -985,7 +1342,21 @@ def _resolve_component_delta_or_absolute(
         scaled["percent_basis"] = "SOURCE_ABC_TOTAL"
         scaled["rule_version"] = "COASTDOWN_SHARE_V1"
         scaled["source_abc_total"] = source_total
-        return _domain_result(domain_key, proposal, status="OK", issues=[], notes=["Transmission coastdown share estimated from Walk From ABC_TOTAL; total roadload remains fixed."], source_label=source_label, resolved_values=scaled), [], _component_action_from_manual(domain_key, details, complete=True)
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status="OK",
+                issues=[],
+                notes=[
+                    "Transmission coastdown share estimated from Walk From ABC_TOTAL; total roadload remains fixed."
+                ],
+                source_label=source_label,
+                resolved_values=scaled,
+            ),
+            [],
+            _component_action_from_manual(domain_key, details, complete=True),
+        )
 
     component_mode = canonical_component_mode(domain_key, proposal_type, proposal.get("selection_mode"), details)
     if domain_key == "brake" and component_mode == "RESIDUAL_TORQUE":
@@ -997,21 +1368,59 @@ def _resolve_component_delta_or_absolute(
         axle_torques = [value for value in (torque_front, torque_rear) if value is not None]
         torque_sum = torque_total if torque_total is not None else (sum(axle_torques) if axle_torques else None)
         if torque_sum is None or wheel_radius in (None, 0.0):
-            issues.append(_issue("missing_residual_torque_inputs", "missing", "Residual torque requires total torque or front/rear torque, plus wheel radius.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=False)
+            issues.append(
+                _issue(
+                    "missing_residual_torque_inputs",
+                    "missing",
+                    "Residual torque requires total torque or front/rear torque, plus wheel radius.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label),
+                issues,
+                _component_action_from_manual(domain_key, details, complete=False),
+            )
         drag_a = torque_sum / wheel_radius
         delta = {"A": drag_a, "B": 0.0, "C": 0.0}
         _apply_total_delta(working_snapshot, delta)
         if _abc_complete(current):
             new_triplet = _abc_add(current, delta)
             _set_component_triplet(working_snapshot, domain_key, new_triplet, source="residual_torque")
-        return _domain_result(domain_key, proposal, status="OK", issues=[], notes=["Residual torque converted to delta A contribution."], source_label=source_label, resolved_values=delta), [], _component_action_from_manual(domain_key, details, complete=True)
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status="OK",
+                issues=[],
+                notes=["Residual torque converted to delta A contribution."],
+                source_label=source_label,
+                resolved_values=delta,
+            ),
+            [],
+            _component_action_from_manual(domain_key, details, complete=True),
+        )
 
     if component_mode == "DELTA_ABC":
         delta = _abc_from_sequence((details.get("delta_A"), details.get("delta_B"), details.get("delta_C")))
         if not _abc_complete(delta):
-            issues.append(_issue("missing_delta_abc", "missing", "Delta ABC requires delta_A, delta_B and delta_C.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=False)
+            issues.append(
+                _issue(
+                    "missing_delta_abc",
+                    "missing",
+                    "Delta ABC requires delta_A, delta_B and delta_C.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label),
+                issues,
+                _component_action_from_manual(domain_key, details, complete=False),
+            )
         _apply_component_delta_to_total(
             working_snapshot,
             domain_key,
@@ -1031,25 +1440,68 @@ def _resolve_component_delta_or_absolute(
         if domain_key == "transmission":
             delta["transmission_application_mode"] = transmission_mode
             delta["transmission_mode"] = _transmission_mode_label(transmission_mode)
-        return _domain_result(domain_key, proposal, status="OK", issues=[], notes=notes, source_label=source_label, requested_values=details, resolved_values=delta), [], _component_action_from_manual(domain_key, details, complete=True)
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status="OK",
+                issues=[],
+                notes=notes,
+                source_label=source_label,
+                requested_values=details,
+                resolved_values=delta,
+            ),
+            [],
+            _component_action_from_manual(domain_key, details, complete=True),
+        )
 
     if component_mode == "ABSOLUTE_ABC":
         if domain_key == "transmission":
-            new_triplet = _abc_from_sequence((details.get("new_trans_A"), details.get("new_trans_B"), details.get("new_trans_C")))
+            new_triplet = _abc_from_sequence(
+                (details.get("new_trans_A"), details.get("new_trans_B"), details.get("new_trans_C"))
+            )
         else:
             fields = _MANUAL_COMPONENT_FIELD_MAP[domain_key]
             new_triplet = _abc_from_sequence((details.get(fields[0]), details.get(fields[1]), details.get(fields[2])))
         if not _abc_complete(new_triplet):
-            issues.append(_issue("missing_absolute_abc", "missing", "Absolute ABC requires complete new A/B/C values.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=False)
+            issues.append(
+                _issue(
+                    "missing_absolute_abc",
+                    "missing",
+                    "Absolute ABC requires complete new A/B/C values.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label),
+                issues,
+                _component_action_from_manual(domain_key, details, complete=False),
+            )
         reference = _current_component_triplet(source_snapshot, domain_key)
         provenance = "inherited"
         if not _abc_complete(reference):
             reference = _reference_triplet_from_details(details, domain_key)
             provenance = "manual_override"
-        if not _abc_complete(reference) and not (domain_key == "transmission" and transmission_mode == TRANSMISSION_APPLICATION_MODE_KEEP_TOTAL_FIXED):
-            issues.append(_issue("missing_component_reference", "missing", "Absolute proposals always require a baseline/reference component ABC.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=True)
+        if not _abc_complete(reference) and not (
+            domain_key == "transmission" and transmission_mode == TRANSMISSION_APPLICATION_MODE_KEEP_TOTAL_FIXED
+        ):
+            issues.append(
+                _issue(
+                    "missing_component_reference",
+                    "missing",
+                    "Absolute proposals always require a baseline/reference component ABC.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Missing", issues=issues, source_label=source_label),
+                issues,
+                _component_action_from_manual(domain_key, details, complete=True),
+            )
         delta = _abc_subtract(new_triplet, reference)
         _apply_component_delta_to_total(
             working_snapshot,
@@ -1065,30 +1517,91 @@ def _resolve_component_delta_or_absolute(
             transmission_application_mode=transmission_mode,
         )
         if provenance == "manual_override":
-            issues.append(_issue("manual_reference_override", "review", "Manual baseline/reference override was used.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
+            issues.append(
+                _issue(
+                    "manual_reference_override",
+                    "review",
+                    "Manual baseline/reference override was used.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
         notes.append(f"Local delta vs {source_label}.")
         status = "Review" if issues else "OK"
         if domain_key == "transmission":
             new_triplet["transmission_application_mode"] = transmission_mode
             new_triplet["transmission_mode"] = _transmission_mode_label(transmission_mode)
-        return _domain_result(domain_key, proposal, status=status, issues=issues, notes=notes, source_label=source_label, requested_values=details, resolved_values=new_triplet), issues, _component_action_from_manual(domain_key, details, complete=True)
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status=status,
+                issues=issues,
+                notes=notes,
+                source_label=source_label,
+                requested_values=details,
+                resolved_values=new_triplet,
+            ),
+            issues,
+            _component_action_from_manual(domain_key, details, complete=True),
+        )
 
-    issues.append(_issue("unsupported_component_mode", "review", f"Unsupported component mode for {domain_key}.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-    return _domain_result(domain_key, proposal, status="Review", issues=issues, source_label=source_label), issues, _component_action_from_manual(domain_key, details, complete=False)
+    issues.append(
+        _issue(
+            "unsupported_component_mode",
+            "review",
+            f"Unsupported component mode for {domain_key}.",
+            domain=domain_key,
+            proposal_id=proposal_id,
+            source_column=source_label,
+        )
+    )
+    return (
+        _domain_result(domain_key, proposal, status="Review", issues=issues, source_label=source_label),
+        issues,
+        _component_action_from_manual(domain_key, details, complete=False),
+    )
 
 
-def _resolve_tire(domain_key: str, proposal: dict, source_snapshot: dict, working_snapshot: dict, proposal_id: str, source_label: str) -> tuple[dict, list[dict], dict | None]:
+def _resolve_tire(
+    domain_key: str, proposal: dict, source_snapshot: dict, working_snapshot: dict, proposal_id: str, source_label: str
+) -> tuple[dict, list[dict], dict | None]:
     details = deepcopy(dict(proposal.get("details") or {}))
     proposal_type = str(proposal.get("proposal_type") or "").upper()
     issues: list[dict] = []
     if is_not_used_proposal(domain_key, proposal_type, proposal.get("selection_mode")):
         current = _current_component_triplet(source_snapshot, domain_key)
         if not _abc_complete(current):
-            issues.append(_issue("missing_tire_reference", "review", "Tire Not used was requested but the inherited tire contribution is unavailable.", domain=domain_key, proposal_id=proposal_id, source_column=source_label))
-            return _domain_result(domain_key, proposal, status="Review", issues=issues, source_label=source_label), issues, _component_action_not_used(domain_key)
+            issues.append(
+                _issue(
+                    "missing_tire_reference",
+                    "review",
+                    "Tire Not used was requested but the inherited tire contribution is unavailable.",
+                    domain=domain_key,
+                    proposal_id=proposal_id,
+                    source_column=source_label,
+                )
+            )
+            return (
+                _domain_result(domain_key, proposal, status="Review", issues=issues, source_label=source_label),
+                issues,
+                _component_action_not_used(domain_key),
+            )
         _apply_total_delta(working_snapshot, _abc_subtract({"A": 0.0, "B": 0.0, "C": 0.0}, current))
         _set_component_triplet(working_snapshot, domain_key, {"A": 0.0, "B": 0.0, "C": 0.0}, source="explicit_not_used")
-        return _domain_result(domain_key, proposal, status="OK", issues=[], notes=["Explicit Not used applied."], source_label=source_label), issues, _component_action_not_used(domain_key)
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status="OK",
+                issues=[],
+                notes=["Explicit Not used applied."],
+                source_label=source_label,
+            ),
+            issues,
+            _component_action_not_used(domain_key),
+        )
 
     inputs = tire_resolver_inputs_from_details(proposal_type, details)
     requested_values = _nonblank_mapping(inputs)
@@ -1137,72 +1650,115 @@ def _resolve_tire(domain_key: str, proposal: dict, source_snapshot: dict, workin
     ):
         if field_key in resolved_tire:
             working_snapshot[field_key] = resolved_tire.get(field_key)
-    new_triplet = _abc_from_sequence((resolved_tire.get("tire_A_final"), resolved_tire.get("tire_B_final"), resolved_tire.get("tire_C_final")))
+    new_triplet = _abc_from_sequence(
+        (resolved_tire.get("tire_A_final"), resolved_tire.get("tire_B_final"), resolved_tire.get("tire_C_final"))
+    )
     current = _current_component_triplet(source_snapshot, domain_key)
     if not _abc_complete(current):
         delta_triplet = _copy_abc(resolved_tire.get("tire_delta_abc"))
         if _abc_complete(delta_triplet):
             _apply_total_delta(working_snapshot, delta_triplet)
         if _abc_complete(new_triplet):
-            _set_component_triplet(working_snapshot, domain_key, new_triplet, source=str(resolved_tire.get("tire_adjustment_method") or "rrc"))
-        status = _rollup_statuses([issue["severity"].title() for issue in issues], default=str(outcome.get("status") or "OK"))
-        return _domain_result(
+            _set_component_triplet(
+                working_snapshot,
+                domain_key,
+                new_triplet,
+                source=str(resolved_tire.get("tire_adjustment_method") or "rrc"),
+            )
+        status = _rollup_statuses(
+            [issue["severity"].title() for issue in issues], default=str(outcome.get("status") or "OK")
+        )
+        return (
+            _domain_result(
+                domain_key,
+                proposal,
+                status=status if status in _STATUS_PRIORITY else "Review",
+                issues=issues,
+                source_label=source_label,
+                requested_values=requested_values,
+                resolved_values={
+                    "resolved_rrc_N_per_kN": resolved_tire.get("rrc_N_per_kN"),
+                    "adjustment_method": resolved_tire.get("tire_adjustment_method"),
+                    "delta_rrc_N_per_kN": resolved_tire.get("tire_delta_rrc_N_per_kN"),
+                    "front_weight_distribution_pct": None
+                    if resolved_tire.get("tire_front_weight_fraction") is None
+                    else float(resolved_tire.get("tire_front_weight_fraction")) * 100.0,
+                    "rear_weight_distribution_pct": None
+                    if resolved_tire.get("tire_front_weight_fraction") is None
+                    else (1.0 - float(resolved_tire.get("tire_front_weight_fraction"))) * 100.0,
+                    "resolved_tire_ABC": resolved_tire.get("tire_resolved_abc"),
+                    "delta_tire_ABC": resolved_tire.get("tire_delta_abc"),
+                },
+            ),
+            issues,
+            {
+                "action": "reuse_existing",
+                "domain": domain_key,
+                "component_id": resolved_tire.get("tire_db_id"),
+                "component_snapshot": _json_safe_value(resolved_tire),
+                "requires_confirmation": True,
+                "issues": [],
+            },
+        )
+
+    _apply_total_delta(working_snapshot, _abc_subtract(new_triplet, current))
+    _set_component_triplet(
+        working_snapshot, domain_key, new_triplet, source=str(resolved_tire.get("tire_adjustment_method") or "rrc")
+    )
+    status = _rollup_statuses(
+        [issue["severity"].title() for issue in issues], default=str(outcome.get("status") or "OK")
+    )
+    if status not in _STATUS_PRIORITY:
+        status = "OK"
+    return (
+        _domain_result(
             domain_key,
             proposal,
-            status=status if status in _STATUS_PRIORITY else "Review",
+            status=status,
             issues=issues,
+            notes=[str(resolved_tire.get("tire_adjustment_method") or proposal_type)],
             source_label=source_label,
             requested_values=requested_values,
             resolved_values={
+                "source_rrc_N_per_kN": resolved_tire.get("tire_source_rrc_N_per_kN"),
                 "resolved_rrc_N_per_kN": resolved_tire.get("rrc_N_per_kN"),
-                "adjustment_method": resolved_tire.get("tire_adjustment_method"),
                 "delta_rrc_N_per_kN": resolved_tire.get("tire_delta_rrc_N_per_kN"),
-                "front_weight_distribution_pct": None if resolved_tire.get("tire_front_weight_fraction") is None else float(resolved_tire.get("tire_front_weight_fraction")) * 100.0,
-                "rear_weight_distribution_pct": None if resolved_tire.get("tire_front_weight_fraction") is None else (1.0 - float(resolved_tire.get("tire_front_weight_fraction"))) * 100.0,
+                "reference_pressure_front_rear_psi": {
+                    "front": resolved_tire.get("tire_reference_front_pressure_psi"),
+                    "rear": resolved_tire.get("tire_reference_rear_pressure_psi"),
+                },
+                "requested_pressure_front_rear_psi": {
+                    "front": resolved_tire.get("tire_requested_front_pressure_psi"),
+                    "rear": resolved_tire.get("tire_requested_rear_pressure_psi"),
+                },
+                "front_weight_fraction": resolved_tire.get("tire_front_weight_fraction"),
+                "front_weight_distribution_pct": None
+                if resolved_tire.get("tire_front_weight_fraction") is None
+                else float(resolved_tire.get("tire_front_weight_fraction")) * 100.0,
+                "rear_weight_distribution_pct": None
+                if resolved_tire.get("tire_front_weight_fraction") is None
+                else (1.0 - float(resolved_tire.get("tire_front_weight_fraction"))) * 100.0,
+                "sensitivity": resolved_tire.get("tire_pressure_sensitivity"),
+                "adjustment_method": resolved_tire.get("tire_adjustment_method"),
+                "tire_abc_method": resolved_tire.get("tire_abc_method"),
+                "tire_load_mass_basis": resolved_tire.get("tire_load_mass_basis"),
+                "tire_load_mass_used_kg": resolved_tire.get("tire_load_mass_used_kg"),
+                "source_tire_load_mass_used_kg": resolved_tire.get("source_tire_load_mass_used_kg"),
+                "source_tire_ABC": resolved_tire.get("tire_source_abc"),
                 "resolved_tire_ABC": resolved_tire.get("tire_resolved_abc"),
                 "delta_tire_ABC": resolved_tire.get("tire_delta_abc"),
             },
-        ), issues, {"action": "reuse_existing", "domain": domain_key, "component_id": resolved_tire.get("tire_db_id"), "component_snapshot": _json_safe_value(resolved_tire), "requires_confirmation": True, "issues": []}
-
-    _apply_total_delta(working_snapshot, _abc_subtract(new_triplet, current))
-    _set_component_triplet(working_snapshot, domain_key, new_triplet, source=str(resolved_tire.get("tire_adjustment_method") or "rrc"))
-    status = _rollup_statuses([issue["severity"].title() for issue in issues], default=str(outcome.get("status") or "OK"))
-    if status not in _STATUS_PRIORITY:
-        status = "OK"
-    return _domain_result(
-        domain_key,
-        proposal,
-        status=status,
-        issues=issues,
-        notes=[str(resolved_tire.get("tire_adjustment_method") or proposal_type)],
-        source_label=source_label,
-        requested_values=requested_values,
-        resolved_values={
-            "source_rrc_N_per_kN": resolved_tire.get("tire_source_rrc_N_per_kN"),
-            "resolved_rrc_N_per_kN": resolved_tire.get("rrc_N_per_kN"),
-            "delta_rrc_N_per_kN": resolved_tire.get("tire_delta_rrc_N_per_kN"),
-            "reference_pressure_front_rear_psi": {
-                "front": resolved_tire.get("tire_reference_front_pressure_psi"),
-                "rear": resolved_tire.get("tire_reference_rear_pressure_psi"),
-            },
-            "requested_pressure_front_rear_psi": {
-                "front": resolved_tire.get("tire_requested_front_pressure_psi"),
-                "rear": resolved_tire.get("tire_requested_rear_pressure_psi"),
-            },
-            "front_weight_fraction": resolved_tire.get("tire_front_weight_fraction"),
-            "front_weight_distribution_pct": None if resolved_tire.get("tire_front_weight_fraction") is None else float(resolved_tire.get("tire_front_weight_fraction")) * 100.0,
-            "rear_weight_distribution_pct": None if resolved_tire.get("tire_front_weight_fraction") is None else (1.0 - float(resolved_tire.get("tire_front_weight_fraction"))) * 100.0,
-            "sensitivity": resolved_tire.get("tire_pressure_sensitivity"),
-            "adjustment_method": resolved_tire.get("tire_adjustment_method"),
-            "tire_abc_method": resolved_tire.get("tire_abc_method"),
-            "tire_load_mass_basis": resolved_tire.get("tire_load_mass_basis"),
-            "tire_load_mass_used_kg": resolved_tire.get("tire_load_mass_used_kg"),
-            "source_tire_load_mass_used_kg": resolved_tire.get("source_tire_load_mass_used_kg"),
-            "source_tire_ABC": resolved_tire.get("tire_source_abc"),
-            "resolved_tire_ABC": resolved_tire.get("tire_resolved_abc"),
-            "delta_tire_ABC": resolved_tire.get("tire_delta_abc"),
+        ),
+        issues,
+        {
+            "action": "reuse_existing",
+            "domain": domain_key,
+            "component_id": resolved_tire.get("tire_db_id"),
+            "component_snapshot": _json_safe_value(resolved_tire),
+            "requires_confirmation": True,
+            "issues": [],
         },
-    ), issues, {"action": "reuse_existing", "domain": domain_key, "component_id": resolved_tire.get("tire_db_id"), "component_snapshot": _json_safe_value(resolved_tire), "requires_confirmation": True, "issues": []}
+    )
 
 
 def _resolve_domain(
@@ -1229,8 +1785,19 @@ def _resolve_domain(
     if domain_key == "tire":
         return _resolve_tire(domain_key, proposal, source_snapshot, working_snapshot, proposal_id, source_label)
     if domain_key in {"transmission", "brake", "axle_hubs", "parasitic"}:
-        return _resolve_component_delta_or_absolute(domain_key, proposal, source_snapshot, working_snapshot, proposal_id, source_label, component_repositories)
-    issues = [_issue("unsupported_domain", "review", f"Unsupported domain '{domain_key}'.", domain=domain_key, proposal_id=proposal_id, source_column=source_label)]
+        return _resolve_component_delta_or_absolute(
+            domain_key, proposal, source_snapshot, working_snapshot, proposal_id, source_label, component_repositories
+        )
+    issues = [
+        _issue(
+            "unsupported_domain",
+            "review",
+            f"Unsupported domain '{domain_key}'.",
+            domain=domain_key,
+            proposal_id=proposal_id,
+            source_column=source_label,
+        )
+    ]
     return _domain_result(domain_key, proposal, status="Review", issues=issues, source_label=source_label), issues, None
 
 
@@ -1244,7 +1811,9 @@ def _build_preview_from_snapshot(snapshot: dict) -> dict:
         "warnings": _json_safe_value(list(preview.get("warnings") or [])),
         "abc_total": _json_safe_value(dict(preview.get("abc_total") or {})),
         "abc_net": _json_safe_value(dict(preview.get("abc_net") or {})) if preview.get("abc_net") is not None else None,
-        "vde_total": _json_safe_value(dict(preview.get("vde_total") or {})) if preview.get("vde_total") is not None else None,
+        "vde_total": _json_safe_value(dict(preview.get("vde_total") or {}))
+        if preview.get("vde_total") is not None
+        else None,
         "vde_net": _json_safe_value(dict(preview.get("vde_net") or {})) if preview.get("vde_net") is not None else None,
         "mass_setup": _json_safe_value(dict(preview.get("mass_setup") or {})),
         "transmission_losses": _json_safe_value(dict(preview.get("transmission_losses") or {})),
@@ -1252,7 +1821,11 @@ def _build_preview_from_snapshot(snapshot: dict) -> dict:
 
 
 def _blocking_preview_status(preview_summary: dict | None) -> str | None:
-    warnings = [str(item or "").strip() for item in list(dict(preview_summary or {}).get("warnings") or []) if str(item or "").strip()]
+    warnings = [
+        str(item or "").strip()
+        for item in list(dict(preview_summary or {}).get("warnings") or [])
+        if str(item or "").strip()
+    ]
     blocking = [warning for warning in warnings if warning not in _NON_BLOCKING_PREVIEW_WARNINGS]
     return "Review" if blocking else None
 
@@ -1305,12 +1878,21 @@ def _resolved_snapshot_from_preview(snapshot: dict, preview_summary: dict) -> di
     return resolved
 
 
-def _proposal_result(column_meta: dict, source_snapshot: dict, requested_snapshot: dict, resolved_snapshot: dict, domain_results: dict, issues: list[dict], component_actions: list[dict], preview_summary: dict) -> dict:
+def _proposal_result(
+    column_meta: dict,
+    source_snapshot: dict,
+    requested_snapshot: dict,
+    resolved_snapshot: dict,
+    domain_results: dict,
+    issues: list[dict],
+    component_actions: list[dict],
+    preview_summary: dict,
+) -> dict:
     preview_status = _blocking_preview_status(preview_summary)
     proposal_status = _rollup_statuses(
-        [item.get("status") for item in domain_results.values()] +
-        ([preview_status] if preview_status else []) +
-        [issue.get("severity", "").title() for issue in issues],
+        [item.get("status") for item in domain_results.values()]
+        + ([preview_status] if preview_status else [])
+        + [issue.get("severity", "").title() for issue in issues],
         default="OK",
     )
     return {
@@ -1385,10 +1967,16 @@ def resolve_vde_request(workbook_state, baseline_context=None, component_reposit
         baseline_resolved_snapshot["abc_total"] = deepcopy(dict(baseline_snapshot.get("initial_abc_total") or {}))
     baseline_result = {
         "abc_total": _json_safe_value(baseline_resolved_snapshot.get("abc_total")),
-        "abc_net": _json_safe_value(baseline_resolved_snapshot.get("abc_net")) if baseline_resolved_snapshot.get("abc_net") is not None else None,
+        "abc_net": _json_safe_value(baseline_resolved_snapshot.get("abc_net"))
+        if baseline_resolved_snapshot.get("abc_net") is not None
+        else None,
         "vde_results": {
-            "total": _json_safe_value(baseline_resolved_snapshot.get("vde_total")) if baseline_resolved_snapshot.get("vde_total") is not None else None,
-            "net": _json_safe_value(baseline_resolved_snapshot.get("vde_net")) if baseline_resolved_snapshot.get("vde_net") is not None else None,
+            "total": _json_safe_value(baseline_resolved_snapshot.get("vde_total"))
+            if baseline_resolved_snapshot.get("vde_total") is not None
+            else None,
+            "net": _json_safe_value(baseline_resolved_snapshot.get("vde_net"))
+            if baseline_resolved_snapshot.get("vde_net") is not None
+            else None,
         },
         "mass_setup": _json_safe_value(dict(baseline_preview.get("mass_setup") or {})),
         "cycle_name": baseline_resolved_snapshot.get("cycle_name"),
@@ -1407,7 +1995,13 @@ def resolve_vde_request(workbook_state, baseline_context=None, component_reposit
         allowed = column_order[:-1]
         walk_from = column_meta["walk_from"] or "baseline"
         if walk_from not in allowed:
-            issue = _issue("invalid_walk_from", "blocked", f"Walk From '{walk_from}' is not a valid prior column.", proposal_id=column_meta["proposal_id"], source_column=column_meta["source_column"])
+            issue = _issue(
+                "invalid_walk_from",
+                "blocked",
+                f"Walk From '{walk_from}' is not a valid prior column.",
+                proposal_id=column_meta["proposal_id"],
+                source_column=column_meta["source_column"],
+            )
             proposal_result = {
                 "proposal_id": column_meta["proposal_id"],
                 "display_index": column_meta["display_index"] or index,
@@ -1474,7 +2068,11 @@ def resolve_vde_request(workbook_state, baseline_context=None, component_reposit
         "column_order": column_order,
         "proposal_results": proposal_results,
         "resolved_columns": {column_id: _snapshot_view(snapshot) for column_id, snapshot in resolved_columns.items()},
-        "status": _rollup_statuses([item.get("status") for item in proposal_results] + [issue.get("severity", "").title() for issue in all_issues], default="OK"),
+        "status": _rollup_statuses(
+            [item.get("status") for item in proposal_results]
+            + [issue.get("severity", "").title() for issue in all_issues],
+            default="OK",
+        ),
         "issues": _json_safe_value(all_issues),
     }
     json.dumps(result, default=str)

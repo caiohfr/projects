@@ -28,9 +28,12 @@ def list_size_classes(df, standard):
 def list_models(df, standard, size_class):
     subset = df[(df["standard"] == standard) & (df["size_class"] == size_class)].copy()
     subset["label"] = subset["make"] + " " + subset["model"] + " " + subset["year"].astype(str)
-    return subset[["label"]].join(subset[["make", "model", "year"]]).join(
-        subset[["A", "B", "C", "mass_kg", "Cx", "Af_m2"]]
-    ).reset_index(drop=True)
+    return (
+        subset[["label"]]
+        .join(subset[["make", "model", "year"]])
+        .join(subset[["A", "B", "C", "mass_kg", "Cx", "Af_m2"]])
+        .reset_index(drop=True)
+    )
 
 
 def pick_vehicle_row(df, label):

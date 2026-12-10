@@ -125,18 +125,10 @@ _CONFIG_FIELDS: Mapping[DomainKind, tuple[str, ...]] = {
 }
 
 _ASSUMPTION_OPTIONS: Mapping[DomainKind, tuple[tuple[str, str], ...]] = {
-    DomainKind.ENGINE_FUEL_CONVERTER: (
-        ("eta_pt_est", "Aggregate fuel-path efficiency"),
-    ),
-    DomainKind.TRANSMISSION_DRIVELINE: (
-        ("eta_pt_est", "Aggregate fuel-path efficiency"),
-    ),
-    DomainKind.ELECTRIC_DRIVE: (
-        ("bev_eff_drive", "Effective electric-path assumption"),
-    ),
-    DomainKind.ENERGY_MANAGEMENT_CONTROLS: (
-        ("utility_factor", "PHEV utility factor"),
-    ),
+    DomainKind.ENGINE_FUEL_CONVERTER: (("eta_pt_est", "Aggregate fuel-path efficiency"),),
+    DomainKind.TRANSMISSION_DRIVELINE: (("eta_pt_est", "Aggregate fuel-path efficiency"),),
+    DomainKind.ELECTRIC_DRIVE: (("bev_eff_drive", "Effective electric-path assumption"),),
+    DomainKind.ENERGY_MANAGEMENT_CONTROLS: (("utility_factor", "PHEV utility factor"),),
 }
 
 _CANONICAL_TECH_DELTA_EFFECT_BASES = (
@@ -174,11 +166,7 @@ def _overview_card(
     tone: str = "",
 ) -> str:
     row_html = "".join(
-        (
-            "<div class='pwt-detail-row'>"
-            f"<span>{escape(label)}</span><strong>{value}</strong>"
-            "</div>"
-        )
+        (f"<div class='pwt-detail-row'><span>{escape(label)}</span><strong>{value}</strong></div>")
         for label, value in rows
     )
     tone_class = f" {tone}" if tone else ""
@@ -291,16 +279,8 @@ def _load_sources(
 
     working_ids = _working_set_vde_ids(current_vde_id, drafts)
     detail_frame = fetch_vde_rows_by_ids(working_ids)
-    detail_rows = (
-        detail_frame.to_dict("records")
-        if detail_frame is not None and not detail_frame.empty
-        else []
-    )
-    details_by_id = {
-        int(row["id"]): dict(row)
-        for row in detail_rows
-        if row.get("id") is not None
-    }
+    detail_rows = detail_frame.to_dict("records") if detail_frame is not None and not detail_frame.empty else []
+    details_by_id = {int(row["id"]): dict(row) for row in detail_rows if row.get("id") is not None}
     fuelcons_row = fetch_fuelcons_row(fuelcons_id) if fuelcons_id is not None else {}
     sources = {
         vde_id: ScenarioSource(
@@ -354,11 +334,7 @@ def _corrections() -> dict[tuple[int, DomainKind], DomainCorrection]:
 
 def _current_draft(drafts: tuple[ScenarioDraft, ...]) -> ScenarioDraft | None:
     return next(
-        (
-            draft
-            for draft in drafts
-            if draft.identity.role.value == "CURRENT"
-        ),
+        (draft for draft in drafts if draft.identity.role.value == "CURRENT"),
         None,
     )
 
@@ -369,10 +345,7 @@ def _render_workspace_status(
 ) -> None:
     current = _current_draft(drafts)
     proposal_count = sum(draft.identity.role.value == "PROPOSAL" for draft in drafts)
-    result_count = sum(
-        calculation.result is not None
-        for calculation in calculations.values()
-    )
+    result_count = sum(calculation.result is not None for calculation in calculations.values())
     reference_status = (
         f"FuelCons FC-{current.fuelcons_id} selected"
         if current is not None and current.fuelcons_id is not None
@@ -407,7 +380,9 @@ def _render_current_baseline_selector(
 
     available_ids = list(baseline_labels)
     if not available_ids:
-        st.info("No persisted FuelCons rows are available. Create a FuelCons row linked to a VDE before composing a System Scenario.")
+        st.info(
+            "No persisted FuelCons rows are available. Create a FuelCons row linked to a VDE before composing a System Scenario."
+        )
         return None, None, False
 
     current = _current_draft(drafts)
@@ -590,15 +565,15 @@ def _render_baseline_summary(
     demand_summary = (
         demand_result.net_summary
         if demand_result is not None and basis == "NET"
-        else demand_result.total_summary if demand_result is not None else None
+        else demand_result.total_summary
+        if demand_result is not None
+        else None
     )
     demand = demand_summary.vde_mj_per_km if demand_summary is not None else None
     vehicle = f"{source.vde_row.get('make') or ''} {source.vde_row.get('model') or ''}".strip()
     readiness = resolved.solver_readiness.value
     readiness_display = (
-        f"<span class='pwt-ready-pill'>{escape(readiness)}</span>"
-        if readiness == "READY"
-        else escape(readiness)
+        f"<span class='pwt-ready-pill'>{escape(readiness)}</span>" if readiness == "READY" else escape(readiness)
     )
     demand_display = "Not evaluated" if demand is None else f"{demand:.4f} MJ/km"
 
@@ -679,11 +654,7 @@ def _render_baseline_summary(
     correction_count = sum(1 for key in corrections if key[0] == draft.vde_id)
     assumption_items = (*assumption_values, ("Current corrections", str(correction_count)))
     assumption_html = "".join(
-        (
-            "<div class='pwt-assumption-item'>"
-            f"<span>{escape(label)}</span><strong>{escape(value)}</strong>"
-            "</div>"
-        )
+        (f"<div class='pwt-assumption-item'><span>{escape(label)}</span><strong>{escape(value)}</strong></div>")
         for label, value in assumption_items
     )
     st.markdown(
@@ -959,11 +930,7 @@ def _render_domain_editor(
     )
     draft = next(item for item in drafts if item.identity.scenario_id == scenario_id)
     key_base = f"pwt_ss:{draft.identity.scenario_id}:{domain.value}"
-    context_label = (
-        "EFFECTIVE CURRENT"
-        if draft.identity.role.value == "CURRENT"
-        else draft.label.upper()
-    )
+    context_label = "EFFECTIVE CURRENT" if draft.identity.role.value == "CURRENT" else draft.label.upper()
     st.markdown(
         (
             "<div class='pwt-workspace-context'>"
@@ -987,7 +954,9 @@ def _render_domain_editor(
             drafts = replace_draft(drafts, replace(draft, vde_id=int(selected_id)))
             st.session_state[_DRAFTS_KEY] = drafts
             st.rerun()
-        st.caption("Uses the persisted canonical VDE snapshot. No Mass, Tire, Aero or roadload calculation occurs here.")
+        st.caption(
+            "Uses the persisted canonical VDE snapshot. No Mass, Tire, Aero or roadload calculation occurs here."
+        )
         return drafts, proposals, corrections
 
     if domain is DomainKind.ARCHITECTURE:
@@ -1006,9 +975,7 @@ def _render_domain_editor(
 
     applicability = domain_applicability_for(draft.architecture, domain)
     st.caption(f"Architecture applicability: {applicability.value.replace('_', ' ').title()}")
-    domain_proposals = [
-        proposal for proposal in proposals.values() if proposal.domain is domain
-    ]
+    domain_proposals = [proposal for proposal in proposals.values() if proposal.domain is domain]
     options = [CURRENT_SELECTION, *[proposal.identity.proposal_id for proposal in domain_proposals]]
     if draft.identity.role.value == "CURRENT":
         options = [CURRENT_SELECTION]
@@ -1080,10 +1047,7 @@ def _render_domain_editor(
                 )
             return drafts, proposals, corrections
         config = based_on.configuration
-        values = {
-            name: getattr(config, name)
-            for name in _CONFIG_FIELDS.get(domain, ())
-        }
+        values = {name: getattr(config, name) for name in _CONFIG_FIELDS.get(domain, ())}
         st.markdown("#### Effective Current")
         visible_values = [(name, value) for name, value in values.items() if value is not None]
         if visible_values:
@@ -1094,7 +1058,9 @@ def _render_domain_editor(
                     value,
                 )
         if all(value is None for value in values.values()) and values:
-            st.info("Configuration unavailable / sparse. Existing L0 assumptions are displayed separately from physical configuration.")
+            st.info(
+                "Configuration unavailable / sparse. Existing L0 assumptions are displayed separately from physical configuration."
+            )
         correction = corrections.get(correction_key(source.vde_id, domain))
         with st.expander("Current correction", expanded=correction is not None):
             st.caption(
@@ -1134,9 +1100,7 @@ def _render_domain_editor(
                     correction_keys,
                     index=correction_keys.index(existing_key),
                     format_func=lambda item: (
-                        "No L0 correction"
-                        if item == "(none)"
-                        else dict(correction_options)[item]
+                        "No L0 correction" if item == "(none)" else dict(correction_options)[item]
                     ),
                     key=f"{key_base}:correction:assumption_key",
                 )
@@ -1149,13 +1113,16 @@ def _render_domain_editor(
                         else None
                     )
                     if correction_assumption_key == "utility_factor":
-                        correction_assumption_value = st.number_input(
-                            "Utility factor (%)",
-                            min_value=0.0,
-                            max_value=100.0,
-                            value=float((prior if prior is not None else 0.0) * 100.0),
-                            key=f"{key_base}:correction:assumption_value",
-                        ) / 100.0
+                        correction_assumption_value = (
+                            st.number_input(
+                                "Utility factor (%)",
+                                min_value=0.0,
+                                max_value=100.0,
+                                value=float((prior if prior is not None else 0.0) * 100.0),
+                                key=f"{key_base}:correction:assumption_value",
+                            )
+                            / 100.0
+                        )
                     else:
                         correction_assumption_value = st.number_input(
                             "Corrected canonical value",
@@ -1233,16 +1200,10 @@ def _render_domain_editor(
             unsafe_allow_html=True,
         )
         if assumption_options:
-            st.caption(
-                "Manual values are Engineering assumptions and affect L0 only after explicit adoption."
-            )
+            st.caption("Manual values are Engineering assumptions and affect L0 only after explicit adoption.")
             assumption_keys = [item[0] for item in assumption_options]
             existing_assumption_key = next(
-                (
-                    key
-                    for key in proposal.l0_effective_assumption
-                    if key in assumption_keys
-                ),
+                (key for key in proposal.l0_effective_assumption if key in assumption_keys),
                 assumption_keys[0],
             )
             assumption_key = st.selectbox(
@@ -1254,13 +1215,16 @@ def _render_domain_editor(
             )
             prior = proposal.l0_effective_assumption.get(assumption_key)
             if assumption_key == "utility_factor":
-                recommendation_value = st.number_input(
-                    "Utility factor (%)",
-                    min_value=0.0,
-                    max_value=100.0,
-                    value=float((prior if prior is not None else 0.0) * 100.0),
-                    key=f"pwt_ss:proposal:{selection}:assumption_value",
-                ) / 100.0
+                recommendation_value = (
+                    st.number_input(
+                        "Utility factor (%)",
+                        min_value=0.0,
+                        max_value=100.0,
+                        value=float((prior if prior is not None else 0.0) * 100.0),
+                        key=f"pwt_ss:proposal:{selection}:assumption_value",
+                    )
+                    / 100.0
+                )
             else:
                 recommendation_value = st.number_input(
                     "Manual engineering-assumption value",
@@ -1300,8 +1264,7 @@ def _render_domain_editor(
                     _CANONICAL_TECH_DELTA_EFFECT_BASES,
                     index=(
                         _CANONICAL_TECH_DELTA_EFFECT_BASES.index(prior_delta.effect_basis)
-                        if prior_delta
-                        and prior_delta.effect_basis in _CANONICAL_TECH_DELTA_EFFECT_BASES
+                        if prior_delta and prior_delta.effect_basis in _CANONICAL_TECH_DELTA_EFFECT_BASES
                         else 0
                     ),
                     key=f"pwt_ss:proposal:{selection}:delta_basis",
@@ -1332,9 +1295,7 @@ def _render_domain_editor(
                         confidence="engineering",
                     ),
                 )
-                st.caption(
-                    "Stacking remains owned by the canonical Technology Delta service."
-                )
+                st.caption("Stacking remains owned by the canonical Technology Delta service.")
 
     rebuilt = proposal_from_editor(
         proposal_id=selection,
@@ -1396,12 +1357,17 @@ def _render_result(
         energy = metrics.get("energy_Wh_km")
         fuel_delta = f"{deltas['fuel_l_100km']:+.3f}" if "fuel_l_100km" in deltas else None
         energy_delta = f"{deltas['energy_Wh_km']:+.2f}" if "energy_Wh_km" in deltas else None
-        cols[2].metric("Fuel [L/100km]", "Not evaluated" if fuel is None else f"{fuel:.3f}", None if draft.identity.role.value == "CURRENT" else fuel_delta)
-        cols[3].metric("Electric [Wh/km]", "Not evaluated" if energy is None else f"{energy:.2f}", None if draft.identity.role.value == "CURRENT" else energy_delta)
-        grid_missing = (
-            result.resolved_scenario.l0_request_snapshot.powertrain_features.get("grid_gco2_per_kwh")
-            is None
+        cols[2].metric(
+            "Fuel [L/100km]",
+            "Not evaluated" if fuel is None else f"{fuel:.3f}",
+            None if draft.identity.role.value == "CURRENT" else fuel_delta,
         )
+        cols[3].metric(
+            "Electric [Wh/km]",
+            "Not evaluated" if energy is None else f"{energy:.2f}",
+            None if draft.identity.role.value == "CURRENT" else energy_delta,
+        )
+        grid_missing = result.resolved_scenario.l0_request_snapshot.powertrain_features.get("grid_gco2_per_kwh") is None
         co2_value = metrics.get("gco2_km")
         co2_display = "-" if co2_value is None else f"{co2_value:.2f}"
         if grid_missing and draft.architecture is ArchitectureClass.BEV:
@@ -1411,7 +1377,11 @@ def _render_result(
         pse = metrics.get("pse")
         pse_delta = f"{deltas['pse'] * 100:+.2f} pp" if "pse" in deltas else None
         cols2[0].metric("CO₂ [g/km]", co2_display, None if draft.identity.role.value == "CURRENT" else co2_delta)
-        cols2[1].metric("PSE [%]", "Not evaluated" if pse is None else f"{pse * 100:.2f}%", None if draft.identity.role.value == "CURRENT" else pse_delta)
+        cols2[1].metric(
+            "PSE [%]",
+            "Not evaluated" if pse is None else f"{pse * 100:.2f}%",
+            None if draft.identity.role.value == "CURRENT" else pse_delta,
+        )
         cols2[2].metric("Solver", result.solver_identity or "-")
         if grid_missing and draft.architecture is ArchitectureClass.PHEV:
             st.caption("Grid carbon factor is not provided; displayed CO₂ is the canonical fuel-path result only.")
@@ -1437,8 +1407,7 @@ def _render_result(
             st.caption(
                 "Metadata incomplete (does not necessarily block L0): "
                 + "; ".join(
-                    f"{_DOMAIN_LABELS[domain]}: {', '.join(fields)}"
-                    for domain, fields in metadata_missing.items()
+                    f"{_DOMAIN_LABELS[domain]}: {', '.join(fields)}" for domain, fields in metadata_missing.items()
                 )
             )
         if result.readiness is SolverReadiness.NOT_READY:
@@ -1492,11 +1461,7 @@ def _render_result_card(
             if draft.identity.role.value == "CURRENT"
             else f"is-proposal-{chr(96 + min(proposal_index, 3))}"
         )
-        title = (
-            "Effective Current (Baseline)"
-            if draft.identity.role.value == "CURRENT"
-            else card.label
-        )
+        title = "Effective Current (Baseline)" if draft.identity.role.value == "CURRENT" else card.label
         st.markdown(
             (
                 f"<div class='pwt-result-anchor {tone_class}'>"
@@ -1575,8 +1540,7 @@ def _driver_narrative(driver: str) -> str:
             "No represented powertrain-efficiency improvement contributed."
         ),
         "POWERTRAIN-DRIVEN": (
-            "Vehicle Demand remained unchanged. The scenario result changed "
-            "through adopted L0 powertrain assumptions."
+            "Vehicle Demand remained unchanged. The scenario result changed through adopted L0 powertrain assumptions."
         ),
         "MIXED DEMAND + POWERTRAIN": (
             "Vehicle Demand and adopted system-level L0 representations both "
@@ -1787,9 +1751,11 @@ def _render_explainability(
         return
     for draft in proposal_drafts:
         calculation = calculations.get(draft.identity.scenario_id)
-        if calculation is None or calculation.result is None or _scenario_status(
-            draft, calculation, sources, proposals, corrections
-        ) != "READY":
+        if (
+            calculation is None
+            or calculation.result is None
+            or _scenario_status(draft, calculation, sources, proposals, corrections) != "READY"
+        ):
             st.caption(f"{draft.label}: calculate a current result to show its trace.")
             continue
         st.markdown(f"#### {draft.label}")
@@ -1807,7 +1773,9 @@ def _render_explainability(
                 "Provenance": row["provenance"],
                 "Status": row["status"],
                 "Effect on PSE": "Shown in sequential trace" if row["status"] == "Quantitative impact adopted" else "—",
-                "Effect on Fuel": "Shown in sequential trace" if row["status"] == "Quantitative impact adopted" else "—",
+                "Effect on Fuel": "Shown in sequential trace"
+                if row["status"] == "Quantitative impact adopted"
+                else "—",
             }
             for row in rows
         ]
@@ -1909,9 +1877,7 @@ def render_system_scenario_workspace() -> None:
             )
             st.session_state[_DRAFTS_KEY] = drafts
             st.rerun()
-        removable = [
-            draft for draft in drafts if draft.identity.role.value == "PROPOSAL"
-        ]
+        removable = [draft for draft in drafts if draft.identity.role.value == "PROPOSAL"]
         remove_id = remove_selection.selectbox(
             "Proposal to remove",
             [draft.identity.scenario_id for draft in removable] or ["None"],

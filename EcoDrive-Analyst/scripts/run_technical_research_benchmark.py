@@ -32,10 +32,7 @@ def _write_csv(path: Path, rows: list[dict[str, object]], fieldnames: list[str])
 def run(sample_path: Path, groups_path: Path, output_dir: Path, *, limit: int) -> None:
     cases = load_bmw_benchmark_cases(sample_path, groups_path, limit=limit)
     results = research_batch(case.request for case in cases)
-    review_rows = [
-        result_for_ecodrive_review(case, result)
-        for case, result in zip(cases, results, strict=True)
-    ]
+    review_rows = [result_for_ecodrive_review(case, result) for case, result in zip(cases, results, strict=True)]
     _write_csv(
         output_dir / "BMW_TRANSMISSION_RESEARCH_RESULTS.csv",
         review_rows,
@@ -89,10 +86,10 @@ def run(sample_path: Path, groups_path: Path, output_dir: Path, *, limit: int) -
 
 - Configurations selected: {len(cases)}
 - Previous candidate groups: {len({case.candidate_group_id for case in cases})}
-- DIRECT results: {counts.get('DIRECT', 0)}
-- STRONG results: {counts.get('STRONG', 0)}
-- WEAK results: {counts.get('WEAK', 0)}
-- Unresolved results: {counts.get('UNRESOLVED', 0)}
+- DIRECT results: {counts.get("DIRECT", 0)}
+- STRONG results: {counts.get("STRONG", 0)}
+- WEAK results: {counts.get("WEAK", 0)}
+- Unresolved results: {counts.get("UNRESOLVED", 0)}
 - Live external search: NO
 
 The deterministic benchmark selection and result pipeline ran successfully, but

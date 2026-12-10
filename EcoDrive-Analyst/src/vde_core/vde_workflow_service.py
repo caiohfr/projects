@@ -61,11 +61,7 @@ def _mode_tokens(mode: Any) -> str:
 
 def _is_baseline_mode(mode: Any, baseline_id: Any = None) -> bool:
     tokens = _mode_tokens(mode)
-    return bool(
-        baseline_id
-        or "FROM BASELINE" in tokens
-        or tokens in {"BASELINE", "BASELINE EDITABLE"}
-    )
+    return bool(baseline_id or "FROM BASELINE" in tokens or tokens in {"BASELINE", "BASELINE EDITABLE"})
 
 
 def _is_component_build_up_mode(mode: Any) -> bool:
@@ -305,7 +301,11 @@ def _normalize_components(payload: dict) -> list[dict[str, Any]]:
             normalized.append(_normalize_component(str(name), item))
     elif isinstance(raw_components, list):
         for idx, item in enumerate(raw_components):
-            name = _clean_text((item or {}).get("name"), f"component_{idx + 1}") if isinstance(item, dict) else f"component_{idx + 1}"
+            name = (
+                _clean_text((item or {}).get("name"), f"component_{idx + 1}")
+                if isinstance(item, dict)
+                else f"component_{idx + 1}"
+            )
             normalized.append(_normalize_component(str(name), item))
 
     tire_component = payload.get("tire_component")
@@ -343,7 +343,9 @@ def _add_abc(lhs: dict[str, float], rhs: dict[str, float]) -> dict[str, float]:
     }
 
 
-def _resolve_initial_abc_total(payload: dict, baseline_row: dict, components: list[dict[str, Any]]) -> tuple[dict[str, float], str]:
+def _resolve_initial_abc_total(
+    payload: dict, baseline_row: dict, components: list[dict[str, Any]]
+) -> tuple[dict[str, float], str]:
     source = _clean_text(payload.get("initial_abc_total_source"), "manual", upper=True) or "MANUAL"
     if source == "BASELINE":
         if not baseline_row:
@@ -371,7 +373,11 @@ def _build_components_from_ctx(ctx: dict) -> dict[str, Any]:
         tire_source = _clean_text(data.get("tire_component_source"), "MANUAL RR", upper=True) or "MANUAL RR"
         rr_a = float(to_float(data.get("rr_alpha_N"), 0.0) or 0.0)
         rr_b = float(to_float(data.get("rr_beta_Npkph"), 0.0) or 0.0)
-        if tire_mode in {"", "REPLACE / MANUAL INPUT"} and tire_source == "MANUAL RR" and (abs(rr_a) > 0.0 or abs(rr_b) > 0.0):
+        if (
+            tire_mode in {"", "REPLACE / MANUAL INPUT"}
+            and tire_source == "MANUAL RR"
+            and (abs(rr_a) > 0.0 or abs(rr_b) > 0.0)
+        ):
             components["tires_manual_rr"] = {
                 "role": "TOTAL_COMPONENT",
                 "source": "ctx_manual_rr",
@@ -380,7 +386,11 @@ def _build_components_from_ctx(ctx: dict) -> dict[str, Any]:
                 "C": 0.0,
             }
 
-        if tire_mode in {"", "LOOKUP FROM DB"} and data.get("include_tire_component") and data.get("tire_preview_result"):
+        if (
+            tire_mode in {"", "LOOKUP FROM DB"}
+            and data.get("include_tire_component")
+            and data.get("tire_preview_result")
+        ):
             components["tire"] = build_tire_component_from_result(data["tire_preview_result"])
 
         aero_c = float(to_float(data.get("aero_C_coef_Npkph2"), 0.0) or 0.0)
@@ -396,7 +406,9 @@ def _build_components_from_ctx(ctx: dict) -> dict[str, Any]:
         par_a = float(to_float(data.get("parasitic_A_coef_N"), 0.0) or 0.0)
         par_b = float(to_float(data.get("parasitic_B_Npkph"), 0.0) or 0.0)
         par_c = float(to_float(data.get("parasitic_C_coef_Npkph2"), 0.0) or 0.0)
-        if parasitic_mode in {"", "REPLACE / MANUAL INPUT"} and (abs(par_a) > 0.0 or abs(par_b) > 0.0 or abs(par_c) > 0.0):
+        if parasitic_mode in {"", "REPLACE / MANUAL INPUT"} and (
+            abs(par_a) > 0.0 or abs(par_b) > 0.0 or abs(par_c) > 0.0
+        ):
             components["parasitics"] = {
                 "role": "TOTAL_COMPONENT",
                 "source": "ctx_parasitics_component",
@@ -408,7 +420,9 @@ def _build_components_from_ctx(ctx: dict) -> dict[str, Any]:
         brake_a = float(to_float(data.get("brake_A_coef_N"), 0.0) or 0.0)
         brake_b = float(to_float(data.get("brake_B_Npkph"), 0.0) or 0.0)
         brake_c = float(to_float(data.get("brake_C_coef_Npkph2"), 0.0) or 0.0)
-        if brake_mode in {"", "REPLACE / MANUAL INPUT"} and (abs(brake_a) > 0.0 or abs(brake_b) > 0.0 or abs(brake_c) > 0.0):
+        if brake_mode in {"", "REPLACE / MANUAL INPUT"} and (
+            abs(brake_a) > 0.0 or abs(brake_b) > 0.0 or abs(brake_c) > 0.0
+        ):
             components["brakes"] = {
                 "role": "TOTAL_COMPONENT",
                 "source": "ctx_brakes_component",
@@ -752,13 +766,17 @@ def _build_rich_save_row(preview_result: dict, ctx: dict | None, defaults_df=Non
     if request.get("trailer_code") is not None or save_ctx.get("trailer_code") not in (None, ""):
         save_ctx["trailer_code"] = request.get("trailer_code") or save_ctx.get("trailer_code")
     if request.get("trailer_roadload_source") is not None or save_ctx.get("trailer_roadload_source") not in (None, ""):
-        save_ctx["trailer_roadload_source"] = request.get("trailer_roadload_source") or save_ctx.get("trailer_roadload_source")
+        save_ctx["trailer_roadload_source"] = request.get("trailer_roadload_source") or save_ctx.get(
+            "trailer_roadload_source"
+        )
     for request_key, save_key in {
         "trailer_A": "trailer_A_coef_N",
         "trailer_B": "trailer_B_coef_Npkph",
         "trailer_C": "trailer_C_coef_Npkph2",
     }.items():
-        resolved_value = to_float(request.get(request_key), to_float(save_ctx.get(save_key), to_float(save_ctx.get(request_key))))
+        resolved_value = to_float(
+            request.get(request_key), to_float(save_ctx.get(save_key), to_float(save_ctx.get(request_key)))
+        )
         if resolved_value is not None:
             save_ctx[save_key] = resolved_value
     if mass_setup.get("test_mass_kg") is not None:
@@ -1003,7 +1021,13 @@ def _matching_components(preview: dict, names: set[str]) -> list[dict[str, Any]]
 def _aggregate_component_abc(components: list[dict[str, Any]]) -> dict[str, float] | None:
     if not components:
         return None
-    return _sum_components(components, allowed_roles={_clean_text(component.get("role"), "TOTAL_COMPONENT", upper=True) or "TOTAL_COMPONENT" for component in components})
+    return _sum_components(
+        components,
+        allowed_roles={
+            _clean_text(component.get("role"), "TOTAL_COMPONENT", upper=True) or "TOTAL_COMPONENT"
+            for component in components
+        },
+    )
 
 
 def _change_item(state: str, *, reference: str, working: str, change: str, source: str) -> dict[str, str]:
@@ -1025,13 +1049,14 @@ def _compare_mass_change(reference_snapshot: dict, mass_setup: dict, has_baselin
     }
     reference = _format_mass_setup_value(reference_mass_setup)
     if not mass_setup:
-        return _change_item("Missing", reference=reference, working="-", change="Mass setup unavailable", source="preview.mass_setup")
+        return _change_item(
+            "Missing", reference=reference, working="-", change="Mass setup unavailable", source="preview.mass_setup"
+        )
 
     resolved_source = _clean_text(mass_setup.get("resolved_mass_source"), "", upper=False) or ""
-    same_reference = (
-        to_float(reference_snapshot.get("mass_kg")) == to_float(mass_setup.get("mass_kg"))
-        and to_float(reference_snapshot.get("test_mass_kg")) == to_float(mass_setup.get("test_mass_kg"))
-    )
+    same_reference = to_float(reference_snapshot.get("mass_kg")) == to_float(mass_setup.get("mass_kg")) and to_float(
+        reference_snapshot.get("test_mass_kg")
+    ) == to_float(mass_setup.get("test_mass_kg"))
     if has_baseline and same_reference:
         state = "Inherited"
         change = "No change"
@@ -1044,7 +1069,9 @@ def _compare_mass_change(reference_snapshot: dict, mass_setup: dict, has_baselin
     else:
         state = "Applied"
         change = "Vehicle mass inputs defined for this scenario"
-    return _change_item(state, reference=reference, working=working, change=change, source=f"mass_setup.{resolved_source or 'resolved'}")
+    return _change_item(
+        state, reference=reference, working=working, change=change, source=f"mass_setup.{resolved_source or 'resolved'}"
+    )
 
 
 def _compare_component_change(
@@ -1061,12 +1088,36 @@ def _compare_component_change(
     source = _format_component_names(components) if components else "preview.components"
 
     if components:
-        return _change_item("Applied", reference="Inherited baseline" if has_baseline else "Scenario-defined", working=working, change=f"{label} contributes explicitly to working ABC_TOTAL", source=source)
+        return _change_item(
+            "Applied",
+            reference="Inherited baseline" if has_baseline else "Scenario-defined",
+            working=working,
+            change=f"{label} contributes explicitly to working ABC_TOTAL",
+            source=source,
+        )
     if roadload_basis in {"COMPONENT_BUILD_UP", "COMPONENTS"}:
-        return _change_item("Missing", reference="Component build-up expected", working="-", change=f"{label} not defined in component build-up", source=source)
+        return _change_item(
+            "Missing",
+            reference="Component build-up expected",
+            working="-",
+            change=f"{label} not defined in component build-up",
+            source=source,
+        )
     if has_baseline:
-        return _change_item("Inherited", reference="Baseline reference", working="Inherited", change="No explicit scenario change", source=source)
-    return _change_item("Not applicable", reference="No baseline reference", working="-", change=f"{label} not needed for the selected roadload basis", source=source)
+        return _change_item(
+            "Inherited",
+            reference="Baseline reference",
+            working="Inherited",
+            change="No explicit scenario change",
+            source=source,
+        )
+    return _change_item(
+        "Not applicable",
+        reference="No baseline reference",
+        working="-",
+        change=f"{label} not needed for the selected roadload basis",
+        source=source,
+    )
 
 
 def _build_change_summary(ctx: dict, preview: dict, reference_snapshot: dict) -> dict[str, dict[str, str]]:
@@ -1135,11 +1186,15 @@ def _build_change_summary(ctx: dict, preview: dict, reference_snapshot: dict) ->
 
     transmission_abc = dict(transmission.get("abc") or {}) if transmission.get("abc") is not None else None
     baseline_transmission = dict(preview.get("baseline_row") or {})
-    baseline_trans_abc = {
-        "A": baseline_transmission.get("trans_A_coef_N"),
-        "B": baseline_transmission.get("trans_B_coef_Npkph", baseline_transmission.get("trans_B_Npkph")),
-        "C": baseline_transmission.get("trans_C_coef_Npkph2"),
-    } if has_baseline else None
+    baseline_trans_abc = (
+        {
+            "A": baseline_transmission.get("trans_A_coef_N"),
+            "B": baseline_transmission.get("trans_B_coef_Npkph", baseline_transmission.get("trans_B_Npkph")),
+            "C": baseline_transmission.get("trans_C_coef_Npkph2"),
+        }
+        if has_baseline
+        else None
+    )
     transmission_source_ui = _clean_text(ctx.get("transmission_losses_source"), "", upper=False) or ""
     if transmission.get("status") != "available" or transmission_abc is None:
         transmission_item = _change_item(
@@ -1280,7 +1335,9 @@ def _build_baseline_vs_working_rows(
     rows.append(
         {
             "Field": "ABC_NET",
-            "Reference": _format_abc_value(reference_snapshot.get("abc")) if reference_snapshot.get("kind") == "Baseline Snapshot" else "Not applicable",
+            "Reference": _format_abc_value(reference_snapshot.get("abc"))
+            if reference_snapshot.get("kind") == "Baseline Snapshot"
+            else "Not applicable",
             "Working scenario": _format_abc_value(abc_net),
             "Change": _delta_text(abc_net, reference_snapshot.get("abc")) if abc_net else "Unavailable",
             "Source": f"preview.transmission_losses.{transmission.get('status')}",
@@ -1420,7 +1477,11 @@ def save_vde_setup_result(
     ctx: dict | None = None,
     defaults_df=None,
 ) -> dict[str, Any]:
-    preview = prepare_vde_setup_preview_for_save(preview_result, ctx=ctx, defaults_df=defaults_df) if ctx is not None else dict(preview_result or {})
+    preview = (
+        prepare_vde_setup_preview_for_save(preview_result, ctx=ctx, defaults_df=defaults_df)
+        if ctx is not None
+        else dict(preview_result or {})
+    )
     if not preview.get("ok"):
         raise ValueError("Cannot save an invalid VDE workflow preview result.")
 

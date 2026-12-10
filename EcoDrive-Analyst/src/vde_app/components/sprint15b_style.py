@@ -79,24 +79,25 @@ def render_workflow_intro(*, kicker: str, title: str, description: str, status: 
     st.markdown(
         (
             '<div class="ed-workflow-hero">'
-            '<div>'
+            "<div>"
             f'<div class="ed-workflow-kicker">{escape(kicker)}</div>'
             f'<div class="ed-workflow-title">{escape(title)}</div>'
             f'<div class="ed-workflow-copy">{escape(description)}</div>'
-            '</div>'
+            "</div>"
             f'<div class="ed-workflow-status">{escape(status)}</div>'
-            '</div>'
+            "</div>"
         ),
         unsafe_allow_html=True,
     )
 
 
 def render_lab_baseline_context(row: dict, baseline_id: int) -> None:
-    identity = " ".join(
-        str(row.get(key) or "").strip()
-        for key in ("make", "model", "year")
-        if row.get(key) not in (None, "")
-    ).strip() or "Unnamed VDE"
+    identity = (
+        " ".join(
+            str(row.get(key) or "").strip() for key in ("make", "model", "year") if row.get(key) not in (None, "")
+        ).strip()
+        or "Unnamed VDE"
+    )
     items = (
         ("Persisted source", f"VDE-{baseline_id:03d}"),
         ("Vehicle", identity),
@@ -108,7 +109,7 @@ def render_lab_baseline_context(row: dict, baseline_id: int) -> None:
         '<div class="ed-lab-context-item">'
         f'<div class="ed-lab-context-label">{escape(str(label))}</div>'
         f'<div class="ed-lab-context-value">{escape(str(value))}</div>'
-        '</div>'
+        "</div>"
         for label, value in items
     )
     st.markdown(f'<div class="ed-lab-context">{cells}</div>', unsafe_allow_html=True)
@@ -118,9 +119,9 @@ def render_calculated_result_banner(baseline_id: int) -> None:
     st.markdown(
         (
             '<div class="ed-result-banner">'
-            f'<div><strong>Calculated result</strong> · persisted baseline VDE-{baseline_id:03d}</div>'
-            '<div>Input edits take effect only after Calculate load case.</div>'
-            '</div>'
+            f"<div><strong>Calculated result</strong> · persisted baseline VDE-{baseline_id:03d}</div>"
+            "<div>Input edits take effect only after Calculate load case.</div>"
+            "</div>"
         ),
         unsafe_allow_html=True,
     )

@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 
+
 def cycle_kpis(df: pd.DataFrame) -> dict:
     """Return basic KPIs from a cycle (duration, distance, avg speed, samples)."""
     df = df.sort_values("t")
@@ -20,11 +21,14 @@ def cycle_kpis(df: pd.DataFrame) -> dict:
         "n_points": int(len(df)),
     }
 
+
 def epa_combined_eff_kmpl(city_kmpl: float, hwy_kmpl: float) -> float:
-    return 1.0 / (0.55/city_kmpl + 0.45/hwy_kmpl)
+    return 1.0 / (0.55 / city_kmpl + 0.45 / hwy_kmpl)
+
 
 def epa_combined_cons_l100(city_l100: float, hwy_l100: float) -> float:
-    return 0.55*city_l100 + 0.45*hwy_l100
+    return 0.55 * city_l100 + 0.45 * hwy_l100
+
 
 def load_tire_catalog(csv_path: str):
     import pandas as pd
@@ -38,16 +42,15 @@ def load_tire_catalog(csv_path: str):
     # 1) "medida", "des. (m)"
     # 2) "tire_size" (ou "size"), "tire_circ_m" (ou "circ_m")
     size_col = "medida" if "medida" in df.columns else ("tire_size" if "tire_size" in df.columns else "size")
-    circ_col = "des. (mm)" if "des. (mm)" in df.columns else ("tire_circ_m" if "tire_circ_m" in df.columns else "circ_m")
+    circ_col = (
+        "des. (mm)" if "des. (mm)" in df.columns else ("tire_circ_m" if "tire_circ_m" in df.columns else "circ_m")
+    )
 
     # normaliza e converte
     out = pd.DataFrame()
     out["tire_size"] = df[size_col].astype(str).str.strip()
-    out["tire_circ_mm"] = (
-        df[circ_col].astype(str).str.replace(",", ".", regex=False)
-          .astype(float)
-    )
+    out["tire_circ_mm"] = df[circ_col].astype(str).str.replace(",", ".", regex=False).astype(float)
     # calcula diâmetro em mm a partir da circunferência (m)
-    out["diameter_mm"] = (out["tire_circ_mm"] ) / math.pi
+    out["diameter_mm"] = (out["tire_circ_mm"]) / math.pi
 
     return out[["tire_size", "tire_circ_mm", "diameter_mm"]]

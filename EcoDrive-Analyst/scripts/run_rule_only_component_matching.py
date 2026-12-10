@@ -93,12 +93,7 @@ def _objects(connection: sqlite3.Connection) -> list[dict[str, str]]:
 
 
 def _require_schema(connection: sqlite3.Connection) -> None:
-    existing = {
-        row[0]
-        for row in connection.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'"
-        )
-    }
+    existing = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     required = {"program", "vehicle_configuration", "vde", "component_db", "component_resolution"}
     missing = required - existing
     if missing:
@@ -137,9 +132,7 @@ def load_reference_catalog(
         component_id = str(component["component_id"])
         linked = resolutions_by_component.get(component_id, [])
         if len(linked) != 1:
-            raise ValueError(
-                f"Synthetic component {component_id} has {len(linked)} linked resolutions; expected 1"
-            )
+            raise ValueError(f"Synthetic component {component_id} has {len(linked)} linked resolutions; expected 1")
         resolution = linked[0]
         properties = _json_load(component["custom_properties_json"])
         metadata = {
@@ -185,14 +178,11 @@ def load_population(
     connection: sqlite3.Connection,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     programs = {
-        str(row["program_id"]): dict(row)
-        for row in connection.execute("SELECT * FROM program ORDER BY program_id")
+        str(row["program_id"]): dict(row) for row in connection.execute("SELECT * FROM program ORDER BY program_id")
     }
     configurations = {
         str(row["vehicle_configuration_id"]): dict(row)
-        for row in connection.execute(
-            "SELECT * FROM vehicle_configuration ORDER BY vehicle_configuration_id"
-        )
+        for row in connection.execute("SELECT * FROM vehicle_configuration ORDER BY vehicle_configuration_id")
     }
     vdes_by_configuration: dict[str, list[dict[str, Any]]] = defaultdict(list)
     vdes = []
@@ -205,12 +195,8 @@ def load_population(
     for configuration_id, configuration in configurations.items():
         program = programs.get(str(configuration.get("program_id")), {})
         linked_vdes = vdes_by_configuration.get(configuration_id, [])
-        categories = sorted(
-            {str(row.get("category")).strip() for row in linked_vdes if row.get("category")}
-        )
-        vde_drives = sorted(
-            {str(row.get("drive_type")).strip() for row in linked_vdes if row.get("drive_type")}
-        )
+        categories = sorted({str(row.get("category")).strip() for row in linked_vdes if row.get("category")})
+        vde_drives = sorted({str(row.get("drive_type")).strip() for row in linked_vdes if row.get("drive_type")})
         years = sorted(int(row["year"]) for row in linked_vdes if row.get("year") is not None)
         category = categories[0] if len(categories) == 1 else None
         drive_system = configuration.get("drive_system")
@@ -378,11 +364,7 @@ def build_work_queues(
             if target is None:
                 year_from = payload["model_year_from"]
                 year_to = payload["model_year_to"]
-                year_range = (
-                    str(year_from)
-                    if year_from == year_to
-                    else f"{year_from or ''}-{year_to or ''}"
-                )
+                year_range = str(year_from) if year_from == year_to else f"{year_from or ''}-{year_to or ''}"
                 target = {
                     "technical_identity_key": key,
                     "vehicle_configuration_id": identity.vehicle_configuration_id,
@@ -402,10 +384,7 @@ def build_work_queues(
                 buckets[result.match_level][key] = target
             target["affected_vde_count"] += len(row["vdes"])
     no_match = [buckets["NO_MATCH"][key] for key in sorted(buckets["NO_MATCH"])]
-    category = [
-        buckets["CATEGORY_RULE_MATCH"][key]
-        for key in sorted(buckets["CATEGORY_RULE_MATCH"])
-    ]
+    category = [buckets["CATEGORY_RULE_MATCH"][key] for key in sorted(buckets["CATEGORY_RULE_MATCH"])]
     return no_match, category
 
 
@@ -422,9 +401,7 @@ def _coverage_summary(
 ) -> dict[str, Any]:
     by_domain: dict[str, Any] = {}
     for domain in MATCH_DOMAINS:
-        config_counts = Counter(
-            results[domain].match_level for results in result_map.values()
-        )
+        config_counts = Counter(results[domain].match_level for results in result_map.values())
         vde_counts: Counter[str] = Counter()
         for row in identities:
             identity: TechnicalIdentity = row["identity"]
@@ -444,7 +421,13 @@ def _coverage_summary(
         identity: TechnicalIdentity = row["identity"]
         decisions = result_map[identity.vehicle_configuration_id]
         matched = sum(decisions[domain].match_level != "NO_MATCH" for domain in MATCH_DOMAINS)
-        bucket = "all_domains_matched" if matched == len(MATCH_DOMAINS) else "partially_matched" if matched else "no_domains_matched"
+        bucket = (
+            "all_domains_matched"
+            if matched == len(MATCH_DOMAINS)
+            else "partially_matched"
+            if matched
+            else "no_domains_matched"
+        )
         count = len(row["vdes"])
         overall[bucket] += count
         for field in cohorts:
@@ -486,9 +469,7 @@ def _coverage_summary(
         "work_queue": {
             "category_unique_identities": len(category_queue),
             "no_match_unique_identities": len(no_match_queue),
-            "unmatched_vde_domain_rows": sum(
-                data["vdes"]["NO_MATCH"] for data in by_domain.values()
-            ),
+            "unmatched_vde_domain_rows": sum(data["vdes"]["NO_MATCH"] for data in by_domain.values()),
         },
     }
 
@@ -606,9 +587,19 @@ def build_artifacts(
     summary: dict[str, Any],
 ) -> dict[str, bytes]:
     work_fields = (
-        "technical_identity_key", "vehicle_configuration_id", "domain", "make", "model",
-        "model_year_range", "drive_system", "propulsion_architecture", "transmission_type",
-        "transmission_model", "gear_count", "category", "missing_discriminants_json",
+        "technical_identity_key",
+        "vehicle_configuration_id",
+        "domain",
+        "make",
+        "model",
+        "model_year_range",
+        "drive_system",
+        "propulsion_architecture",
+        "transmission_type",
+        "transmission_model",
+        "gear_count",
+        "category",
+        "missing_discriminants_json",
         "affected_vde_count",
     )
     texts = {
@@ -635,9 +626,7 @@ def run(db_path: Path, output_dir: Path) -> dict[str, Any]:
         quick_check = connection.execute("PRAGMA quick_check").fetchone()[0]
         foreign_key_issues = len(connection.execute("PRAGMA foreign_key_check").fetchall())
         if quick_check != "ok" or foreign_key_issues:
-            raise ValueError(
-                f"Source DB integrity failed: quick_check={quick_check}, fk_issues={foreign_key_issues}"
-            )
+            raise ValueError(f"Source DB integrity failed: quick_check={quick_check}, fk_issues={foreign_key_issues}")
         objects_before = _objects(connection)
         catalog, inventory = load_reference_catalog(connection)
         identities, vdes, raw = load_population(connection)
@@ -700,10 +689,7 @@ def run(db_path: Path, output_dir: Path) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     for name, payload in first.items():
         (output_dir / name).write_bytes(payload)
-    artifact_hashes = {
-        name: hashlib.sha256(payload).hexdigest().upper()
-        for name, payload in sorted(first.items())
-    }
+    artifact_hashes = {name: hashlib.sha256(payload).hexdigest().upper() for name, payload in sorted(first.items())}
     return {
         "status": "PASS",
         "output_dir": str(output_dir.resolve()),

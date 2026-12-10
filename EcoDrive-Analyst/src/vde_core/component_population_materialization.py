@@ -58,15 +58,28 @@ FROZEN_PASS1C5_BRAKE_KEYS = {
 }
 
 PROJECTION_FIELDS = (
-    "tire_A_final", "tire_B_final", "tire_C_final",
+    "tire_A_final",
+    "tire_B_final",
+    "tire_C_final",
     "aero_C_coef_Npkph2",
-    "trans_A_coef_N", "trans_B_coef_Npkph", "trans_C_coef_Npkph2",
-    "brake_A_coef_N", "brake_B_coef_Npkph", "brake_C_coef_Npkph2",
-    "parasitic_A_coef_N", "parasitic_B_coef_Npkph", "parasitic_C_coef_Npkph2",
+    "trans_A_coef_N",
+    "trans_B_coef_Npkph",
+    "trans_C_coef_Npkph2",
+    "brake_A_coef_N",
+    "brake_B_coef_Npkph",
+    "brake_C_coef_Npkph2",
+    "parasitic_A_coef_N",
+    "parasitic_B_coef_Npkph",
+    "parasitic_C_coef_Npkph2",
 )
 WRITABLE_FIELDS = {
-    "tire_A_final", "tire_B_final", "tire_C_final", "aero_C_coef_Npkph2",
-    "trans_A_coef_N", "trans_B_coef_Npkph", "trans_C_coef_Npkph2",
+    "tire_A_final",
+    "tire_B_final",
+    "tire_C_final",
+    "aero_C_coef_Npkph2",
+    "trans_A_coef_N",
+    "trans_B_coef_Npkph",
+    "trans_C_coef_Npkph2",
     "provenance_json",
 }
 
@@ -103,7 +116,14 @@ def _table_counts(connection: sqlite3.Connection) -> dict[str, int]:
     names = {str(row[0]) for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     return {
         table: int(connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0])
-        for table in ("vde", "vehicle_configuration", "run", "fuelcons", "component_resolution", "vde_component_resolution")
+        for table in (
+            "vde",
+            "vehicle_configuration",
+            "run",
+            "fuelcons",
+            "component_resolution",
+            "vde_component_resolution",
+        )
         if table in names
     }
 
@@ -234,7 +254,9 @@ def _existing_classification(row: dict[str, Any]) -> tuple[str, str | None]:
 
 
 def _projection_decision(
-    row: dict[str, Any], macro: dict[str, dict[str, Any]], fine: dict[str, CandidateVector] | None,
+    row: dict[str, Any],
+    macro: dict[str, dict[str, Any]],
+    fine: dict[str, CandidateVector] | None,
 ) -> dict[str, Any]:
     aero = macro.get("AERO")
     rolling = macro.get("ROLLING_MINOR")
@@ -295,7 +317,8 @@ def _projection_decision(
 
 
 def _build_manifest(
-    db_path: Path, fine_by_vde: dict[int, dict[str, CandidateVector]],
+    db_path: Path,
+    fine_by_vde: dict[int, dict[str, CandidateVector]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     connection = _read_only(db_path)
     try:
@@ -321,13 +344,17 @@ def _build_manifest(
             aero_abc, rolling_abc, drive_abc = _triplet(aero), _triplet(rolling), _triplet(drive)
             application_class = None
             if fine:
-                application_class = next((candidate.application_class for candidate in fine.values() if candidate.application_class), None)
+                application_class = next(
+                    (candidate.application_class for candidate in fine.values() if candidate.application_class), None
+                )
             macro_statuses = sorted({str(item.get("estimate_status") or "") for item in resolutions.values()})
             macro_status = ";".join(macro_statuses) if macro_statuses else "UNRESOLVED"
             row = {
                 "vde_id": vde_id,
                 "vehicle_configuration_id": source.get("vehicle_configuration_id"),
-                "make": source.get("make"), "model": source.get("model"), "model_year": source.get("year"),
+                "make": source.get("make"),
+                "model": source.get("model"),
+                "model_year": source.get("year"),
                 "architecture_class": route.architecture,
                 "application_class": application_class,
                 "drive_type": source.get("drive_system"),
@@ -337,45 +364,73 @@ def _build_manifest(
                 "macro_status": macro_status,
                 "macro_model_type": route.model_type,
                 "macro_estimator_version": ESTIMATOR_VERSION,
-                "aero_A": aero_abc[0], "aero_B": aero_abc[1], "aero_C": aero_abc[2],
-                "rolling_minor_A": rolling_abc[0], "rolling_minor_B": rolling_abc[1], "rolling_minor_C": rolling_abc[2],
+                "aero_A": aero_abc[0],
+                "aero_B": aero_abc[1],
+                "aero_C": aero_abc[2],
+                "rolling_minor_A": rolling_abc[0],
+                "rolling_minor_B": rolling_abc[1],
+                "rolling_minor_C": rolling_abc[2],
                 "drivetrain_aggregate_boundary": drive.get("boundary") if drive else None,
-                "drivetrain_aggregate_A": drive_abc[0], "drivetrain_aggregate_B": drive_abc[1], "drivetrain_aggregate_C": drive_abc[2],
+                "drivetrain_aggregate_A": drive_abc[0],
+                "drivetrain_aggregate_B": drive_abc[1],
+                "drivetrain_aggregate_C": drive_abc[2],
                 "macro_fit_nrmse_pct": drive.get("fit_nrmse_pct") if drive else None,
                 "macro_condition_number": drive.get("condition_number") if drive else None,
                 "macro_sensitivity_rel_pct": drive.get("sensitivity_rel_pct") if drive else None,
-                "tire_available": int("TIRE" in fine), "brake_available": int("BRAKE" in fine),
-                "hub_available": int("HUB_BEARING" in fine), "transmission_available": int("TRANSMISSION" in fine),
+                "tire_available": int("TIRE" in fine),
+                "brake_available": int("BRAKE" in fine),
+                "hub_available": int("HUB_BEARING" in fine),
+                "transmission_available": int("TRANSMISSION" in fine),
                 "axle_available": int("AXLE" in fine),
                 "fine_evidence_domains": ";".join(sorted(fine)),
                 "boundary_status": "BOUNDARY_UNKNOWN" if any(key in fine for key in ("TRANSMISSION", "AXLE")) else None,
                 "fine_reason_codes": "FINE_METHOD_NOT_FLEET_VALIDATED" if fine else "REFERENCE_COVERAGE_GAP",
-                "projected_tire_semantics": "ROLLING_MINOR_AGGREGATE" if decision["projection_mode"] == "MACRO_DECOMPOSITION" else None,
-                "projected_transmission_semantics": "DRIVETRAIN_AGGREGATE" if decision["projection_mode"] == "MACRO_DECOMPOSITION" else None,
-                "projected_aero_semantics": "AERO_C_ONLY" if decision["projection_mode"] == "MACRO_DECOMPOSITION" else None,
+                "projected_tire_semantics": "ROLLING_MINOR_AGGREGATE"
+                if decision["projection_mode"] == "MACRO_DECOMPOSITION"
+                else None,
+                "projected_transmission_semantics": "DRIVETRAIN_AGGREGATE"
+                if decision["projection_mode"] == "MACRO_DECOMPOSITION"
+                else None,
+                "projected_aero_semantics": "AERO_C_ONLY"
+                if decision["projection_mode"] == "MACRO_DECOMPOSITION"
+                else None,
                 **decision,
             }
             manifest.append(row)
             for boundary, resolution in sorted(resolutions.items()):
-                resolution_rows.append({
-                    "vde_id": vde_id, "evidence_layer": "MACRO", "boundary": boundary,
-                    "component_resolution_id": resolution["component_resolution_id"],
-                    "reference_ids": None, "resolved_A_N": resolution.get("resolved_A_N"),
-                    "resolved_B_N_per_kph": resolution.get("resolved_B_N_per_kph"),
-                    "resolved_C_N_per_kph2": resolution.get("resolved_C_N_per_kph2"),
-                    "method": resolution.get("method"), "status": resolution.get("estimate_status"),
-                    "adoption_role": "ADOPTED", "boundary_status": "CANONICAL_MACRO_BOUNDARY",
-                })
+                resolution_rows.append(
+                    {
+                        "vde_id": vde_id,
+                        "evidence_layer": "MACRO",
+                        "boundary": boundary,
+                        "component_resolution_id": resolution["component_resolution_id"],
+                        "reference_ids": None,
+                        "resolved_A_N": resolution.get("resolved_A_N"),
+                        "resolved_B_N_per_kph": resolution.get("resolved_B_N_per_kph"),
+                        "resolved_C_N_per_kph2": resolution.get("resolved_C_N_per_kph2"),
+                        "method": resolution.get("method"),
+                        "status": resolution.get("estimate_status"),
+                        "adoption_role": "ADOPTED",
+                        "boundary_status": "CANONICAL_MACRO_BOUNDARY",
+                    }
+                )
             for boundary, candidate in sorted(fine.items()):
-                resolution_rows.append({
-                    "vde_id": vde_id, "evidence_layer": "FINE_CONDITIONAL_AUDIT", "boundary": boundary,
-                    "component_resolution_id": candidate.vector_id,
-                    "reference_ids": ";".join(candidate.reference_ids),
-                    "resolved_A_N": candidate.abc[0], "resolved_B_N_per_kph": candidate.abc[1],
-                    "resolved_C_N_per_kph2": candidate.abc[2],
-                    "method": "FROZEN_PASS1C5_RULE_CANDIDATE", "status": "CONDITIONAL",
-                    "adoption_role": "SUPPORTING", "boundary_status": candidate.boundary_assumption,
-                })
+                resolution_rows.append(
+                    {
+                        "vde_id": vde_id,
+                        "evidence_layer": "FINE_CONDITIONAL_AUDIT",
+                        "boundary": boundary,
+                        "component_resolution_id": candidate.vector_id,
+                        "reference_ids": ";".join(candidate.reference_ids),
+                        "resolved_A_N": candidate.abc[0],
+                        "resolved_B_N_per_kph": candidate.abc[1],
+                        "resolved_C_N_per_kph2": candidate.abc[2],
+                        "method": "FROZEN_PASS1C5_RULE_CANDIDATE",
+                        "status": "CONDITIONAL",
+                        "adoption_role": "SUPPORTING",
+                        "boundary_status": candidate.boundary_assumption,
+                    }
+                )
         return manifest, resolution_rows
     finally:
         connection.close()
@@ -390,9 +445,12 @@ def _apply_frozen_fine_references(
     inserted_resolutions = inserted_links = 0
     for item in additions:
         resolution_id = str(item["component_resolution_id"])
-        if connection.execute(
-            "SELECT 1 FROM component_resolution WHERE component_resolution_id=?", (resolution_id,)
-        ).fetchone() is None:
+        if (
+            connection.execute(
+                "SELECT 1 FROM component_resolution WHERE component_resolution_id=?", (resolution_id,)
+            ).fetchone()
+            is None
+        ):
             provenance = {
                 "source": "INTERNAL_LEGACY_COMPONENT_POPULATION_MEDOID",
                 "applicability": "EXACT_APPLICATION_CLASS_DRIVE_RULE",
@@ -409,9 +467,17 @@ def _apply_frozen_fine_references(
                     record_status,review_status,estimate_status,estimator_version)
                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (
-                    resolution_id, "BRAKE", "INTERNAL_POPULATION_MEDOID_REFERENCE_V1",
-                    _stable_json(provenance), item["A_N"], item["B_N_per_kph"], item["C_N_per_kph2"],
-                    "ACTIVE", "CURRENT", "CONDITIONAL", METHOD_VERSION,
+                    resolution_id,
+                    "BRAKE",
+                    "INTERNAL_POPULATION_MEDOID_REFERENCE_V1",
+                    _stable_json(provenance),
+                    item["A_N"],
+                    item["B_N_per_kph"],
+                    item["C_N_per_kph2"],
+                    "ACTIVE",
+                    "CURRENT",
+                    "CONDITIONAL",
+                    METHOD_VERSION,
                 ),
             )
             inserted_resolutions += 1
@@ -435,7 +501,10 @@ def _apply_frozen_fine_references(
                     (vde_id, resolution_id, boundary, "SUPPORTING", ordinal),
                 )
                 inserted_links += 1
-    return {"fine_component_resolutions_inserted": inserted_resolutions, "fine_supporting_links_inserted": inserted_links}
+    return {
+        "fine_component_resolutions_inserted": inserted_resolutions,
+        "fine_supporting_links_inserted": inserted_links,
+    }
 
 
 def apply_projection_manifest(
@@ -463,9 +532,13 @@ def apply_projection_manifest(
             provenance = _json_object(current[7])
             provenance["component_population_projection"] = json.loads(row["provenance_summary"])
             values = (
-                row["tire_A_final"], row["tire_B_final"], row["tire_C_final"],
-                row["aero_C_coef_Npkph2"], row["trans_A_coef_N"],
-                row["trans_B_coef_Npkph"], row["trans_C_coef_Npkph2"],
+                row["tire_A_final"],
+                row["tire_B_final"],
+                row["tire_C_final"],
+                row["aero_C_coef_Npkph2"],
+                row["trans_A_coef_N"],
+                row["trans_B_coef_Npkph"],
+                row["trans_C_coef_Npkph2"],
                 _stable_json(provenance),
             )
             current_values = tuple(current)
@@ -512,7 +585,10 @@ def _summary_rows(manifest: list[dict[str, Any]]) -> list[dict[str, Any]]:
         ("UNRESOLVED", modes["UNRESOLVED"]),
         ("CONFLICTS_SKIPPED", sum(bool(row["conflict_reason"]) for row in manifest)),
     ]
-    return [{"population": name, "count": count, "pct_total": round(100.0 * count / total, 6) if total else 0.0} for name, count in values]
+    return [
+        {"population": name, "count": count, "pct_total": round(100.0 * count / total, 6) if total else 0.0}
+        for name, count in values
+    ]
 
 
 def _architecture_rows(manifest: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -521,7 +597,13 @@ def _architecture_rows(manifest: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for row in manifest
     )
     return [
-        {"architecture_class": key[0], "model_type": key[1], "projection_mode": key[2], "macro_status": key[3], "vde_count": count}
+        {
+            "architecture_class": key[0],
+            "model_type": key[1],
+            "projection_mode": key[2],
+            "macro_status": key[3],
+            "vde_count": count,
+        }
         for key, count in sorted(counts.items())
     ]
 
@@ -552,11 +634,21 @@ def _manual_sample(manifest: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if len(result) == limit:
                 break
         return result
+
     macro = [row for row in manifest if row["projection_mode"] == "MACRO_DECOMPOSITION"]
     fine = [row for row in manifest if row["projection_mode"] == "FINE_SURROGATE_DECOMPOSITION"]
-    partial = [row for row in manifest if row["fine_evidence_domains"] and row["projection_mode"] != "FINE_SURROGATE_DECOMPOSITION"]
+    partial = [
+        row
+        for row in manifest
+        if row["fine_evidence_domains"] and row["projection_mode"] != "FINE_SURROGATE_DECOMPOSITION"
+    ]
     unresolved = [row for row in manifest if row["projection_mode"] == "UNRESOLVED"]
-    return take(macro, "MACRO_DECOMPOSITION") + take(fine, "FINE_SURROGATE_DECOMPOSITION") + take(partial, "PARTIAL_FINE_AUDIT_ONLY") + take(unresolved, "UNRESOLVED_EDGE")
+    return (
+        take(macro, "MACRO_DECOMPOSITION")
+        + take(fine, "FINE_SURROGATE_DECOMPOSITION")
+        + take(partial, "PARTIAL_FINE_AUDIT_ONLY")
+        + take(unresolved, "UNRESOLVED_EDGE")
+    )
 
 
 def _domain_write_summary(before: sqlite3.Connection, after: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -572,12 +664,24 @@ def _domain_write_summary(before: sqlite3.Connection, after: sqlite3.Connection)
         clause = " OR ".join(f'"{field}" IS NOT NULL' for field in fields)
         before_count = int(before.execute(f"SELECT COUNT(*) FROM vde WHERE {clause}").fetchone()[0])
         after_count = int(after.execute(f"SELECT COUNT(*) FROM vde WHERE {clause}").fetchone()[0])
-        rows.append({
-            "domain": domain, "existing_before": before_count,
-            "newly_populated": max(0, after_count - before_count),
-            "preserved_existing": before_count, "remaining_null": int(after.execute(f"SELECT COUNT(*) FROM vde WHERE NOT ({clause})").fetchone()[0]),
-        })
-    rows.append({"domain": "HUB_AXLE", "existing_before": 0, "newly_populated": 0, "preserved_existing": 0, "remaining_null": int(after.execute("SELECT COUNT(*) FROM vde").fetchone()[0])})
+        rows.append(
+            {
+                "domain": domain,
+                "existing_before": before_count,
+                "newly_populated": max(0, after_count - before_count),
+                "preserved_existing": before_count,
+                "remaining_null": int(after.execute(f"SELECT COUNT(*) FROM vde WHERE NOT ({clause})").fetchone()[0]),
+            }
+        )
+    rows.append(
+        {
+            "domain": "HUB_AXLE",
+            "existing_before": 0,
+            "newly_populated": 0,
+            "preserved_existing": 0,
+            "remaining_null": int(after.execute("SELECT COUNT(*) FROM vde").fetchone()[0]),
+        }
+    )
     return rows
 
 
@@ -636,7 +740,9 @@ def execute_component_population_materialization(
     _write_csv(output_dir / "full_fleet_failure_reasons.csv", _failure_rows(manifest_1))
     conflicts = [row for row in manifest_1 if row["conflict_reason"]]
     _write_csv(output_dir / "existing_value_conflicts.csv", conflicts, list(manifest_1[0]) if manifest_1 else ())
-    _write_csv(output_dir / "manual_audit_sample.csv", _manual_sample(manifest_1), list(manifest_1[0]) if manifest_1 else ())
+    _write_csv(
+        output_dir / "manual_audit_sample.csv", _manual_sample(manifest_1), list(manifest_1[0]) if manifest_1 else ()
+    )
 
     before_copy = _read_only(source_db_path)
     temp_write = sqlite3.connect(temp_db_path)
@@ -658,7 +764,8 @@ def execute_component_population_materialization(
     protected_after_by_col = {row["column"]: row["sha256"] for row in protected_after}
     protected_rows = [
         {
-            "table": row["table"], "column": row["column"],
+            "table": row["table"],
+            "column": row["column"],
             "sha256_before": row["sha256"],
             "sha256_after": protected_after_by_col[row["column"]],
             "unchanged": row["sha256"] == protected_after_by_col[row["column"]],
@@ -682,50 +789,76 @@ def execute_component_population_materialization(
         and first_hash == second_hash
     )
     (output_dir / "idempotency_check.txt").write_text(
-        "\n".join((
-            f"manifest_sha256={manifest_hash}",
-            "manifest_repeat_identical=YES",
-            f"second_run_vde_changes={second_apply['vde_rows_changed']}",
-            f"second_run_resolution_inserts={second_apply['fine_component_resolutions_inserted']}",
-            f"second_run_link_inserts={second_apply['fine_supporting_links_inserted']}",
-            f"temp_db_hash_stable_on_second_run={'YES' if first_hash == second_hash else 'NO'}",
-            f"IDEMPOTENT={'YES' if idempotent else 'NO'}",
-        )) + "\n", encoding="utf-8"
+        "\n".join(
+            (
+                f"manifest_sha256={manifest_hash}",
+                "manifest_repeat_identical=YES",
+                f"second_run_vde_changes={second_apply['vde_rows_changed']}",
+                f"second_run_resolution_inserts={second_apply['fine_component_resolutions_inserted']}",
+                f"second_run_link_inserts={second_apply['fine_supporting_links_inserted']}",
+                f"temp_db_hash_stable_on_second_run={'YES' if first_hash == second_hash else 'NO'}",
+                f"IDEMPOTENT={'YES' if idempotent else 'NO'}",
+            )
+        )
+        + "\n",
+        encoding="utf-8",
     )
     (output_dir / "integrity_check.txt").write_text(
-        "\n".join((
-            f"source_db={source_db_path}", f"source_sha256_before={source_hash_before}",
-            f"source_sha256_after={source_hash_after}", f"source_unchanged={'YES' if source_unchanged else 'NO'}",
-            f"temp_db={temp_db_path}", f"temp_db_sha256={second_hash}",
-            f"quick_check={quick}", f"foreign_key_issues={fk_issues}",
-            f"protected_vde_fields_unchanged={'YES' if protected_unchanged else 'NO'}",
-            f"core_row_counts_unchanged={'YES' if row_counts_unchanged else 'NO'}",
-            f"source_counts={_stable_json(source_counts)}", f"temp_counts={_stable_json(temp_counts)}",
-        )) + "\n", encoding="utf-8"
+        "\n".join(
+            (
+                f"source_db={source_db_path}",
+                f"source_sha256_before={source_hash_before}",
+                f"source_sha256_after={source_hash_after}",
+                f"source_unchanged={'YES' if source_unchanged else 'NO'}",
+                f"temp_db={temp_db_path}",
+                f"temp_db_sha256={second_hash}",
+                f"quick_check={quick}",
+                f"foreign_key_issues={fk_issues}",
+                f"protected_vde_fields_unchanged={'YES' if protected_unchanged else 'NO'}",
+                f"core_row_counts_unchanged={'YES' if row_counts_unchanged else 'NO'}",
+                f"source_counts={_stable_json(source_counts)}",
+                f"temp_counts={_stable_json(temp_counts)}",
+            )
+        )
+        + "\n",
+        encoding="utf-8",
     )
 
     counts = {row["population"]: row["count"] for row in _summary_rows(manifest_1)}
-    gates_clean = all((source_unchanged, protected_unchanged, row_counts_unchanged, idempotent, quick == "ok", fk_issues == 0))
+    gates_clean = all(
+        (source_unchanged, protected_unchanged, row_counts_unchanged, idempotent, quick == "ok", fk_issues == 0)
+    )
     recommendation = "READY_WITH_REVIEW_ITEMS" if gates_clean else "NOT_READY_FOR_CANONICAL_MATERIALIZATION"
     summary = {
         "method_version": METHOD_VERSION,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "recommendation": recommendation,
-        "source_db": str(source_db_path), "source_sha256_before": source_hash_before,
-        "source_sha256_after": source_hash_after, "source_db_written": False,
-        "temp_db": str(temp_db_path), "temp_db_sha256": second_hash,
-        "manifest_sha256": manifest_hash, "manifest_deterministic": True,
-        "population": counts, "macro_dry_run": macro_dry,
-        "macro_temp_write": macro_write, "first_apply": first_apply, "second_apply": second_apply,
+        "source_db": str(source_db_path),
+        "source_sha256_before": source_hash_before,
+        "source_sha256_after": source_hash_after,
+        "source_db_written": False,
+        "temp_db": str(temp_db_path),
+        "temp_db_sha256": second_hash,
+        "manifest_sha256": manifest_hash,
+        "manifest_deterministic": True,
+        "population": counts,
+        "macro_dry_run": macro_dry,
+        "macro_temp_write": macro_write,
+        "first_apply": first_apply,
+        "second_apply": second_apply,
         "frozen_pass1c5_brake_references": len(additions),
-        "quick_check": quick, "foreign_key_issues": fk_issues,
+        "quick_check": quick,
+        "foreign_key_issues": fk_issues,
         "protected_vde_fields_unchanged": protected_unchanged,
         "core_row_counts_unchanged": row_counts_unchanged,
-        "idempotent": idempotent, "external_search_count": 0,
+        "idempotent": idempotent,
+        "external_search_count": 0,
         "fine_projection_methodology_status": FINE_METHODOLOGY_STATUS,
         "production_write_performed": False,
     }
-    (output_dir / "execution_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    (output_dir / "execution_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     (output_dir / "component_population_closure_report.md").write_text(
         _closure_report(summary, domain_summary, _architecture_rows(manifest_1), _failure_rows(manifest_1)),
         encoding="utf-8",
@@ -734,50 +867,82 @@ def execute_component_population_materialization(
 
 
 def _closure_report(
-    summary: dict[str, Any], domain_rows: list[dict[str, Any]],
-    architecture_rows: list[dict[str, Any]], failure_rows: list[dict[str, Any]],
+    summary: dict[str, Any],
+    domain_rows: list[dict[str, Any]],
+    architecture_rows: list[dict[str, Any]],
+    failure_rows: list[dict[str, Any]],
 ) -> str:
     population = summary["population"]
     lines = [
-        "# Sprint 12 Component Population Scale & Materialization", "",
-        f"## {summary['recommendation']}", "",
-        "The full fleet was audited twice deterministically and materialized only to a real temporary copy. The canonical candidate was not written.", "",
-        "## Canonical schema and projection", "",
+        "# Sprint 12 Component Population Scale & Materialization",
+        "",
+        f"## {summary['recommendation']}",
+        "",
+        "The full fleet was audited twice deterministically and materialized only to a real temporary copy. The canonical candidate was not written.",
+        "",
+        "## Canonical schema and projection",
+        "",
         "- Tire: `tire_A_final`, `tire_B_final`, `tire_C_final` <- `ROLLING_MINOR` aggregate.",
         "- Aero: `aero_C_coef_Npkph2` <- `AERO.C`; the canonical schema has no Aero A/B fields.",
         "- Transmission: `trans_A/B/C` <- `DRIVETRAIN_AGGREGATE` only, with explicit aggregate provenance.",
         "- Brake and Parasitic remain NULL in macro mode.",
-        "- No Axle/Hub VDE projection field exists; conditional evidence remains in resolution/audit data.", "",
-        "## Full-fleet population", "",
-        "| Population | Count |", "|---|---:|",
+        "- No Axle/Hub VDE projection field exists; conditional evidence remains in resolution/audit data.",
+        "",
+        "## Full-fleet population",
+        "",
+        "| Population | Count |",
+        "|---|---:|",
     ]
     lines.extend(f"| {key} | {value} |" for key, value in population.items())
-    lines.extend(["", "Fine projection count is zero by design: Pass 1C.5 did not validate RollingMinor against the frozen real-vs-shuffle gate, and Transmission/Axle additive boundaries remain unknown.", "", "## Component-domain projection", "", "| Domain | Existing before | Newly populated | Preserved | Remaining NULL |", "|---|---:|---:|---:|---:|"])
+    lines.extend(
+        [
+            "",
+            "Fine projection count is zero by design: Pass 1C.5 did not validate RollingMinor against the frozen real-vs-shuffle gate, and Transmission/Axle additive boundaries remain unknown.",
+            "",
+            "## Component-domain projection",
+            "",
+            "| Domain | Existing before | Newly populated | Preserved | Remaining NULL |",
+            "|---|---:|---:|---:|---:|",
+        ]
+    )
     lines.extend(
         f"| {row['domain']} | {row['existing_before']} | {row['newly_populated']} | {row['preserved_existing']} | {row['remaining_null']} |"
         for row in domain_rows
     )
-    lines.extend(["", "## Integrity and idempotency", "",
-        f"- Source SHA256 unchanged: **{'YES' if summary['source_sha256_before'] == summary['source_sha256_after'] else 'NO'}**",
-        f"- `PRAGMA quick_check`: **{summary['quick_check']}**",
-        f"- Foreign-key issues: **{summary['foreign_key_issues']}**",
-        f"- Protected VDE fields unchanged: **{'YES' if summary['protected_vde_fields_unchanged'] else 'NO'}**",
-        f"- Core row counts unchanged: **{'YES' if summary['core_row_counts_unchanged'] else 'NO'}**",
-        f"- Second execution produced zero changes: **{'YES' if summary['idempotent'] else 'NO'}**",
-        f"- Deterministic manifest SHA256: `{summary['manifest_sha256']}`", "",
-        "## Known review items", "",
-        "- RollingMinor fine vector selection remains conditional and not fleet-validated versus shuffle.",
-        "- Transmission and Axle reference boundaries are not proven additive.",
-        "- EDrive aggregate rows are retained in `component_resolution` but are not projected into the historical Transmission slot.",
-        "- Fine references remain supporting audit evidence and never supersede the macro physical solution.", "",
-        "## Canonical write recommendation", "",
-        f"`{summary['recommendation']}`", "",
-        "Do not promote automatically. Review the deterministic manual audit and the EDrive schema-projection limitation first.",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Integrity and idempotency",
+            "",
+            f"- Source SHA256 unchanged: **{'YES' if summary['source_sha256_before'] == summary['source_sha256_after'] else 'NO'}**",
+            f"- `PRAGMA quick_check`: **{summary['quick_check']}**",
+            f"- Foreign-key issues: **{summary['foreign_key_issues']}**",
+            f"- Protected VDE fields unchanged: **{'YES' if summary['protected_vde_fields_unchanged'] else 'NO'}**",
+            f"- Core row counts unchanged: **{'YES' if summary['core_row_counts_unchanged'] else 'NO'}**",
+            f"- Second execution produced zero changes: **{'YES' if summary['idempotent'] else 'NO'}**",
+            f"- Deterministic manifest SHA256: `{summary['manifest_sha256']}`",
+            "",
+            "## Known review items",
+            "",
+            "- RollingMinor fine vector selection remains conditional and not fleet-validated versus shuffle.",
+            "- Transmission and Axle reference boundaries are not proven additive.",
+            "- EDrive aggregate rows are retained in `component_resolution` but are not projected into the historical Transmission slot.",
+            "- Fine references remain supporting audit evidence and never supersede the macro physical solution.",
+            "",
+            "## Canonical write recommendation",
+            "",
+            f"`{summary['recommendation']}`",
+            "",
+            "Do not promote automatically. Review the deterministic manual audit and the EDrive schema-projection limitation first.",
+        ]
+    )
     return "\n".join(lines) + "\n"
 
 
 __all__ = [
-    "METHOD_VERSION", "PROJECTION_FIELDS", "apply_projection_manifest",
-    "execute_component_population_materialization", "protected_snapshot",
+    "METHOD_VERSION",
+    "PROJECTION_FIELDS",
+    "apply_projection_manifest",
+    "execute_component_population_materialization",
+    "protected_snapshot",
 ]

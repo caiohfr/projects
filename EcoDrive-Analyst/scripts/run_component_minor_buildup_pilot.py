@@ -36,7 +36,9 @@ def main() -> int:
     )
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
-    output = args.output_dir or ROOT / "artifacts/component_enrichment_pass1c" / datetime.now().strftime("%Y%m%d_%H%M%S")
+    output = args.output_dir or ROOT / "artifacts/component_enrichment_pass1c" / datetime.now().strftime(
+        "%Y%m%d_%H%M%S"
+    )
     result = execute_pilot(
         args.db,
         args.legacy_db,

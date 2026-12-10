@@ -26,11 +26,13 @@ def main() -> None:
     for path in sorted(package_dir.rglob("*")):
         if not path.is_file() or path.resolve() == output:
             continue
-        files.append({
-            "path": path.relative_to(package_dir).as_posix(),
-            "bytes": path.stat().st_size,
-            "sha256": sha256(path),
-        })
+        files.append(
+            {
+                "path": path.relative_to(package_dir).as_posix(),
+                "bytes": path.stat().st_size,
+                "sha256": sha256(path),
+            }
+        )
     manifest = {
         "method": "GROUP_ESTIMATED_ROLLING_MINOR_V0",
         "package_status": "ARTIFACT_COMPLETE",

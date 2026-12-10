@@ -9,6 +9,7 @@ Units:
 - speed: km/h
 - quadratic coefficients: N/(km/h)^2
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -79,9 +80,7 @@ def moskalik_full_target_set(
     RT0 = L0 - T0
     RT1 = L1 - T1
 
-    A1 = (dyno_set.B + RT1 - rolling_k * (dyno_set.A + RT0)) / (
-        1.0 + 27.5 * rolling_k
-    )
+    A1 = (dyno_set.B + RT1 - rolling_k * (dyno_set.A + RT0)) / (1.0 + 27.5 * rolling_k)
     A0 = -27.5 * A1
 
     RD0 = dyno_set.A - A0
@@ -121,16 +120,20 @@ def moskalik_target_only_structured(
         T2 = -T1/159
         T0 = -36.9*T1 + 22.2
     """
-    X = np.array([
-        [1.0, -36.9, 0.0],
-        [rolling_k, 1.0, 0.0],
-        [0.0, -1.0 / 159.0, rho / 25.92],
-    ])
-    y = np.array([
-        target.A - 22.2,
-        target.B,
-        target.C,
-    ])
+    X = np.array(
+        [
+            [1.0, -36.9, 0.0],
+            [rolling_k, 1.0, 0.0],
+            [0.0, -1.0 / 159.0, rho / 25.92],
+        ]
+    )
+    y = np.array(
+        [
+            target.A - 22.2,
+            target.B,
+            target.C,
+        ]
+    )
 
     lower = np.array([r0_bounds[0], -np.inf, cda_bounds[0]])
     upper = np.array([r0_bounds[1], np.inf, cda_bounds[1]])
@@ -180,20 +183,24 @@ def fixed_gear_target_set_2wd(
     L = Ft - D
     roll_basis = 1.0 + rolling_k * v
 
-    X_D = np.column_stack([
-        (rho / 25.92) * v**2,
-        (1.0 - q_roll) * roll_basis,
-        np.zeros_like(v),
-        np.zeros_like(v),
-        np.zeros_like(v),
-    ])
-    X_L = np.column_stack([
-        np.zeros_like(v),
-        q_roll * roll_basis,
-        np.ones_like(v),
-        v ** (2.0 / 3.0),
-        v**2,
-    ])
+    X_D = np.column_stack(
+        [
+            (rho / 25.92) * v**2,
+            (1.0 - q_roll) * roll_basis,
+            np.zeros_like(v),
+            np.zeros_like(v),
+            np.zeros_like(v),
+        ]
+    )
+    X_L = np.column_stack(
+        [
+            np.zeros_like(v),
+            q_roll * roll_basis,
+            np.ones_like(v),
+            v ** (2.0 / 3.0),
+            v**2,
+        ]
+    )
 
     X = np.vstack([X_D, X_L])
     y = np.concatenate([D, L])
@@ -246,10 +253,12 @@ def dht_aggregated_target_set_2wd(
     L = Ft - D
     roll_basis = 1.0 + rolling_k * v
 
-    X_D = np.column_stack([
-        (rho / 25.92) * v**2,
-        (1.0 - q_roll) * roll_basis,
-    ])
+    X_D = np.column_stack(
+        [
+            (rho / 25.92) * v**2,
+            (1.0 - q_roll) * roll_basis,
+        ]
+    )
     fit = lsq_linear(X_D, D, bounds=(0.0, np.inf))
     CdA, R0 = fit.x
 
@@ -294,10 +303,10 @@ def rrc_eq(R0_N: float, R1_N_per_kph: float, etw_lb: float, v_kph: float) -> flo
     return (R0_N + R1_N_per_kph * v_kph) / (load_N / 1000.0)
 
 
-
 # ---------------------------------------------------------------------------
 # v1.0 frozen QA instrumentation
 # ---------------------------------------------------------------------------
+
 
 def matrix_rank_scaled(X: np.ndarray) -> int:
     X = np.asarray(X, dtype=float)
@@ -306,21 +315,41 @@ def matrix_rank_scaled(X: np.ndarray) -> int:
         return int(np.linalg.matrix_rank(X))
     return int(np.linalg.matrix_rank(X / norms))
 
+
 def bound_diagnostics(values, lower, upper, atol=1e-8):
-    values=np.asarray(values,dtype=float); lower=np.asarray(lower,dtype=float); upper=np.asarray(upper,dtype=float)
-    out=[]
-    for i,v in enumerate(values):
-        lo=lower[i]; hi=upper[i]
-        dlo=float(v-lo) if np.isfinite(lo) else np.inf
-        dhi=float(hi-v) if np.isfinite(hi) else np.inf
-        out.append({"at_lower_bound": bool(np.isfinite(lo) and dlo <= atol), "at_upper_bound": bool(np.isfinite(hi) and dhi <= atol), "distance_to_bound": float(min(dlo,dhi))})
+    values = np.asarray(values, dtype=float)
+    lower = np.asarray(lower, dtype=float)
+    upper = np.asarray(upper, dtype=float)
+    out = []
+    for i, v in enumerate(values):
+        lo = lower[i]
+        hi = upper[i]
+        dlo = float(v - lo) if np.isfinite(lo) else np.inf
+        dhi = float(hi - v) if np.isfinite(hi) else np.inf
+        out.append(
+            {
+                "at_lower_bound": bool(np.isfinite(lo) and dlo <= atol),
+                "at_upper_bound": bool(np.isfinite(hi) and dhi <= atol),
+                "distance_to_bound": float(min(dlo, dhi)),
+            }
+        )
     return out
 
+
 def reconstruction_metrics(observed, predicted):
-    observed=np.asarray(observed,dtype=float); predicted=np.asarray(predicted,dtype=float)
-    err=predicted-observed; mean_abs=float(np.mean(np.abs(observed)))
-    rmse=float(np.sqrt(np.mean(err**2))); max_abs=float(np.max(np.abs(err)))
-    return {"RMSE":rmse,"NRMSE":rmse/mean_abs if mean_abs>0 else np.nan,"max_abs_error":max_abs,"max_abs_error_norm":max_abs/mean_abs if mean_abs>0 else np.nan}
+    observed = np.asarray(observed, dtype=float)
+    predicted = np.asarray(predicted, dtype=float)
+    err = predicted - observed
+    mean_abs = float(np.mean(np.abs(observed)))
+    rmse = float(np.sqrt(np.mean(err**2)))
+    max_abs = float(np.max(np.abs(err)))
+    return {
+        "RMSE": rmse,
+        "NRMSE": rmse / mean_abs if mean_abs > 0 else np.nan,
+        "max_abs_error": max_abs,
+        "max_abs_error_norm": max_abs / mean_abs if mean_abs > 0 else np.nan,
+    }
+
 
 if __name__ == "__main__":
     # Regression: Carnival exact EPA state from pilot.
@@ -332,21 +361,19 @@ if __name__ == "__main__":
 
     print("Carnival full:", full)
     print("Carnival target-only:", target_only)
-    print("Carnival target-only RRC80:",
-          rrc_eq(target_only["R0_N"], target_only["R1_N_per_kph"], 5250, 80.0))
+    print("Carnival target-only RRC80:", rrc_eq(target_only["R0_N"], target_only["R1_N_per_kph"], 5250, 80.0))
 
     # Fixed-gear stress example: Mirai state used in Gate-1.
     mirai_target = epa_to_si(32.199, 0.14993, 0.018787)
     mirai_set = epa_to_si(22.739, -0.25055, 0.022761)
     for q in (0.40, 0.50, 0.60):
-        print("Mirai fixed-gear q=", q, fixed_gear_target_set_2wd(
-            mirai_target, mirai_set, q_roll=q
-        ))
+        print("Mirai fixed-gear q=", q, fixed_gear_target_set_2wd(mirai_target, mirai_set, q_roll=q))
 
 
 # ---------------------------------------------------------------------------
 # Gate-2 v0.2 QA helpers
 # ---------------------------------------------------------------------------
+
 
 def classify_target_nrmse(nrmse: float) -> str:
     if nrmse <= 0.02:

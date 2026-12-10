@@ -24,7 +24,9 @@ def main() -> int:
     parser.add_argument("--tire-zip", type=Path, default=ROOT / "inputs/EcoDrive_Synthetic_Tire_DB_v1.zip")
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
-    output = args.output_dir or ROOT / "artifacts/component_enrichment_pass1c3" / datetime.now().strftime("%Y%m%d_%H%M%S")
+    output = args.output_dir or ROOT / "artifacts/component_enrichment_pass1c3" / datetime.now().strftime(
+        "%Y%m%d_%H%M%S"
+    )
     result = execute_physics_vector_search(args.db, args.legacy_db, args.component_catalog, args.tire_zip, output)
     print(json.dumps({"output_dir": str(output.resolve()), **result}, indent=2, ensure_ascii=False))
     return 0

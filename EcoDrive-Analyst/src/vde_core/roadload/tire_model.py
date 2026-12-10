@@ -107,7 +107,9 @@ def _speed_from_kph_factor(unit: str) -> float:
     raise ValueError(f"Unsupported SAE speed unit: {unit!r}")
 
 
-def calculate_axle_loads(mass_kg: float, front_weight_distribution_pct: float, g_mps2: float = G_MPS2) -> Dict[str, float]:
+def calculate_axle_loads(
+    mass_kg: float, front_weight_distribution_pct: float, g_mps2: float = G_MPS2
+) -> Dict[str, float]:
     """
     Resolve front/rear axle loads in N from vehicle mass and front weight split.
     """
@@ -141,7 +143,9 @@ def calculate_axle_loads(mass_kg: float, front_weight_distribution_pct: float, g
     }
 
 
-def calculate_single_tire_loads(mass_kg: float, front_weight_distribution_pct: float, g_mps2: float = G_MPS2) -> Dict[str, float]:
+def calculate_single_tire_loads(
+    mass_kg: float, front_weight_distribution_pct: float, g_mps2: float = G_MPS2
+) -> Dict[str, float]:
     """
     Resolve single-tire loads assuming two tires per axle.
     """
@@ -153,7 +157,9 @@ def calculate_single_tire_loads(mass_kg: float, front_weight_distribution_pct: f
     return axle
 
 
-def calculate_sae_tire_abc_for_single_tire(tire: dict, single_tire_load_n: float, pressure_kpa: float) -> Dict[str, float]:
+def calculate_sae_tire_abc_for_single_tire(
+    tire: dict, single_tire_load_n: float, pressure_kpa: float
+) -> Dict[str, float]:
     """
     Calculate single-tire SAE equivalent ABC.
 
@@ -188,7 +194,7 @@ def calculate_sae_tire_abc_for_single_tire(tire: dict, single_tire_load_n: float
     force_to_n = _force_to_n_factor(force_unit)
     speed_from_kph = _speed_from_kph_factor(speed_unit)
 
-    scale = (pressure_model ** alpha) * (load_model ** beta)
+    scale = (pressure_model**alpha) * (load_model**beta)
     raw_A = scale * a
     raw_B = scale * b
     raw_C = scale * c
@@ -260,7 +266,7 @@ def calculate_sae_smerf_rr_n_per_kn(
     if load_n <= 0:
         raise ValueError("load_n must be greater than zero")
 
-    scale = (pressure_kpa ** alpha) * (load_n ** beta)
+    scale = (pressure_kpa**alpha) * (load_n**beta)
     A = scale * a
     B = scale * b
     C = scale * c
@@ -416,7 +422,9 @@ def adjust_rrc_to_operating_condition(
     return rrc_ref_n_per_kn * factor
 
 
-def _applied_rrc_for_tire(tire: dict, *, single_tire_load_n: float, pressure_kpa: float | None) -> Dict[str, float | str | None]:
+def _applied_rrc_for_tire(
+    tire: dict, *, single_tire_load_n: float, pressure_kpa: float | None
+) -> Dict[str, float | str | None]:
     rrc_ref = _non_negative_model_float(_reference_rrc_n_per_kn(tire), "tire.rr_n_per_kn", required=True)
     mode = _rrc_adjustment_mode(tire)
     pressure_exponent = _pressure_exponent(tire)
@@ -706,14 +714,18 @@ def calculate_vehicle_tire_abc(front_tire: dict, rear_tire: dict, inputs: dict) 
         },
         "total_base_abc": total_base,
         "total_final_abc": total_final,
-        "tire_improvement_pct": _to_float(_dict_get(inputs, "tire_improvement_pct", 0.0), "tire_improvement_pct", default=0.0),
+        "tire_improvement_pct": _to_float(
+            _dict_get(inputs, "tire_improvement_pct", 0.0), "tire_improvement_pct", default=0.0
+        ),
         "tire_load_mass_used_kg": loads["mass_kg"],
         "applied_rrc": applied_rrc,
         "applied_rr_n_per_kn": applied_rrc["vehicle_rrc_n_per_kn"],
     }
 
 
-def build_tire_component(name: str, tire_abc: dict, *, source: str = "tire_model", meta: dict | None = None) -> RoadLoadComponent:
+def build_tire_component(
+    name: str, tire_abc: dict, *, source: str = "tire_model", meta: dict | None = None
+) -> RoadLoadComponent:
     """
     Build a RoadLoadComponent from a tire ABC dict.
     """

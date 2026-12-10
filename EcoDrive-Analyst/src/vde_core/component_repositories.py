@@ -92,7 +92,15 @@ _CANONICAL_STORAGE_FIELDS = {
 }
 
 
-def _issue(code: str, severity: str, message: str, *, domain: str, component_id: str | None = None, field_key: str | None = None) -> dict:
+def _issue(
+    code: str,
+    severity: str,
+    message: str,
+    *,
+    domain: str,
+    component_id: str | None = None,
+    field_key: str | None = None,
+) -> dict:
     return {
         "code": code,
         "severity": severity,
@@ -321,8 +329,7 @@ def _canonical_resolution_for_component(row: dict) -> dict | None:
         resolution_ids = [resolution_ids]
     for resolution_id in resolution_ids:
         resolved = db_module.fetchone(
-            "SELECT * FROM component_resolution "
-            "WHERE component_resolution_id=? AND record_status='ACTIVE' LIMIT 1",
+            "SELECT * FROM component_resolution WHERE component_resolution_id=? AND record_status='ACTIVE' LIMIT 1",
             (str(resolution_id),),
         )
         if resolved:
@@ -362,7 +369,9 @@ def _canonical_db_row_to_component(row: dict, resolution: dict | None = None) ->
         "source_name": source_name,
         "status": payload.get("record_status") or "ACTIVE",
         "source": source_name or "canonical_component_db",
-        "notes": "Synthetic/reference component definition." if provenance.get("synthetic_reference") else "Canonical component definition.",
+        "notes": "Synthetic/reference component definition."
+        if provenance.get("synthetic_reference")
+        else "Canonical component definition.",
         "component_type": original_domain,
         "component_position": properties.get("position") or "",
         "driveline_architecture": properties.get("drive_architecture") or "",
@@ -551,20 +560,24 @@ def component_repository_signature(domain: str) -> str:
     if not db_module.LEGACY_FIXTURE_MODE:
         components = load_component_repository(domain_key, include_archived=True).list_components()
         seed = "|".join(
-            f"{_clean_text(row.get('component_id'))}:{_clean_text(row.get('updated_at'))}"
-            for row in components
+            f"{_clean_text(row.get('component_id'))}:{_clean_text(row.get('updated_at'))}" for row in components
         )
         return f"canonical:{len(components)}:{hashlib.sha1(seed.encode('utf-8')).hexdigest()[:12]}"
-    row = db_module.fetchone(
-        "SELECT COUNT(*) AS row_count, MAX(id) AS max_id, "
-        "MAX(COALESCE(updated_at, created_at, '')) AS last_change "
-        "FROM component_db WHERE domain=?",
-        (domain_key,),
-    ) or {}
+    row = (
+        db_module.fetchone(
+            "SELECT COUNT(*) AS row_count, MAX(id) AS max_id, "
+            "MAX(COALESCE(updated_at, created_at, '')) AS last_change "
+            "FROM component_db WHERE domain=?",
+            (domain_key,),
+        )
+        or {}
+    )
     return f"{row.get('row_count', 0)}:{row.get('max_id') or 0}:{row.get('last_change') or ''}"
 
 
-def lookup_component(domain: str, component_id: str, repositories: dict[str, ComponentRepository] | None = None) -> dict:
+def lookup_component(
+    domain: str, component_id: str, repositories: dict[str, ComponentRepository] | None = None
+) -> dict:
     domain_key = normalize_domain(domain)
     requested_id = _clean_text(component_id)
     issues: list[dict] = []

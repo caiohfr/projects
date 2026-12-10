@@ -16,10 +16,7 @@ REQUIRES_USER_BASELINE_INPUT = "REQUIRES_USER_BASELINE_INPUT"
 
 def _abc(payload: Mapping[str, Any] | None) -> dict[str, float | None]:
     data = dict(payload or {})
-    return {
-        key: None if data.get(key) is None else float(data[key])
-        for key in ("A", "B", "C")
-    }
+    return {key: None if data.get(key) is None else float(data[key]) for key in ("A", "B", "C")}
 
 
 def _complete(payload: Mapping[str, Any] | None) -> bool:
@@ -85,14 +82,8 @@ def apply_absolute_component_lookup(
         )
 
     baseline = _abc(baseline_component_abc)
-    delta = {
-        key: float(new_component[key]) - float(baseline[key])
-        for key in ("A", "B", "C")
-    }
-    new_total = {
-        key: float(old_total[key]) + delta[key]
-        for key in ("A", "B", "C")
-    }
+    delta = {key: float(new_component[key]) - float(baseline[key]) for key in ("A", "B", "C")}
+    new_total = {key: float(old_total[key]) + delta[key] for key in ("A", "B", "C")}
     return ComponentLookupApplication(
         status="OK",
         recalculate_total_abc=True,

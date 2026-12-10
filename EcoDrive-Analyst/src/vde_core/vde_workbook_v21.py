@@ -76,18 +76,24 @@ def _proposal_badge(domain_state: dict, type_labels: dict[str, str] | None = Non
     proposal_id = str(domain_state.get("id") or "").strip()
     match = re.search(r"(\d+)$", proposal_id)
     prefix = f"Prop #{match.group(1)}" if match else "Prop"
-    label = str(domain_state.get("label") or "").strip() or _proposal_fallback_label(domain_state.get("proposal_type"), type_labels)
+    label = str(domain_state.get("label") or "").strip() or _proposal_fallback_label(
+        domain_state.get("proposal_type"), type_labels
+    )
     if not label:
         return prefix
     return f"{prefix} · {label}"
 
 
-def _normalize_domain_state(domain_key: str, payload: dict | None, *, type_labels: dict[str, str] | None = None) -> dict:
+def _normalize_domain_state(
+    domain_key: str, payload: dict | None, *, type_labels: dict[str, str] | None = None
+) -> dict:
     value = dict(payload or {})
     proposal_type = str(value.get("proposal_type") or value.get("type") or "INHERIT").strip().upper() or "INHERIT"
     mode = str(value.get("mode") or ("inherited" if proposal_type == "INHERIT" else "direct")).strip().lower()
     direct = mode == "direct" and proposal_type != "INHERIT"
-    status = str(value.get("status") or ("Inherited" if not direct else "Draft")).strip() or ("Inherited" if not direct else "Draft")
+    status = str(value.get("status") or ("Inherited" if not direct else "Draft")).strip() or (
+        "Inherited" if not direct else "Draft"
+    )
     notes = value.get("notes") or []
     if not isinstance(notes, list):
         notes = [notes]
@@ -174,7 +180,9 @@ def resolve_v21_column(
         domain_keys = list(inferred)
 
     direct_domains = {
-        domain_key: _normalize_domain_state(domain_key, dict(dict(column.get("domains") or {}).get(domain_key) or {}), type_labels=type_labels)
+        domain_key: _normalize_domain_state(
+            domain_key, dict(dict(column.get("domains") or {}).get(domain_key) or {}), type_labels=type_labels
+        )
         for domain_key in domain_keys
     }
     direct_domains = {key: value for key, value in direct_domains.items() if value["mode"] == "direct"}
@@ -214,7 +222,9 @@ def resolve_v21_column(
 
     proposal_direct_labels = [item["badge_text"] for item in direct_domains.values() if item.get("badge_text")]
     review_status = rollup_v21_statuses([item.get("status") for item in direct_domains.values()], default="Inherited")
-    effective_status = rollup_v21_statuses([item.get("status") for item in effective_domains.values()], default="Inherited")
+    effective_status = rollup_v21_statuses(
+        [item.get("status") for item in effective_domains.values()], default="Inherited"
+    )
     if walk_from_status == "Invalid":
         review_status = rollup_v21_statuses([review_status, "Invalid"], default="Invalid")
         effective_status = rollup_v21_statuses([effective_status, "Invalid"], default="Invalid")
@@ -388,7 +398,9 @@ def resolve_v21_reference_triplet(
         else:
             resolved_values.append(None)
     if all(item not in (None, "") for item in resolved_values):
-        source = "manual_override" if used_manual else ("assume_zero" if used_zero and not used_inherited else "inherited")
+        source = (
+            "manual_override" if used_manual else ("assume_zero" if used_zero and not used_inherited else "inherited")
+        )
         return {
             "values": tuple(resolved_values),
             "source": source,
@@ -436,9 +448,14 @@ def resolve_v21_delta_triplet(
             "local_delta": (None, None, None),
             "accumulated_delta": (None, None, None),
         }
-    local_delta = tuple(float(new_value) - float(reference_value) for new_value, reference_value in zip(new_values, reference_values))
+    local_delta = tuple(
+        float(new_value) - float(reference_value) for new_value, reference_value in zip(new_values, reference_values)
+    )
     if original_baseline_values and all(item not in (None, "") for item in original_baseline_values):
-        accumulated_delta = tuple(float(new_value) - float(baseline_value) for new_value, baseline_value in zip(new_values, original_baseline_values))
+        accumulated_delta = tuple(
+            float(new_value) - float(baseline_value)
+            for new_value, baseline_value in zip(new_values, original_baseline_values)
+        )
     else:
         accumulated_delta = (None, None, None)
     return {

@@ -12,11 +12,46 @@ from src.vde_core.test_mass import (
 from src.vde_core.vde_setup_service import EPA_TEST_MASS_DEFAULT_DELTA_KG
 
 EPA_INERTIA_CLASSES = [
-    454.0, 510.0, 567.0, 624.0, 680.0, 737.0, 794.0, 850.0, 907.0, 964.0, 1021.0, 1077.0,
-    1134.0, 1191.0, 1247.0, 1304.0, 1361.0, 1417.0, 1474.0, 1531.0, 1588.0, 1644.0, 1701.0,
-    1758.0, 1814.0, 1928.0, 2041.0, 2155.0, 2268.0, 2381.0, 2495.0, 2722.0, 2948.0, 3175.0,
-    3402.0, 3856.0, 4082.0,
+    454.0,
+    510.0,
+    567.0,
+    624.0,
+    680.0,
+    737.0,
+    794.0,
+    850.0,
+    907.0,
+    964.0,
+    1021.0,
+    1077.0,
+    1134.0,
+    1191.0,
+    1247.0,
+    1304.0,
+    1361.0,
+    1417.0,
+    1474.0,
+    1531.0,
+    1588.0,
+    1644.0,
+    1701.0,
+    1758.0,
+    1814.0,
+    1928.0,
+    2041.0,
+    2155.0,
+    2268.0,
+    2381.0,
+    2495.0,
+    2722.0,
+    2948.0,
+    3175.0,
+    3402.0,
+    3856.0,
+    4082.0,
 ]
+
+
 def resolve_mass_proposal(source_snapshot, proposal_type, inputs) -> dict:
     source = deepcopy(dict(source_snapshot or {}))
     cleaned_inputs = deepcopy(dict(inputs or {}))
@@ -25,17 +60,41 @@ def resolve_mass_proposal(source_snapshot, proposal_type, inputs) -> dict:
     resolved = {
         "mass_kg": _to_float(_first_value(cleaned_inputs, "mass_kg", source=source, aliases=("curb_mass_kg",))),
         "current_curb_mass_kg": _to_float(_first_value(cleaned_inputs, "current_curb_mass_kg", source=source)),
-        "target_curb_mass_kg": _to_float(_first_input_value(cleaned_inputs, "target_curb_mass_kg", aliases=("mass_kg", "curb_mass_kg"))),
-        "test_mass_kg": _to_float(_first_value(cleaned_inputs, "test_mass_kg", source=source, aliases=("effective_test_mass_kg",))),
+        "target_curb_mass_kg": _to_float(
+            _first_input_value(cleaned_inputs, "target_curb_mass_kg", aliases=("mass_kg", "curb_mass_kg"))
+        ),
+        "test_mass_kg": _to_float(
+            _first_value(cleaned_inputs, "test_mass_kg", source=source, aliases=("effective_test_mass_kg",))
+        ),
         "test_mass_basis": _first_value(cleaned_inputs, "test_mass_basis", source=source, aliases=("vde_mass_basis",)),
         "tire_load_mass_basis": _first_value(cleaned_inputs, "tire_load_mass_basis", source=source),
-        "weight_dist_fr_pct": _to_float(_first_value(cleaned_inputs, "weight_dist_fr_pct", source=source, aliases=("fr_weight_pct",))),
-        "inertia_class": _to_float(_first_value(cleaned_inputs, "inertia_class", source=source, aliases=("TWC_kg", "twc_kg", "etw_kg", "prep_inertia_class"))),
+        "weight_dist_fr_pct": _to_float(
+            _first_value(cleaned_inputs, "weight_dist_fr_pct", source=source, aliases=("fr_weight_pct",))
+        ),
+        "inertia_class": _to_float(
+            _first_value(
+                cleaned_inputs,
+                "inertia_class",
+                source=source,
+                aliases=("TWC_kg", "twc_kg", "etw_kg", "prep_inertia_class"),
+            )
+        ),
         "payload_kg": _to_float(_first_value(cleaned_inputs, "payload_kg", source=source)),
-        "options_kg": _to_float(_first_value(cleaned_inputs, "options_kg", source=source, aliases=("optional_weight_kg",))),
+        "options_kg": _to_float(
+            _first_value(cleaned_inputs, "options_kg", source=source, aliases=("optional_weight_kg",))
+        ),
         "gvwr_kg": _to_float(_first_value(cleaned_inputs, "gvwr_kg", source=source, aliases=("GVWR_kg",))),
-        "gcwr_kg": _to_float(_first_value(cleaned_inputs, "gcwr_kg", source=source, aliases=("GCWR_kg", "mass_profile_gcwr_kg"))),
-        "trailer_mass_kg": _to_float(_first_value(cleaned_inputs, "trailer_mass_kg", source=source, aliases=("trailer_weight_kg", "mass_profile_trailer_mass_kg"))),
+        "gcwr_kg": _to_float(
+            _first_value(cleaned_inputs, "gcwr_kg", source=source, aliases=("GCWR_kg", "mass_profile_gcwr_kg"))
+        ),
+        "trailer_mass_kg": _to_float(
+            _first_value(
+                cleaned_inputs,
+                "trailer_mass_kg",
+                source=source,
+                aliases=("trailer_weight_kg", "mass_profile_trailer_mass_kg"),
+            )
+        ),
         "vehicle_mass_at_gcwr": _to_float(_first_value(cleaned_inputs, "vehicle_mass_at_gcwr", source=source)),
         "trailer_A": _to_float(_first_value(cleaned_inputs, "trailer_A", source=source)),
         "trailer_B": _to_float(_first_value(cleaned_inputs, "trailer_B", source=source)),
@@ -51,10 +110,16 @@ def resolve_mass_proposal(source_snapshot, proposal_type, inputs) -> dict:
         "test_mass_high_kg": _to_float(_first_value(cleaned_inputs, "test_mass_high_kg", source=source)),
         "mass_intention": str(_first_value(cleaned_inputs, "mass_intention", source=source) or ""),
         "legislation": str(_first_value(cleaned_inputs, "legislation", source=source) or ""),
-        "trailer_roadload_status": str(_first_value(cleaned_inputs, "trailer_roadload_status", source=source) or "Not used"),
+        "trailer_roadload_status": str(
+            _first_value(cleaned_inputs, "trailer_roadload_status", source=source) or "Not used"
+        ),
         "target_twc_interval": _first_value(cleaned_inputs, "target_twc_interval", source=source),
-        "target_twc_lower_bound_exclusive": _to_float(_first_value(cleaned_inputs, "target_twc_lower_bound_exclusive", source=source)),
-        "target_twc_upper_bound_inclusive": _to_float(_first_value(cleaned_inputs, "target_twc_upper_bound_inclusive", source=source)),
+        "target_twc_lower_bound_exclusive": _to_float(
+            _first_value(cleaned_inputs, "target_twc_lower_bound_exclusive", source=source)
+        ),
+        "target_twc_upper_bound_inclusive": _to_float(
+            _first_value(cleaned_inputs, "target_twc_upper_bound_inclusive", source=source)
+        ),
     }
     issues: list[dict] = []
 
@@ -65,13 +130,21 @@ def resolve_mass_proposal(source_snapshot, proposal_type, inputs) -> dict:
 
     if proposal_type == "EPA_STATUS":
         resolved["mass_intention"] = "EPA_STATUS"
-        twc = _to_float(_first_nonblank(resolved.get("inertia_class"), _first_value(cleaned_inputs, "inertia_class", source=source)))
+        twc = _to_float(
+            _first_nonblank(resolved.get("inertia_class"), _first_value(cleaned_inputs, "inertia_class", source=source))
+        )
         if twc is None:
             issues.append(_issue("missing", "epa_target_missing", "Current EPA ETW / TWC is unavailable."))
         resolved["inertia_class"] = twc
-        resolved["mass_kg"] = _to_float(_first_value(cleaned_inputs, "mass_kg", source=source, aliases=("curb_mass_kg",)))
-        resolved["test_mass_kg"] = _to_float(_first_value(cleaned_inputs, "test_mass_kg", source=source, aliases=("effective_test_mass_kg",)))
-        resolved["test_mass_basis"] = _first_value(cleaned_inputs, "test_mass_basis", source=source, aliases=("vde_mass_basis",))
+        resolved["mass_kg"] = _to_float(
+            _first_value(cleaned_inputs, "mass_kg", source=source, aliases=("curb_mass_kg",))
+        )
+        resolved["test_mass_kg"] = _to_float(
+            _first_value(cleaned_inputs, "test_mass_kg", source=source, aliases=("effective_test_mass_kg",))
+        )
+        resolved["test_mass_basis"] = _first_value(
+            cleaned_inputs, "test_mass_basis", source=source, aliases=("vde_mass_basis",)
+        )
         resolved["mass_rule_notes"] = "Using inherited EPA state."
         resolved["current_curb_mass_kg"] = _to_float(source.get("mass_kg"))
         return _result(resolved, issues)
@@ -99,7 +172,9 @@ def resolve_mass_proposal(source_snapshot, proposal_type, inputs) -> dict:
         resolved["target_curb_mass_kg"] = target_curb_mass
         resolved["mass_kg"] = target_curb_mass
         if not step:
-            issues.append(_issue("invalid", "curb_mass_out_of_table", "Curb mass is outside the canonical EPA TWC table."))
+            issues.append(
+                _issue("invalid", "curb_mass_out_of_table", "Curb mass is outside the canonical EPA TWC table.")
+            )
             return _result(resolved, issues)
 
         explicit_test_mass_state = _optional_numeric_input_state(cleaned_inputs, "test_mass_kg")
@@ -110,11 +185,15 @@ def resolve_mass_proposal(source_snapshot, proposal_type, inputs) -> dict:
                 return _result(resolved, issues)
             explicit_test_mass = float(explicit_test_mass_state["value"])
             if explicit_test_mass <= 0:
-                issues.append(_issue("invalid", "test_mass_nonpositive", "Explicit test mass must be greater than zero."))
+                issues.append(
+                    _issue("invalid", "test_mass_nonpositive", "Explicit test mass must be greater than zero.")
+                )
                 return _result(resolved, issues)
 
         resolved["inertia_class"] = step["inertia_class_kg"]
-        resolved["test_mass_kg"] = explicit_test_mass if explicit_test_mass is not None else target_curb_mass + EPA_TEST_MASS_DEFAULT_DELTA_KG
+        resolved["test_mass_kg"] = (
+            explicit_test_mass if explicit_test_mass is not None else target_curb_mass + EPA_TEST_MASS_DEFAULT_DELTA_KG
+        )
         resolved["test_mass_basis"] = "PHYSICAL_TEST_MASS"
         resolved["target_twc_lower_bound_exclusive"] = step.get("lower_bound_exclusive")
         resolved["target_twc_upper_bound_inclusive"] = step.get("upper_bound_inclusive")
@@ -127,14 +206,23 @@ def resolve_mass_proposal(source_snapshot, proposal_type, inputs) -> dict:
 
     if proposal_type in {"MASS_TWC_SHIFT", "EPA_PLUS_1_TWC"}:
         resolved["mass_intention"] = "EPA_PLUS_1_TWC"
-        reference_mass = _to_float(_first_value(cleaned_inputs, "reference_mass_kg", source=source, aliases=("inertia_class", "TWC_kg", "twc_kg", "prep_inertia_class")))
+        reference_mass = _to_float(
+            _first_value(
+                cleaned_inputs,
+                "reference_mass_kg",
+                source=source,
+                aliases=("inertia_class", "TWC_kg", "twc_kg", "prep_inertia_class"),
+            )
+        )
         if reference_mass is None:
             reference_mass = resolved.get("inertia_class")
         target_mass = resolved.get("target_mass_kg")
         if target_mass is None:
             shift_steps = _to_float(resolved.get("shift_steps"))
             if reference_mass is not None and shift_steps is not None:
-                target_mass = _shift_epa_inertia_class(reference_mass, int(shift_steps), str(resolved.get("target_side") or "Up"))
+                target_mass = _shift_epa_inertia_class(
+                    reference_mass, int(shift_steps), str(resolved.get("target_side") or "Up")
+                )
         if target_mass is None:
             issues.append(_issue("missing", "epa_shift_target_missing", "Target ETW / TWC could not be resolved."))
         resolved["target_mass_kg"] = target_mass
@@ -234,13 +322,25 @@ def resolve_mass_proposal(source_snapshot, proposal_type, inputs) -> dict:
             issues.append(_issue("missing", "trailer_mass_missing", "Trailer mass is required."))
         else:
             resolved["vehicle_mass_at_gcwr"] = gcwr - trailer_mass
-            trailer_complete = all(_to_float(resolved.get(key)) is not None for key in ("trailer_A", "trailer_B", "trailer_C"))
+            trailer_complete = all(
+                _to_float(resolved.get(key)) is not None for key in ("trailer_A", "trailer_B", "trailer_C")
+            )
             resolved["trailer_roadload_status"] = "OK" if trailer_complete else "Missing"
             if trailer_mass >= gcwr:
                 issues.append(_issue("invalid", "trailer_mass_invalid", "Trailer mass must be lower than GCWR."))
-            elif curb_mass is not None and resolved["vehicle_mass_at_gcwr"] is not None and resolved["vehicle_mass_at_gcwr"] < curb_mass:
-                issues.append(_issue("invalid", "vehicle_mass_below_curb", "Vehicle mass at GCWR cannot be lower than curb mass."))
-            elif gvwr is not None and resolved["vehicle_mass_at_gcwr"] is not None and resolved["vehicle_mass_at_gcwr"] > gvwr:
+            elif (
+                curb_mass is not None
+                and resolved["vehicle_mass_at_gcwr"] is not None
+                and resolved["vehicle_mass_at_gcwr"] < curb_mass
+            ):
+                issues.append(
+                    _issue("invalid", "vehicle_mass_below_curb", "Vehicle mass at GCWR cannot be lower than curb mass.")
+                )
+            elif (
+                gvwr is not None
+                and resolved["vehicle_mass_at_gcwr"] is not None
+                and resolved["vehicle_mass_at_gcwr"] > gvwr
+            ):
                 issues.append(_issue("review", "vehicle_mass_above_gvwr", "Vehicle mass at GCWR exceeds GVWR."))
             elif not trailer_complete:
                 issues.append(_issue("missing", "trailer_roadload_incomplete", "Trailer roadload requires A, B and C."))
@@ -264,7 +364,9 @@ def _result(resolved: dict, issues: list[dict]) -> dict:
     _populate_canonical_mass_state(normalized)
     status = _status_from_issues(issues)
     normalized["mass_rule_status"] = status
-    normalized["mass_rule_notes"] = _first_issue_message(issues) if issues else str(normalized.get("mass_rule_notes") or "Resolved.")
+    normalized["mass_rule_notes"] = (
+        _first_issue_message(issues) if issues else str(normalized.get("mass_rule_notes") or "Resolved.")
+    )
     return {
         "resolved_snapshot": normalized,
         "resolved_test_mass_kg": normalized.get("test_mass_kg"),
@@ -314,7 +416,11 @@ def _populate_canonical_mass_state(resolved: dict) -> None:
         vde_mass = test_mass if test_mass is not None else curb
         vde_basis = str(resolved.get("test_mass_basis") or "TEST_MASS").strip().upper()
         if str(resolved.get("legislation") or "").strip().upper() == "EPA":
-            tire_mass = inertia if inertia is not None else (inertia_class_from_mass(curb) if curb is not None and curb > 0 else None)
+            tire_mass = (
+                inertia
+                if inertia is not None
+                else (inertia_class_from_mass(curb) if curb is not None and curb > 0 else None)
+            )
             tire_basis = "TWC"
         else:
             tire_mass, tire_basis = vde_mass, vde_basis

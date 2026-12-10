@@ -174,7 +174,9 @@ def _resolve_energy_basis(req: FuelEstimateRequest) -> tuple[float | None, str, 
     return None, basis, phase_outputs, warnings
 
 
-def _physics_simple(req: FuelEstimateRequest, vde_mj_per_km: float | None) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
+def _physics_simple(
+    req: FuelEstimateRequest, vde_mj_per_km: float | None
+) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
     warnings: list[str] = []
     outputs = {
         "fuel_l_100km": None,
@@ -223,7 +225,7 @@ def _physics_simple(req: FuelEstimateRequest, vde_mj_per_km: float | None) -> tu
         if eta_pt and eta_pt > 0 and lhv and lhv > 0:
             fuel_l_100km = (vde_mj_per_km / eta_pt) / lhv * 100.0
             outputs["fuel_l_100km"] = (1.0 - utility_factor) * fuel_l_100km
-            outputs["gco2_km"] = ((outputs["fuel_l_100km"] / 100.0) * gco2_per_l)
+            outputs["gco2_km"] = (outputs["fuel_l_100km"] / 100.0) * gco2_per_l
         else:
             warnings.append("eta_pt_est_missing")
         if bev_eff and bev_eff > 0:
@@ -240,7 +242,7 @@ def _physics_simple(req: FuelEstimateRequest, vde_mj_per_km: float | None) -> tu
         return outputs, assumptions, warnings
 
     outputs["fuel_l_100km"] = (vde_mj_per_km / eta_pt) / lhv * 100.0
-    outputs["gco2_km"] = ((outputs["fuel_l_100km"] / 100.0) * gco2_per_l)
+    outputs["gco2_km"] = (outputs["fuel_l_100km"] / 100.0) * gco2_per_l
     return outputs, assumptions, warnings
 
 
@@ -260,17 +262,21 @@ def _manual_imported(req: FuelEstimateRequest) -> tuple[dict[str, Any], dict[str
     )
 
 
-def _regression_existing(req: FuelEstimateRequest, vde_mj_per_km: float | None) -> tuple[dict[str, Any], dict[str, Any], list[str], str]:
+def _regression_existing(
+    req: FuelEstimateRequest, vde_mj_per_km: float | None
+) -> tuple[dict[str, Any], dict[str, Any], list[str], str]:
     warnings: list[str] = []
     runner = req.model_options.get("regression_runner")
     if callable(runner):
         data = runner(req.to_dict(), vde_mj_per_km)
         outputs = dict(data or {})
-        outputs.update({
-            "fuel_l_100km": _to_float((data or {}).get("fuel_l_100km")),
-            "energy_Wh_km": _to_float((data or {}).get("energy_Wh_km")),
-            "gco2_km": _to_float((data or {}).get("gco2_km")),
-        })
+        outputs.update(
+            {
+                "fuel_l_100km": _to_float((data or {}).get("fuel_l_100km")),
+                "energy_Wh_km": _to_float((data or {}).get("energy_Wh_km")),
+                "gco2_km": _to_float((data or {}).get("gco2_km")),
+            }
+        )
         assumptions = dict((data or {}).get("assumptions") or {})
         warnings.extend(list((data or {}).get("warnings") or []))
         assumptions.setdefault("runner", "custom")

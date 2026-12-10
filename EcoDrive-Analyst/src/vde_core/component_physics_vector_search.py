@@ -61,16 +61,18 @@ def load_all_component_references(path: Path) -> list[Reference]:
             domain = _token(row.get("domain"))
             if domain not in {"BRAKE", "TRANSMISSION", "AXLE", "HUB_BEARING"}:
                 continue
-            rows.append(Reference(
-                component_id=str(row["component_id"]),
-                resolution_id=str(row["component_resolution_id"]),
-                domain=domain,
-                application_class=_token(row.get("application_class")) or "",
-                drive=_token(row.get("drive_architecture")) or "",
-                position=_token(row.get("position")),
-                abc=(float(row["A_N"]), float(row["B_N_per_kph"]), float(row["C_N_per_kph2"])),
-                population_n=int(row["population_n"]) if row.get("population_n") else None,
-            ))
+            rows.append(
+                Reference(
+                    component_id=str(row["component_id"]),
+                    resolution_id=str(row["component_resolution_id"]),
+                    domain=domain,
+                    application_class=_token(row.get("application_class")) or "",
+                    drive=_token(row.get("drive_architecture")) or "",
+                    position=_token(row.get("position")),
+                    abc=(float(row["A_N"]), float(row["B_N_per_kph"]), float(row["C_N_per_kph2"])),
+                    population_n=int(row["population_n"]) if row.get("population_n") else None,
+                )
+            )
     return sorted(rows, key=lambda item: (item.domain, item.component_id))
 
 
@@ -95,7 +97,11 @@ def load_aggregate_slots(connection, vde_ids: Iterable[int]) -> dict[int, dict[s
     result: dict[int, dict[str, dict[str, Any]]] = defaultdict(dict)
     for raw in connection.execute(sql, (*ids, ESTIMATOR_VERSION)):
         row = dict(raw)
-        row["abc"] = (float(row["resolved_A_N"]), float(row["resolved_B_N_per_kph"]), float(row["resolved_C_N_per_kph2"]))
+        row["abc"] = (
+            float(row["resolved_A_N"]),
+            float(row["resolved_B_N_per_kph"]),
+            float(row["resolved_C_N_per_kph2"]),
+        )
         row["provenance"] = json.loads(row.get("provenance_json") or "{}")
         result[int(row["vde_id"])][str(row["boundary"])] = row
     return result
@@ -141,7 +147,10 @@ def resolve_application_class(vehicle: dict[str, Any]) -> dict[str, Any]:
 
 
 def generate_transmission_pool(
-    vehicle: dict[str, Any], references: list[ApplicabilityReference], *, limit: int = 5,
+    vehicle: dict[str, Any],
+    references: list[ApplicabilityReference],
+    *,
+    limit: int = 5,
 ) -> list[CandidateVector]:
     vectors: list[CandidateVector] = []
     for item in references:
@@ -154,20 +163,30 @@ def generate_transmission_pool(
         features = dict(vector.feature_vector)
         features["powertrain_architecture"] = vehicle.get("architecture")
         features["transmission_family"] = "MISSING_IN_SYNTHETIC_REFERENCE"
-        vectors.append(CandidateVector(
-            **{**vector.__dict__, "feature_vector": features,
-               "reason_codes": tuple((*vector.reason_codes, "TRANSMISSION_FAMILY_METADATA_MISSING")),
-               "boundary_assumption": "TRANSMISSION_ALLOCATED_WITHIN_DRIVETRAIN_AGGREGATE"}
-        ))
+        vectors.append(
+            CandidateVector(
+                **{
+                    **vector.__dict__,
+                    "feature_vector": features,
+                    "reason_codes": tuple((*vector.reason_codes, "TRANSMISSION_FAMILY_METADATA_MISSING")),
+                    "boundary_assumption": "TRANSMISSION_ALLOCATED_WITHIN_DRIVETRAIN_AGGREGATE",
+                }
+            )
+        )
     return _rank_unique(vectors, limit)
 
 
 def build_master_pools(
-    vehicle: dict[str, Any], references: list[ApplicabilityReference],
-    tire_references: list[dict[str, Any]], historical_tires: list[dict[str, Any]],
+    vehicle: dict[str, Any],
+    references: list[ApplicabilityReference],
+    tire_references: list[dict[str, Any]],
+    historical_tires: list[dict[str, Any]],
 ) -> dict[str, list[CandidateVector]]:
     base = build_candidate_pools(
-        vehicle, references, tire_references, historical_tires,
+        vehicle,
+        references,
+        tire_references,
+        historical_tires,
         caps={"TIRE": 5, "BRAKE": 5, "HUB_BEARING": 5, "AXLE": 5},
     )
     base["TRANSMISSION"] = generate_transmission_pool(vehicle, references, limit=5)
@@ -175,7 +194,8 @@ def build_master_pools(
 
 
 def truncate_pools(
-    pools: dict[str, list[CandidateVector]], caps: dict[str, int],
+    pools: dict[str, list[CandidateVector]],
+    caps: dict[str, int],
 ) -> dict[str, list[CandidateVector]]:
     return {domain: list(values[: caps.get(domain, len(values))]) for domain, values in pools.items()}
 
@@ -186,8 +206,11 @@ def _combination_id(vde_id: int, aggregate: str, vectors: list[CandidateVector])
 
 
 def search_aggregate(
-    vehicle: dict[str, Any], aggregate_name: str, aggregate_abc: tuple[float, float, float],
-    pools: dict[str, list[CandidateVector]], domains: tuple[str, ...],
+    vehicle: dict[str, Any],
+    aggregate_name: str,
+    aggregate_abc: tuple[float, float, float],
+    pools: dict[str, list[CandidateVector]],
+    domains: tuple[str, ...],
 ) -> tuple[list[dict[str, Any]], dict[str, Any] | None, dict[str, Any]]:
     complete_pool = all(bool(pools.get(domain)) for domain in domains)
     choices = [pools.get(domain) or [None] for domain in domains]
@@ -214,33 +237,48 @@ def search_aggregate(
             residuals.append(unresolved / max(abs(aggregate_force), 1e-9) * 100.0)
         vector_map = {domain: (vector.vector_id if vector else None) for domain, vector in zip(domains, selected)}
         row = {
-            "vde_id": vehicle["vde_id"], "aggregate": aggregate_name,
+            "vde_id": vehicle["vde_id"],
+            "aggregate": aggregate_name,
             "combination_id": _combination_id(int(vehicle["vde_id"]), aggregate_name, vectors),
             **{f"{domain.lower()}_vector": vector_map.get(domain) for domain in domains},
-            "component_count": len(vectors), "build_status": "FULL_BUILDUP" if complete_pool else "PARTIAL_BUILDUP",
+            "component_count": len(vectors),
+            "build_status": "FULL_BUILDUP" if complete_pool else "PARTIAL_BUILDUP",
             "compatibility_score": sum(vector.compatibility_score for vector in vectors),
-            "closure_status": closure["status"], "max_overshoot_pct": closure["max_overshoot_pct"],
+            "closure_status": closure["status"],
+            "max_overshoot_pct": closure["max_overshoot_pct"],
             "median_unresolved_residual_pct": median(residuals),
             "p90_unresolved_residual_pct": _percentile(residuals, 0.9),
             "median_explained_pct": 100.0 - median(residuals),
-            "other_unresolved_vector_json": json.dumps([round(value, 9) for value in residual_vector], separators=(",", ":")),
+            "other_unresolved_vector_json": json.dumps(
+                [round(value, 9) for value in residual_vector], separators=(",", ":")
+            ),
             "other_minor_unresolved_vector_json": (
                 json.dumps([round(value, 9) for value in residual_vector], separators=(",", ":"))
-                if aggregate_name == "ROLLING_MINOR" else None
+                if aggregate_name == "ROLLING_MINOR"
+                else None
             ),
             "other_driveline_unresolved_vector_json": (
                 json.dumps([round(value, 9) for value in residual_vector], separators=(",", ":"))
-                if aggregate_name != "ROLLING_MINOR" else None
+                if aggregate_name != "ROLLING_MINOR"
+                else None
             ),
-            "closure_error_vector_json": json.dumps([round(value, 9) for value in closure_vector], separators=(",", ":")),
-            "method": "SYNTHETIC_VECTOR_MATCHED", "fidelity": "SURROGATE_COMPONENT_DECOMPOSITION",
-            "estimate_status": "CONDITIONAL", "scaled": 0,
+            "closure_error_vector_json": json.dumps(
+                [round(value, 9) for value in closure_vector], separators=(",", ":")
+            ),
+            "method": "SYNTHETIC_VECTOR_MATCHED",
+            "fidelity": "SURROGATE_COMPONENT_DECOMPOSITION",
+            "estimate_status": "CONDITIONAL",
+            "scaled": 0,
         }
         accepted.append(row)
-    accepted.sort(key=lambda row: (
-        -float(row["compatibility_score"]), float(row["median_unresolved_residual_pct"]),
-        float(row["max_overshoot_pct"]), row["combination_id"],
-    ))
+    accepted.sort(
+        key=lambda row: (
+            -float(row["compatibility_score"]),
+            float(row["median_unresolved_residual_pct"]),
+            float(row["max_overshoot_pct"]),
+            row["combination_id"],
+        )
+    )
     for rank, row in enumerate(accepted, 1):
         row["rank"] = rank
     diagnostics = {"complete_pool": int(complete_pool), "tested": tested, "accepted": len(accepted)}
@@ -248,9 +286,12 @@ def search_aggregate(
 
 
 def shuffle_pools(
-    pools_by_vde: dict[int, dict[str, list[CandidateVector]]], domains: tuple[str, ...],
+    pools_by_vde: dict[int, dict[str, list[CandidateVector]]],
+    domains: tuple[str, ...],
 ) -> dict[int, dict[str, list[CandidateVector]]]:
-    result = {vde_id: {domain: list(values) for domain, values in pools.items()} for vde_id, pools in pools_by_vde.items()}
+    result = {
+        vde_id: {domain: list(values) for domain, values in pools.items()} for vde_id, pools in pools_by_vde.items()
+    }
     for domain in domains:
         groups: dict[int, list[int]] = defaultdict(list)
         for vde_id, pools in pools_by_vde.items():
@@ -282,25 +323,41 @@ def _candidate_rows(vde_id: int, pools: dict[str, list[CandidateVector]]) -> lis
     for domain in ("TIRE", "BRAKE", "HUB_BEARING", "TRANSMISSION", "AXLE"):
         for rank, vector in enumerate(pools.get(domain, []), 1):
             matched = [key for key, value in vector.feature_vector.items() if value is True]
-            missing = [key for key, value in vector.feature_vector.items() if isinstance(value, str) and ("MISSING" in value or "UNKNOWN" in value)]
+            missing = [
+                key
+                for key, value in vector.feature_vector.items()
+                if isinstance(value, str) and ("MISSING" in value or "UNKNOWN" in value)
+            ]
             grade = "A" if vector.compatibility_score >= 85 else ("B" if vector.compatibility_score >= 65 else "C")
-            rows.append({
-                "vde_id": vde_id, "domain": domain, "candidate_rank": rank,
-                "candidate_id": vector.vector_id, "reference_ids": ";".join(vector.reference_ids),
-                "compatibility_score": vector.compatibility_score, "compatibility_grade": grade,
-                "matched_dimensions": ";".join(sorted(matched)), "missing_dimensions": ";".join(sorted(missing)),
-                "reason_codes": ";".join(vector.reason_codes), "provenance": vector.provenance,
-                "boundary_assumption": vector.boundary_assumption, "A_N": vector.abc[0],
-                "B_N_per_kph": vector.abc[1], "C_N_per_kph2": vector.abc[2],
-                "closure_used_in_eligibility": 0,
-                "within_nominal_pool": int(rank <= NOMINAL_CAPS[domain]),
-            })
+            rows.append(
+                {
+                    "vde_id": vde_id,
+                    "domain": domain,
+                    "candidate_rank": rank,
+                    "candidate_id": vector.vector_id,
+                    "reference_ids": ";".join(vector.reference_ids),
+                    "compatibility_score": vector.compatibility_score,
+                    "compatibility_grade": grade,
+                    "matched_dimensions": ";".join(sorted(matched)),
+                    "missing_dimensions": ";".join(sorted(missing)),
+                    "reason_codes": ";".join(vector.reason_codes),
+                    "provenance": vector.provenance,
+                    "boundary_assumption": vector.boundary_assumption,
+                    "A_N": vector.abc[0],
+                    "B_N_per_kph": vector.abc[1],
+                    "C_N_per_kph2": vector.abc[2],
+                    "closure_used_in_eligibility": 0,
+                    "within_nominal_pool": int(rank <= NOMINAL_CAPS[domain]),
+                }
+            )
     return rows
 
 
 def _run_search_set(
-    vehicles: list[dict[str, Any]], boundaries: dict[int, dict[str, Any]],
-    pools_by_vde: dict[int, dict[str, list[CandidateVector]]], caps: dict[str, int],
+    vehicles: list[dict[str, Any]],
+    boundaries: dict[int, dict[str, Any]],
+    pools_by_vde: dict[int, dict[str, list[CandidateVector]]],
+    caps: dict[str, int],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     rolling_selected: list[dict[str, Any]] = []
     drivetrain_selected: list[dict[str, Any]] = []
@@ -309,8 +366,12 @@ def _run_search_set(
         vde_id = int(vehicle["vde_id"])
         boundary = boundaries[vde_id]
         if boundary["boundary_class"] == "BOUNDARY_UNKNOWN":
-            records.append({"vde_id": vde_id, "aggregate": "ROLLING_MINOR", "eligible": 0, "complete_pool": 0, "selected": None})
-            records.append({"vde_id": vde_id, "aggregate": "DRIVETRAIN", "eligible": 0, "complete_pool": 0, "selected": None})
+            records.append(
+                {"vde_id": vde_id, "aggregate": "ROLLING_MINOR", "eligible": 0, "complete_pool": 0, "selected": None}
+            )
+            records.append(
+                {"vde_id": vde_id, "aggregate": "DRIVETRAIN", "eligible": 0, "complete_pool": 0, "selected": None}
+            )
             continue
         pools = truncate_pools(pools_by_vde[vde_id], caps)
         rolling_all, rolling_best, rolling_diag = search_aggregate(
@@ -324,14 +385,26 @@ def _run_search_set(
             rolling_selected.append(rolling_best)
         if drivetrain_best:
             drivetrain_selected.append(drivetrain_best)
-        records.extend([
-            {"vde_id": vde_id, "aggregate": "ROLLING_MINOR", "eligible": 1,
-             "complete_pool": rolling_diag["complete_pool"], "selected": rolling_best,
-             "accepted_combinations": rolling_all},
-            {"vde_id": vde_id, "aggregate": "DRIVETRAIN", "eligible": 1,
-             "complete_pool": drivetrain_diag["complete_pool"], "selected": drivetrain_best,
-             "accepted_combinations": drivetrain_all},
-        ])
+        records.extend(
+            [
+                {
+                    "vde_id": vde_id,
+                    "aggregate": "ROLLING_MINOR",
+                    "eligible": 1,
+                    "complete_pool": rolling_diag["complete_pool"],
+                    "selected": rolling_best,
+                    "accepted_combinations": rolling_all,
+                },
+                {
+                    "vde_id": vde_id,
+                    "aggregate": "DRIVETRAIN",
+                    "eligible": 1,
+                    "complete_pool": drivetrain_diag["complete_pool"],
+                    "selected": drivetrain_best,
+                    "accepted_combinations": drivetrain_all,
+                },
+            ]
+        )
     return rolling_selected, drivetrain_selected, records
 
 
@@ -339,13 +412,21 @@ def aggregate_kpis(records: list[dict[str, Any]], aggregate: str) -> dict[str, A
     subset = [row for row in records if row["aggregate"] == aggregate]
     eligible = [row for row in subset if row["eligible"]]
     complete = [row for row in eligible if row["complete_pool"]]
-    accepted_complete = [row["selected"] for row in complete if row.get("selected") and row["selected"]["build_status"] == "FULL_BUILDUP"]
-    partial = [row["selected"] for row in eligible if row.get("selected") and row["selected"]["build_status"] == "PARTIAL_BUILDUP"]
+    accepted_complete = [
+        row["selected"] for row in complete if row.get("selected") and row["selected"]["build_status"] == "FULL_BUILDUP"
+    ]
+    partial = [
+        row["selected"]
+        for row in eligible
+        if row.get("selected") and row["selected"]["build_status"] == "PARTIAL_BUILDUP"
+    ]
     residuals = [float(row["median_unresolved_residual_pct"]) for row in accepted_complete]
     overshoots = [float(row["max_overshoot_pct"]) for row in accepted_complete]
     return {
-        "eligible_vdes": len(eligible), "complete_candidate_pools": len(complete),
-        "accepted_complete_builds": len(accepted_complete), "partial_builds": len(partial),
+        "eligible_vdes": len(eligible),
+        "complete_candidate_pools": len(complete),
+        "accepted_complete_builds": len(accepted_complete),
+        "partial_builds": len(partial),
         "boundary_unknown": len(subset) - len(eligible),
         "complete_pool_availability_rate_pct": 100.0 * len(complete) / len(eligible) if eligible else 0.0,
         "physical_acceptance_rate_pct": 100.0 * len(accepted_complete) / len(complete) if complete else 0.0,
@@ -358,7 +439,10 @@ def aggregate_kpis(records: list[dict[str, Any]], aggregate: str) -> dict[str, A
 
 
 def _summary_groups(
-    vehicles: list[dict[str, Any]], boundaries: dict[int, dict[str, Any]], records: list[dict[str, Any]], key: str,
+    vehicles: list[dict[str, Any]],
+    boundaries: dict[int, dict[str, Any]],
+    records: list[dict[str, Any]],
+    key: str,
 ) -> list[dict[str, Any]]:
     by_vde = {(row["vde_id"], row["aggregate"]): row for row in records}
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -370,21 +454,35 @@ def _summary_groups(
         ids = [int(vehicle["vde_id"]) for vehicle in group]
         rolling = [by_vde[(value, "ROLLING_MINOR")] for value in ids]
         drive = [by_vde[(value, "DRIVETRAIN")] for value in ids]
-        rows.append({
-            key: label, "vde_count": len(ids),
-            "boundary_compatible": sum(boundaries[value]["boundary_class"] != "BOUNDARY_UNKNOWN" for value in ids),
-            "rolling_complete_pools": sum(row["complete_pool"] for row in rolling),
-            "rolling_selected_full": sum(bool(row.get("selected") and row["selected"]["build_status"] == "FULL_BUILDUP") for row in rolling),
-            "rolling_selected_partial": sum(bool(row.get("selected") and row["selected"]["build_status"] == "PARTIAL_BUILDUP") for row in rolling),
-            "drivetrain_complete_pools": sum(row["complete_pool"] for row in drive),
-            "drivetrain_selected_full": sum(bool(row.get("selected") and row["selected"]["build_status"] == "FULL_BUILDUP") for row in drive),
-            "drivetrain_selected_partial": sum(bool(row.get("selected") and row["selected"]["build_status"] == "PARTIAL_BUILDUP") for row in drive),
-        })
+        rows.append(
+            {
+                key: label,
+                "vde_count": len(ids),
+                "boundary_compatible": sum(boundaries[value]["boundary_class"] != "BOUNDARY_UNKNOWN" for value in ids),
+                "rolling_complete_pools": sum(row["complete_pool"] for row in rolling),
+                "rolling_selected_full": sum(
+                    bool(row.get("selected") and row["selected"]["build_status"] == "FULL_BUILDUP") for row in rolling
+                ),
+                "rolling_selected_partial": sum(
+                    bool(row.get("selected") and row["selected"]["build_status"] == "PARTIAL_BUILDUP")
+                    for row in rolling
+                ),
+                "drivetrain_complete_pools": sum(row["complete_pool"] for row in drive),
+                "drivetrain_selected_full": sum(
+                    bool(row.get("selected") and row["selected"]["build_status"] == "FULL_BUILDUP") for row in drive
+                ),
+                "drivetrain_selected_partial": sum(
+                    bool(row.get("selected") and row["selected"]["build_status"] == "PARTIAL_BUILDUP") for row in drive
+                ),
+            }
+        )
     return rows
 
 
 def _failure_reasons(
-    vehicles: list[dict[str, Any]], boundaries: dict[int, dict[str, Any]], pools: dict[int, dict[str, list[CandidateVector]]],
+    vehicles: list[dict[str, Any]],
+    boundaries: dict[int, dict[str, Any]],
+    pools: dict[int, dict[str, list[CandidateVector]]],
     records: list[dict[str, Any]],
 ) -> Counter:
     result: Counter = Counter()
@@ -396,9 +494,13 @@ def _failure_reasons(
             continue
         if not vehicle.get("application_class"):
             result["APPLICATION_CLASS_UNRESOLVED"] += 1
-        for domain, code in (("TIRE", "NO_ELIGIBLE_TIRE"), ("BRAKE", "NO_ELIGIBLE_BRAKE"),
-                             ("HUB_BEARING", "NO_ELIGIBLE_HUB"), ("TRANSMISSION", "NO_ELIGIBLE_TRANSMISSION"),
-                             ("AXLE", "NO_ELIGIBLE_AXLE")):
+        for domain, code in (
+            ("TIRE", "NO_ELIGIBLE_TIRE"),
+            ("BRAKE", "NO_ELIGIBLE_BRAKE"),
+            ("HUB_BEARING", "NO_ELIGIBLE_HUB"),
+            ("TRANSMISSION", "NO_ELIGIBLE_TRANSMISSION"),
+            ("AXLE", "NO_ELIGIBLE_AXLE"),
+        ):
             if not pools[vde_id].get(domain):
                 result[code] += 1
         for aggregate in ("ROLLING_MINOR", "DRIVETRAIN"):
@@ -411,7 +513,9 @@ def _failure_reasons(
 
 
 def _decision(
-    boundary_compatible: int, real: dict[str, dict[str, Any]], shuffled: dict[str, dict[str, Any]],
+    boundary_compatible: int,
+    real: dict[str, dict[str, Any]],
+    shuffled: dict[str, dict[str, Any]],
     sensitivity: list[dict[str, Any]],
 ) -> tuple[str, dict[str, Any]]:
     effects: dict[str, dict[str, float | None]] = {}
@@ -420,10 +524,12 @@ def _decision(
         residual_real = real_kpi["median_unresolved_pct"]
         residual_shuffled = shuffled_kpi["median_unresolved_pct"]
         effects[aggregate] = {
-            "acceptance_lift_pp": real_kpi["physical_acceptance_rate_pct"] - shuffled_kpi["physical_acceptance_rate_pct"],
+            "acceptance_lift_pp": real_kpi["physical_acceptance_rate_pct"]
+            - shuffled_kpi["physical_acceptance_rate_pct"],
             "residual_improvement_pp": (
                 residual_shuffled - residual_real
-                if residual_real is not None and residual_shuffled is not None else None
+                if residual_real is not None and residual_shuffled is not None
+                else None
             ),
         }
     sensitivity_map = {(row["pool_size"], row["aggregate"]): row for row in sensitivity}
@@ -431,7 +537,10 @@ def _decision(
     for aggregate in ("ROLLING_MINOR", "DRIVETRAIN"):
         top3 = sensitivity_map[("TOP_3", aggregate)]
         top5 = sensitivity_map[("TOP_5", aggregate)]
-        if abs(top5["physical_acceptance_rate_pct"] - top3["physical_acceptance_rate_pct"]) > POOL_STABILITY_ACCEPTANCE_PP:
+        if (
+            abs(top5["physical_acceptance_rate_pct"] - top3["physical_acceptance_rate_pct"])
+            > POOL_STABILITY_ACCEPTANCE_PP
+        ):
             stable = False
         if top3["median_unresolved_pct"] is not None and top5["median_unresolved_pct"] is not None:
             if abs(top5["median_unresolved_pct"] - top3["median_unresolved_pct"]) > POOL_STABILITY_RESIDUAL_PP:
@@ -460,13 +569,21 @@ def _decision(
 
 
 def execute_physics_vector_search(
-    db_path: Path, legacy_db_path: Path, component_catalog_path: Path, tire_zip_path: Path, output_dir: Path,
+    db_path: Path,
+    legacy_db_path: Path,
+    component_catalog_path: Path,
+    tire_zip_path: Path,
+    output_dir: Path,
 ) -> dict[str, Any]:
-    db_path = Path(db_path).resolve(strict=True); legacy_db_path = Path(legacy_db_path).resolve(strict=True)
-    component_catalog_path = Path(component_catalog_path).resolve(strict=True); tire_zip_path = Path(tire_zip_path).resolve(strict=True)
-    output_dir = Path(output_dir); output_dir.mkdir(parents=True, exist_ok=True)
+    db_path = Path(db_path).resolve(strict=True)
+    legacy_db_path = Path(legacy_db_path).resolve(strict=True)
+    component_catalog_path = Path(component_catalog_path).resolve(strict=True)
+    tire_zip_path = Path(tire_zip_path).resolve(strict=True)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
     hashes_before = {"pass1_db": file_sha256(db_path), "legacy_db": file_sha256(legacy_db_path)}
-    connection = _read_only(db_path); legacy = _read_only(legacy_db_path)
+    connection = _read_only(db_path)
+    legacy = _read_only(legacy_db_path)
     try:
         quick_check = connection.execute("PRAGMA quick_check").fetchone()[0]
         fk_issues = len(connection.execute("PRAGMA foreign_key_check").fetchall())
@@ -475,7 +592,8 @@ def execute_physics_vector_search(
         slots = load_aggregate_slots(connection, (row["vde_id"] for row in sample))
         historical_tires = load_historical_tire_evidence(legacy)
     finally:
-        connection.close(); legacy.close()
+        connection.close()
+        legacy.close()
     if len(sample) != 180:
         raise RuntimeError(f"Expected frozen 180-VDE sample, found {len(sample)}")
     application_rows: list[dict[str, Any]] = []
@@ -483,24 +601,38 @@ def execute_physics_vector_search(
         resolution = resolve_application_class(vehicle)
         vehicle["application_class"] = resolution["application_class"]
         vehicle["application_class_source"] = resolution["source"]
-        application_rows.append({
-            "vde_id": vehicle["vde_id"], "canonical_category": vehicle.get("category"),
-            "application_class": resolution["application_class"], "application_class_source": resolution["source"],
-            "resolution_status": resolution["status"], "drive_layout": vehicle.get("drive_layout"),
-            "test_mass_kg": vehicle.get("test_mass_resolved_kg"), "tire_size": vehicle.get("tire_size_resolved"),
-            "powertrain_architecture": vehicle.get("architecture"),
-        })
-    boundaries = {int(vehicle["vde_id"]): classify_boundary(vehicle, slots.get(int(vehicle["vde_id"]), {})) for vehicle in sample}
-    boundary_rows = [{
-        "vde_id": vehicle["vde_id"], "architecture": vehicle["architecture"],
-        "boundary_class": boundaries[int(vehicle["vde_id"])]["boundary_class"],
-        "reason_code": boundaries[int(vehicle["vde_id"])]["reason_code"],
-        "rolling_method": (boundaries[int(vehicle["vde_id"])]["rolling_boundary"] or {}).get("method"),
-        "rolling_status": (boundaries[int(vehicle["vde_id"])]["rolling_boundary"] or {}).get("estimate_status"),
-        "drivetrain_boundary": boundaries[int(vehicle["vde_id"])]["drivetrain_boundary_name"],
-        "drivetrain_method": (boundaries[int(vehicle["vde_id"])]["drivetrain_boundary"] or {}).get("method"),
-        "drivetrain_status": (boundaries[int(vehicle["vde_id"])]["drivetrain_boundary"] or {}).get("estimate_status"),
-    } for vehicle in sample]
+        application_rows.append(
+            {
+                "vde_id": vehicle["vde_id"],
+                "canonical_category": vehicle.get("category"),
+                "application_class": resolution["application_class"],
+                "application_class_source": resolution["source"],
+                "resolution_status": resolution["status"],
+                "drive_layout": vehicle.get("drive_layout"),
+                "test_mass_kg": vehicle.get("test_mass_resolved_kg"),
+                "tire_size": vehicle.get("tire_size_resolved"),
+                "powertrain_architecture": vehicle.get("architecture"),
+            }
+        )
+    boundaries = {
+        int(vehicle["vde_id"]): classify_boundary(vehicle, slots.get(int(vehicle["vde_id"]), {})) for vehicle in sample
+    }
+    boundary_rows = [
+        {
+            "vde_id": vehicle["vde_id"],
+            "architecture": vehicle["architecture"],
+            "boundary_class": boundaries[int(vehicle["vde_id"])]["boundary_class"],
+            "reason_code": boundaries[int(vehicle["vde_id"])]["reason_code"],
+            "rolling_method": (boundaries[int(vehicle["vde_id"])]["rolling_boundary"] or {}).get("method"),
+            "rolling_status": (boundaries[int(vehicle["vde_id"])]["rolling_boundary"] or {}).get("estimate_status"),
+            "drivetrain_boundary": boundaries[int(vehicle["vde_id"])]["drivetrain_boundary_name"],
+            "drivetrain_method": (boundaries[int(vehicle["vde_id"])]["drivetrain_boundary"] or {}).get("method"),
+            "drivetrain_status": (boundaries[int(vehicle["vde_id"])]["drivetrain_boundary"] or {}).get(
+                "estimate_status"
+            ),
+        }
+        for vehicle in sample
+    ]
     references = enrich_applicability(load_all_component_references(component_catalog_path))
     tire_refs = load_tire_references(tire_zip_path)
     pools_by_vde: dict[int, dict[str, list[CandidateVector]]] = {}
@@ -511,27 +643,44 @@ def execute_physics_vector_search(
         pools_by_vde[vde_id] = pools
         candidate_rows.extend(_candidate_rows(vde_id, pools))
     nominal_pools = {vde_id: truncate_pools(pools, NOMINAL_CAPS) for vde_id, pools in pools_by_vde.items()}
-    rolling_selected, drivetrain_selected, real_records = _run_search_set(sample, boundaries, nominal_pools, NOMINAL_CAPS)
+    rolling_selected, drivetrain_selected, real_records = _run_search_set(
+        sample, boundaries, nominal_pools, NOMINAL_CAPS
+    )
 
-    rolling_all = [combination for row in real_records if row["aggregate"] == "ROLLING_MINOR" for combination in row.get("accepted_combinations", [])]
-    drivetrain_all = [combination for row in real_records if row["aggregate"] == "DRIVETRAIN" for combination in row.get("accepted_combinations", [])]
+    rolling_all = [
+        combination
+        for row in real_records
+        if row["aggregate"] == "ROLLING_MINOR"
+        for combination in row.get("accepted_combinations", [])
+    ]
+    drivetrain_all = [
+        combination
+        for row in real_records
+        if row["aggregate"] == "DRIVETRAIN"
+        for combination in row.get("accepted_combinations", [])
+    ]
     shuffled_pools = shuffle_pools(nominal_pools, ("TIRE", "BRAKE", "HUB_BEARING", "TRANSMISSION", "AXLE"))
     _, _, shuffled_records = _run_search_set(sample, boundaries, shuffled_pools, NOMINAL_CAPS)
     real_kpis = {aggregate: aggregate_kpis(real_records, aggregate) for aggregate in ("ROLLING_MINOR", "DRIVETRAIN")}
-    shuffled_kpis = {aggregate: aggregate_kpis(shuffled_records, aggregate) for aggregate in ("ROLLING_MINOR", "DRIVETRAIN")}
+    shuffled_kpis = {
+        aggregate: aggregate_kpis(shuffled_records, aggregate) for aggregate in ("ROLLING_MINOR", "DRIVETRAIN")
+    }
     shuffle_rows = []
     for aggregate in ("ROLLING_MINOR", "DRIVETRAIN"):
         real, shuffled = real_kpis[aggregate], shuffled_kpis[aggregate]
-        shuffle_rows.append({
-            "aggregate": aggregate,
-            **{f"real_{key}": value for key, value in real.items()},
-            **{f"shuffled_{key}": value for key, value in shuffled.items()},
-            "acceptance_lift_pp": real["physical_acceptance_rate_pct"] - shuffled["physical_acceptance_rate_pct"],
-            "residual_improvement_pp": (
-                shuffled["median_unresolved_pct"] - real["median_unresolved_pct"]
-                if real["median_unresolved_pct"] is not None and shuffled["median_unresolved_pct"] is not None else None
-            ),
-        })
+        shuffle_rows.append(
+            {
+                "aggregate": aggregate,
+                **{f"real_{key}": value for key, value in real.items()},
+                **{f"shuffled_{key}": value for key, value in shuffled.items()},
+                "acceptance_lift_pp": real["physical_acceptance_rate_pct"] - shuffled["physical_acceptance_rate_pct"],
+                "residual_improvement_pp": (
+                    shuffled["median_unresolved_pct"] - real["median_unresolved_pct"]
+                    if real["median_unresolved_pct"] is not None and shuffled["median_unresolved_pct"] is not None
+                    else None
+                ),
+            }
+        )
     sensitivity_rows: list[dict[str, Any]] = []
     sensitivity_specs = {
         "TOP_1": {domain: 1 for domain in NOMINAL_CAPS},
@@ -547,9 +696,13 @@ def execute_physics_vector_search(
     architecture_rows = _summary_groups(sample, boundaries, real_records, "architecture")
     architecture_labels = {row["architecture"] for row in architecture_rows}
     empty_architecture_row = {
-        "vde_count": 0, "boundary_compatible": 0, "rolling_complete_pools": 0,
-        "rolling_selected_full": 0, "rolling_selected_partial": 0,
-        "drivetrain_complete_pools": 0, "drivetrain_selected_full": 0,
+        "vde_count": 0,
+        "boundary_compatible": 0,
+        "rolling_complete_pools": 0,
+        "rolling_selected_full": 0,
+        "rolling_selected_partial": 0,
+        "drivetrain_complete_pools": 0,
+        "drivetrain_selected_full": 0,
         "drivetrain_selected_partial": 0,
     }
     if not any("DHT" in label or label == "OTHER" for label in architecture_labels):
@@ -573,32 +726,59 @@ def execute_physics_vector_search(
     _write_csv(output_dir / "pool_size_sensitivity.csv", sensitivity_rows, sensitivity_rows[0].keys())
     _write_csv(output_dir / "architecture_summary.csv", architecture_rows, architecture_rows[0].keys())
     _write_csv(output_dir / "application_class_summary.csv", application_class_rows, application_class_rows[0].keys())
-    sample_rows = [{"vde_id": row["vde_id"], "vehicle_configuration_id": row["vehicle_configuration_id"],
-                    "architecture": row["architecture"], "application_class": row.get("application_class"),
-                    "drive_layout": row.get("drive_layout"), "test_mass_kg": row.get("test_mass_resolved_kg"),
-                    "stratum": row.get("stratum"), "parent_rolling_minor_resolution_id": row["rolling_minor_resolution_id"]}
-                   for row in sample]
+    sample_rows = [
+        {
+            "vde_id": row["vde_id"],
+            "vehicle_configuration_id": row["vehicle_configuration_id"],
+            "architecture": row["architecture"],
+            "application_class": row.get("application_class"),
+            "drive_layout": row.get("drive_layout"),
+            "test_mass_kg": row.get("test_mass_resolved_kg"),
+            "stratum": row.get("stratum"),
+            "parent_rolling_minor_resolution_id": row["rolling_minor_resolution_id"],
+        }
+        for row in sample
+    ]
     _write_csv(output_dir / "pilot_sample.csv", sample_rows, sample_rows[0].keys())
     hashes_after = {"pass1_db": file_sha256(db_path), "legacy_db": file_sha256(legacy_db_path)}
     if hashes_before != hashes_after:
         raise RuntimeError("Read-only physics experiment changed an input database")
     summary = {
-        "method_version": METHOD_VERSION, "timestamp_utc": datetime.now(timezone.utc).isoformat(), "git": _git_metadata(),
+        "method_version": METHOD_VERSION,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "git": _git_metadata(),
         "sample_size": len(sample),
-        "sample_identity_sha256": sha256(",".join(str(row["vde_id"]) for row in sample_rows).encode()).hexdigest().upper(),
+        "sample_identity_sha256": sha256(",".join(str(row["vde_id"]) for row in sample_rows).encode())
+        .hexdigest()
+        .upper(),
         "boundary_distribution": dict(sorted(Counter(row["boundary_class"] for row in boundary_rows).items())),
-        "application_source_distribution": dict(sorted(Counter(row["application_class_source"] for row in application_rows).items())),
-        "real_kpis": real_kpis, "shuffled_kpis": shuffled_kpis,
-        "decision_evidence": decision_evidence, "failure_reasons": dict(failure_reasons.most_common()),
-        "candidate_count": len(candidate_rows), "rolling_accepted_combination_count": len(rolling_all),
+        "application_source_distribution": dict(
+            sorted(Counter(row["application_class_source"] for row in application_rows).items())
+        ),
+        "real_kpis": real_kpis,
+        "shuffled_kpis": shuffled_kpis,
+        "decision_evidence": decision_evidence,
+        "failure_reasons": dict(failure_reasons.most_common()),
+        "candidate_count": len(candidate_rows),
+        "rolling_accepted_combination_count": len(rolling_all),
         "drivetrain_accepted_combination_count": len(drivetrain_all),
-        "hashes_before": hashes_before, "hashes_after": hashes_after,
-        "quick_check": quick_check, "foreign_key_issues": fk_issues, "database_rows_written": 0,
-        "database_objects_created": 0, "external_search_count": 0, "scaled_combination_count": 0,
-        "scale_up_executed": False, "decision": decision,
+        "hashes_before": hashes_before,
+        "hashes_after": hashes_after,
+        "quick_check": quick_check,
+        "foreign_key_issues": fk_issues,
+        "database_rows_written": 0,
+        "database_objects_created": 0,
+        "external_search_count": 0,
+        "scaled_combination_count": 0,
+        "scale_up_executed": False,
+        "decision": decision,
     }
-    (output_dir / "execution_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    (output_dir / "pass1c3_methodology_report.md").write_text(_report(summary, shuffle_rows, sensitivity_rows), encoding="utf-8")
+    (output_dir / "execution_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (output_dir / "pass1c3_methodology_report.md").write_text(
+        _report(summary, shuffle_rows, sensitivity_rows), encoding="utf-8"
+    )
     return summary
 
 
@@ -608,51 +788,99 @@ def _fmt(value: Any) -> str:
 
 def _report(summary: dict[str, Any], shuffle_rows: list[dict[str, Any]], sensitivity_rows: list[dict[str, Any]]) -> str:
     lines = [
-        "# Pass 1C.3 Methodology Report", "", "## 1. Dataset", "",
+        "# Pass 1C.3 Methodology Report",
+        "",
+        "## 1. Dataset",
+        "",
         f"- exact 180-VDE pilot reused: **YES**, identity `{summary['sample_identity_sha256']}`",
-        "- DB writes: **0**", "- external search: **0**", "- component scaling: **0**", "",
-        "## 2. Boundary coverage", "", "| Boundary class | VDEs | % |", "|---|---:|---:|",
+        "- DB writes: **0**",
+        "- external search: **0**",
+        "- component scaling: **0**",
+        "",
+        "## 2. Boundary coverage",
+        "",
+        "| Boundary class | VDEs | % |",
+        "|---|---:|---:|",
     ]
     for boundary, count in summary["boundary_distribution"].items():
         lines.append(f"| {boundary} | {count} | {100.0 * count / summary['sample_size']:.3f}% |")
     for aggregate, title in (("ROLLING_MINOR", "3. RollingMinor results"), ("DRIVETRAIN", "4. Drivetrain results")):
         real, shuffled = summary["real_kpis"][aggregate], summary["shuffled_kpis"][aggregate]
         lines.extend(["", f"## {title}", "", "| KPI | Real matching | Shuffled control |", "|---|---:|---:|"])
-        for label, key in (("Eligible", "eligible_vdes"), ("Complete pools", "complete_candidate_pools"),
-                           ("Accepted complete builds", "accepted_complete_builds"),
-                           ("Acceptance rate %", "physical_acceptance_rate_pct"),
-                           ("Median explained %", "median_explained_pct"),
-                           ("Median unresolved %", "median_unresolved_pct"),
-                           ("P90 unresolved %", "p90_unresolved_pct"),
-                           ("Max accepted overshoot %", "max_accepted_overshoot_pct")):
+        for label, key in (
+            ("Eligible", "eligible_vdes"),
+            ("Complete pools", "complete_candidate_pools"),
+            ("Accepted complete builds", "accepted_complete_builds"),
+            ("Acceptance rate %", "physical_acceptance_rate_pct"),
+            ("Median explained %", "median_explained_pct"),
+            ("Median unresolved %", "median_unresolved_pct"),
+            ("P90 unresolved %", "p90_unresolved_pct"),
+            ("Max accepted overshoot %", "max_accepted_overshoot_pct"),
+        ):
             lines.append(f"| {label} | {_fmt(real[key])} | {_fmt(shuffled[key])} |")
-    lines.extend(["", "## 5. Pool-size sensitivity", "",
-                  "| Pool size | Rolling acceptance % | Rolling median residual % | Drivetrain acceptance % | Drivetrain median residual % |",
-                  "|---|---:|---:|---:|---:|"])
+    lines.extend(
+        [
+            "",
+            "## 5. Pool-size sensitivity",
+            "",
+            "| Pool size | Rolling acceptance % | Rolling median residual % | Drivetrain acceptance % | Drivetrain median residual % |",
+            "|---|---:|---:|---:|---:|",
+        ]
+    )
     by_size = defaultdict(dict)
     for row in sensitivity_rows:
         by_size[row["pool_size"]][row["aggregate"]] = row
     for label in ("TOP_1", "TOP_2", "TOP_3", "NOMINAL", "TOP_5"):
         rolling, drive = by_size[label]["ROLLING_MINOR"], by_size[label]["DRIVETRAIN"]
-        lines.append(f"| {label} | {_fmt(rolling['physical_acceptance_rate_pct'])} | {_fmt(rolling['median_unresolved_pct'])} | {_fmt(drive['physical_acceptance_rate_pct'])} | {_fmt(drive['median_unresolved_pct'])} |")
-    lines.extend(["", "## 6. Architecture and application stratification", "",
-                  "Detailed deterministic strata are exported in `architecture_summary.csv` and `application_class_summary.csv`.", "",
-                  "## 7. Failure reasons", ""])
+        lines.append(
+            f"| {label} | {_fmt(rolling['physical_acceptance_rate_pct'])} | {_fmt(rolling['median_unresolved_pct'])} | {_fmt(drive['physical_acceptance_rate_pct'])} | {_fmt(drive['median_unresolved_pct'])} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## 6. Architecture and application stratification",
+            "",
+            "Detailed deterministic strata are exported in `architecture_summary.csv` and `application_class_summary.csv`.",
+            "",
+            "## 7. Failure reasons",
+            "",
+        ]
+    )
     for reason, count in summary["failure_reasons"].items():
         lines.append(f"- {reason}: **{count}**")
-    lines.extend(["", "## 8. Determinism and QA", "",
-                  "- deterministic rerun: recorded separately in `determinism_check.txt`",
-                  f"- source DB hash unchanged: **YES** (`{summary['hashes_after']['pass1_db']}`)",
-                  f"- quick_check / FK issues: **{summary['quick_check']} / {summary['foreign_key_issues']}**",
-                  "- Axle in RollingMinor: **0 cases by construction**",
-                  "- Brake/Hub in Drivetrain: **0 cases by construction**", "",
-                  "## 9. Final decision", "", f"`{summary['decision']}`", "", "## 10. Interpretation", "",
-                  "The experiment finds a limited application-matching signal for RollingMinor acceptance, but little separation from shuffle for Drivetrain. Low complete-pool availability is the main metadata blocker. The result is therefore promising only as a surrogate methodology requiring refinement, not evidence of exact hardware identity. RollingMinor and Drivetrain/EDrive aggregates remain authoritative."])
+    lines.extend(
+        [
+            "",
+            "## 8. Determinism and QA",
+            "",
+            "- deterministic rerun: recorded separately in `determinism_check.txt`",
+            f"- source DB hash unchanged: **YES** (`{summary['hashes_after']['pass1_db']}`)",
+            f"- quick_check / FK issues: **{summary['quick_check']} / {summary['foreign_key_issues']}**",
+            "- Axle in RollingMinor: **0 cases by construction**",
+            "- Brake/Hub in Drivetrain: **0 cases by construction**",
+            "",
+            "## 9. Final decision",
+            "",
+            f"`{summary['decision']}`",
+            "",
+            "## 10. Interpretation",
+            "",
+            "The experiment finds a limited application-matching signal for RollingMinor acceptance, but little separation from shuffle for Drivetrain. Low complete-pool availability is the main metadata blocker. The result is therefore promising only as a surrogate methodology requiring refinement, not evidence of exact hardware identity. RollingMinor and Drivetrain/EDrive aggregates remain authoritative.",
+        ]
+    )
     return "\n".join(lines) + "\n"
 
 
 __all__ = [
-    "DRIVETRAIN_DOMAINS", "NOMINAL_CAPS", "ROLLING_DOMAINS", "aggregate_kpis", "build_master_pools",
-    "classify_boundary", "execute_physics_vector_search", "generate_transmission_pool", "search_aggregate",
-    "shuffle_pools", "truncate_pools",
+    "DRIVETRAIN_DOMAINS",
+    "NOMINAL_CAPS",
+    "ROLLING_DOMAINS",
+    "aggregate_kpis",
+    "build_master_pools",
+    "classify_boundary",
+    "execute_physics_vector_search",
+    "generate_transmission_pool",
+    "search_aggregate",
+    "shuffle_pools",
+    "truncate_pools",
 ]

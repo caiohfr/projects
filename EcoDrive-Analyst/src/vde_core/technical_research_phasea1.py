@@ -17,11 +17,24 @@ PROMOTABLE_CONFIDENCE = {"HIGH", "MEDIUM"}
 ARCHITECTURE_CLAIMS = {"DRIVETRAIN_ARCHITECTURE", "POWERTRAIN_ARCHITECTURE"}
 
 RECONCILIATION_FIELDS = [
-    "child_task_id", "vde_id", "vehicle_configuration_id", "make", "model", "model_year",
-    "before_gap_status", "after_evidence_status", "promotion_decision",
-    "before_architecture", "resolved_architecture", "after_architecture",
-    "before_macro_status", "after_macro_status", "boundary_before", "boundary_after",
-    "evidence_ids", "reason_codes",
+    "child_task_id",
+    "vde_id",
+    "vehicle_configuration_id",
+    "make",
+    "model",
+    "model_year",
+    "before_gap_status",
+    "after_evidence_status",
+    "promotion_decision",
+    "before_architecture",
+    "resolved_architecture",
+    "after_architecture",
+    "before_macro_status",
+    "after_macro_status",
+    "boundary_before",
+    "boundary_after",
+    "evidence_ids",
+    "reason_codes",
 ]
 
 
@@ -75,7 +88,10 @@ def _complete_roadload_claim(row: dict[str, Any], vde_id: int) -> bool:
         and isinstance(set_abc, dict)
         and value.get("test_number")
         and all(target.get(key) is not None for key in ("a_lbf", "b_lbf_per_mph", "c_lbf_per_mph2"))
-        and all(set_abc.get(key) is not None for key in ("Set Coef A (lbf)", "Set Coef B (lbf/mph)", "Set Coef C (lbf/mph**2)"))
+        and all(
+            set_abc.get(key) is not None
+            for key in ("Set Coef A (lbf)", "Set Coef B (lbf/mph)", "Set Coef C (lbf/mph**2)")
+        )
     )
 
 
@@ -215,20 +231,21 @@ def reconcile_phasea(
                     promoted_evidence_ids.add(claim["evidence_id"])
                 elif _claim_scope_ok(claim, task, year):
                     rejected_reasons[reason] += 1
-            architectures = sorted({
-                str(claim["normalized_value"])
-                for claim in accepted
-                if claim.get("claim_type") in ARCHITECTURE_CLAIMS
-            })
+            architectures = sorted(
+                {str(claim["normalized_value"]) for claim in accepted if claim.get("claim_type") in ARCHITECTURE_CLAIMS}
+            )
             roadload_ok = any(_complete_roadload_claim(claim, vde_id) for claim in accepted)
-            boundary_values = sorted({
-                str(claim.get("physical_boundary"))
-                for claim in accepted
-                if "BOUNDARY" in str(claim.get("claim_type", "")).upper()
-            })
+            boundary_values = sorted(
+                {
+                    str(claim.get("physical_boundary"))
+                    for claim in accepted
+                    if "BOUNDARY" in str(claim.get("claim_type", "")).upper()
+                }
+            )
             if len(architectures) == 1:
                 architecture_claims = [
-                    claim for claim in accepted
+                    claim
+                    for claim in accepted
                     if claim.get("claim_type") in ARCHITECTURE_CLAIMS
                     and str(claim["normalized_value"]) == architectures[0]
                 ]
@@ -251,26 +268,30 @@ def reconcile_phasea(
                 decision = "EVIDENCE_PROMOTED_SCOPED"
             else:
                 decision = "REVIEW_ONLY_NOT_PROMOTED"
-            rows.append({
-                "child_task_id": task_id,
-                "vde_id": vde_id,
-                "vehicle_configuration_id": meta["vehicle_configuration_id"],
-                "make": meta["make"],
-                "model": meta["model"],
-                "model_year": year,
-                "before_gap_status": ";".join(sorted(gap_parts)),
-                "after_evidence_status": ";".join(resolved_parts) if resolved_parts else "UNCHANGED_UNRESOLVED",
-                "promotion_decision": decision,
-                "before_architecture": "UNRESOLVED" if "ARCHITECTURE_UNRESOLVED" in gap_parts else "UNCHANGED",
-                "resolved_architecture": resolved_architecture,
-                "after_architecture": resolved_architecture or "UNRESOLVED",
-                "before_macro_status": "UNRESOLVED" if "MACRO_UNRESOLVED" in gap_parts else "UNCHANGED",
-                "after_macro_status": "PENDING_DETERMINISTIC_RERUN" if resolved_architecture else "UNRESOLVED",
-                "boundary_before": "UNKNOWN" if any("BOUNDARY" in part for part in gap_parts) else "UNCHANGED",
-                "boundary_after": ";".join(boundary_values) if boundary_values else ("UNKNOWN" if any("BOUNDARY" in part for part in gap_parts) else "UNCHANGED"),
-                "evidence_ids": ";".join(sorted({claim["evidence_id"] for claim in accepted})),
-                "reason_codes": ";".join(sorted(set(reasons))) if reasons else "NO_PROMOTABLE_SCOPED_EVIDENCE",
-            })
+            rows.append(
+                {
+                    "child_task_id": task_id,
+                    "vde_id": vde_id,
+                    "vehicle_configuration_id": meta["vehicle_configuration_id"],
+                    "make": meta["make"],
+                    "model": meta["model"],
+                    "model_year": year,
+                    "before_gap_status": ";".join(sorted(gap_parts)),
+                    "after_evidence_status": ";".join(resolved_parts) if resolved_parts else "UNCHANGED_UNRESOLVED",
+                    "promotion_decision": decision,
+                    "before_architecture": "UNRESOLVED" if "ARCHITECTURE_UNRESOLVED" in gap_parts else "UNCHANGED",
+                    "resolved_architecture": resolved_architecture,
+                    "after_architecture": resolved_architecture or "UNRESOLVED",
+                    "before_macro_status": "UNRESOLVED" if "MACRO_UNRESOLVED" in gap_parts else "UNCHANGED",
+                    "after_macro_status": "PENDING_DETERMINISTIC_RERUN" if resolved_architecture else "UNRESOLVED",
+                    "boundary_before": "UNKNOWN" if any("BOUNDARY" in part for part in gap_parts) else "UNCHANGED",
+                    "boundary_after": ";".join(boundary_values)
+                    if boundary_values
+                    else ("UNKNOWN" if any("BOUNDARY" in part for part in gap_parts) else "UNCHANGED"),
+                    "evidence_ids": ";".join(sorted({claim["evidence_id"] for claim in accepted})),
+                    "reason_codes": ";".join(sorted(set(reasons))) if reasons else "NO_PROMOTABLE_SCOPED_EVIDENCE",
+                }
+            )
 
     shutil.copy2(source_db, temp_db)
     temp_conn = sqlite3.connect(temp_db)
@@ -298,7 +319,9 @@ def reconcile_phasea(
         outcomes = outcome_by_vde.get(int(row["vde_id"]), [])
         resolved = [item for item in outcomes if item.get("coverage_tier") in {"A", "B"}]
         if row["resolved_architecture"]:
-            row["after_macro_status"] = "RESOLVED_BY_EXISTING_DETERMINISTIC_ESTIMATOR" if resolved else "UNRESOLVED_MODEL_NOT_AVAILABLE"
+            row["after_macro_status"] = (
+                "RESOLVED_BY_EXISTING_DETERMINISTIC_ESTIMATOR" if resolved else "UNRESOLVED_MODEL_NOT_AVAILABLE"
+            )
             if not resolved:
                 row["reason_codes"] += ";NO_EXISTING_MODEL_FOR_RESEARCHED_ARCHITECTURE"
 
@@ -320,7 +343,8 @@ def reconcile_phasea(
 
     promoted_vdes = {int(row["vde_id"]) for row in rows if row["promotion_decision"] == "EVIDENCE_PROMOTED_SCOPED"}
     macro_resolved_vdes = {
-        int(row["vde_id"]) for row in rows
+        int(row["vde_id"])
+        for row in rows
         if row["after_macro_status"] == "RESOLVED_BY_EXISTING_DETERMINISTIC_ESTIMATOR"
     }
     summary = {
@@ -349,7 +373,9 @@ def reconcile_phasea(
         "deterministic_estimator_version": estimator["estimator_version"],
         "direct_research_abc_writes": 0,
     }
-    (output_dir / "reconciliation_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    (output_dir / "reconciliation_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     return summary
 
 

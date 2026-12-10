@@ -236,7 +236,9 @@ def _normalize_tire_payload(payload: dict | None) -> dict:
 
     default_pressure_unit = "kPa" if is_sae else "kPa"
     default_load_unit = "kg" if is_sae else "N"
-    data["pressure_unit"] = _normalize_unit(data.get("pressure_unit") or data.get("sae_pressure_unit"), default_pressure_unit)
+    data["pressure_unit"] = _normalize_unit(
+        data.get("pressure_unit") or data.get("sae_pressure_unit"), default_pressure_unit
+    )
     data["load_unit"] = _normalize_unit(data.get("load_unit") or data.get("sae_load_unit"), default_load_unit)
     data["speed_unit"] = _normalize_unit(data.get("speed_unit"), "kph")
     data["force_unit"] = _normalize_unit(data.get("force_unit"), "N")
@@ -658,9 +660,15 @@ def _validate_preview_inputs(application: dict, front_tire: dict, rear_tire: dic
     if not rear_tire:
         raise ValueError(f"Rear tire not found: id={application['rear_tire_id']}")
 
-    if _normalize_standard_family(front_tire.get("standard_family")) == "SAE" and application["front_pressure_psi"] is None:
+    if (
+        _normalize_standard_family(front_tire.get("standard_family")) == "SAE"
+        and application["front_pressure_psi"] is None
+    ):
         raise ValueError("front_pressure_psi is required for SAE front tire preview")
-    if _normalize_standard_family(rear_tire.get("standard_family")) == "SAE" and application["rear_pressure_psi"] is None:
+    if (
+        _normalize_standard_family(rear_tire.get("standard_family")) == "SAE"
+        and application["rear_pressure_psi"] is None
+    ):
         raise ValueError("rear_pressure_psi is required for SAE rear tire preview")
 
 

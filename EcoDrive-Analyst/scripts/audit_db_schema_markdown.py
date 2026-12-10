@@ -1,4 +1,5 @@
 """Export a compact, read-only SQLite schema audit to Markdown."""
+
 from __future__ import annotations
 
 import argparse
@@ -51,18 +52,21 @@ def audit(db_path: Path, output_path: Path) -> None:
             quoted = quote_identifier(name)
             row_count = connection.execute(f"SELECT COUNT(*) FROM {quoted}").fetchone()[0]
             columns = connection.execute(f"PRAGMA table_xinfo({quoted})").fetchall()
-            primary_key = ", ".join(
-                column[1] for column in sorted(columns, key=lambda item: item[5]) if column[5]
-            ) or "—"
-            summary_rows.append(
-                f"| `{name}` | {object_type} | {row_count:,} | {len(columns)} | {primary_key} |"
+            primary_key = (
+                ", ".join(column[1] for column in sorted(columns, key=lambda item: item[5]) if column[5]) or "—"
             )
-            compact_sections.extend([
-                f"### `{name}` ({object_type})", "",
-                ", ".join(f"`{column[1]}`" for column in columns), "",
-            ])
+            summary_rows.append(f"| `{name}` | {object_type} | {row_count:,} | {len(columns)} | {primary_key} |")
+            compact_sections.extend(
+                [
+                    f"### `{name}` ({object_type})",
+                    "",
+                    ", ".join(f"`{column[1]}`" for column in columns),
+                    "",
+                ]
+            )
             lines = [
-                f"### `{name}` ({object_type}; {row_count:,} rows)", "",
+                f"### `{name}` ({object_type}; {row_count:,} rows)",
+                "",
                 "| # | Field | SQLite type | Required | Default | PK order | Hidden/generated |",
                 "|---:|---|---|:---:|---|---:|---:|",
             ]
@@ -75,13 +79,8 @@ def audit(db_path: Path, output_path: Path) -> None:
             if foreign_keys:
                 lines.extend(["", "Foreign keys:", ""])
                 for fk in foreign_keys:
-                    lines.append(
-                        f"- `{name}.{fk[3]}` → `{fk[2]}.{fk[4]}` "
-                        f"(`ON UPDATE {fk[5]}`, `ON DELETE {fk[6]}`)"
-                    )
-                    relationship_rows.append(
-                        f"| `{name}.{fk[3]}` | `{fk[2]}.{fk[4]}` | {fk[5]} | {fk[6]} |"
-                    )
+                    lines.append(f"- `{name}.{fk[3]}` → `{fk[2]}.{fk[4]}` (`ON UPDATE {fk[5]}`, `ON DELETE {fk[6]}`)")
+                    relationship_rows.append(f"| `{name}.{fk[3]}` | `{fk[2]}.{fk[4]}` | {fk[5]} | {fk[6]} |")
             sections.extend([*lines, ""])
     finally:
         connection.close()
@@ -90,26 +89,35 @@ def audit(db_path: Path, output_path: Path) -> None:
         raise RuntimeError("Source DB hash changed during read-only schema audit")
 
     lines = [
-        "# EcoDrive Canonical DB — Compact Schema Audit", "",
+        "# EcoDrive Canonical DB — Compact Schema Audit",
+        "",
         f"- Database: `{resolved}`",
         f"- Size: **{resolved.stat().st_size:,} bytes**",
         f"- SHA256 before/after: `{before}` / `{after}`",
         f"- `PRAGMA quick_check`: **{quick_check}**",
         f"- `PRAGMA foreign_key_check` issues: **{foreign_key_issues}**",
-        f"- Objects: **{len(objects)}**", "",
-        "## Object inventory", "",
+        f"- Objects: **{len(objects)}**",
+        "",
+        "## Object inventory",
+        "",
         "| Object | Type | Rows | Columns | Primary key |",
         "|---|---|---:|---:|---|",
-        *summary_rows, "",
-        "## Compact field index", "",
+        *summary_rows,
+        "",
+        "## Compact field index",
+        "",
         *compact_sections,
-        "## Declared relationships", "",
+        "## Declared relationships",
+        "",
     ]
     if relationship_rows:
-        lines.extend([
-            "| Child | Parent | On update | On delete |",
-            "|---|---|---|---|", *relationship_rows,
-        ])
+        lines.extend(
+            [
+                "| Child | Parent | On update | On delete |",
+                "|---|---|---|---|",
+                *relationship_rows,
+            ]
+        )
     else:
         lines.append("No declared SQLite foreign keys.")
     lines.extend(["", "## Fields by object", "", *sections])

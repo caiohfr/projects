@@ -198,7 +198,18 @@ BASELINE_FIELD_META = [
     ("Parasitics", "parasitic_C_coef_Npkph2", "N/kph2"),
 ]
 DOMAIN_BASELINE_FIELDS = {
-    "mass": {"mass_kg", "test_mass_kg", "test_mass_basis", "weight_dist_fr_pct", "inertia_class", "payload_kg", "options_kg", "gvwr_kg", "gcwr_kg", "trailer_mass_kg"},
+    "mass": {
+        "mass_kg",
+        "test_mass_kg",
+        "test_mass_basis",
+        "weight_dist_fr_pct",
+        "inertia_class",
+        "payload_kg",
+        "options_kg",
+        "gvwr_kg",
+        "gcwr_kg",
+        "trailer_mass_kg",
+    },
     "aero": {"cda_m2"},
     "tire": {"tire_db_id", "tire_code", "rrc_N_per_kN", "front_pressure_psi", "rear_pressure_psi"},
     "transmission": {"transmission_component_db_id", "trans_A_coef_N", "trans_B_coef_Npkph", "trans_C_coef_Npkph2"},
@@ -219,10 +230,20 @@ MASS_SIMPLE_CORRECTION_FIELDS = (
     "trailer_mass_kg",
 )
 AERO_SIMPLE_CORRECTION_FIELDS = ("cda_m2",)
-TRANSMISSION_SIMPLE_CORRECTION_FIELDS = ("transmission_component_db_id", "trans_A_coef_N", "trans_B_coef_Npkph", "trans_C_coef_Npkph2")
+TRANSMISSION_SIMPLE_CORRECTION_FIELDS = (
+    "transmission_component_db_id",
+    "trans_A_coef_N",
+    "trans_B_coef_Npkph",
+    "trans_C_coef_Npkph2",
+)
 BRAKE_SIMPLE_CORRECTION_FIELDS = ("brake_component_db_id", "brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2")
 AXLE_HUBS_SIMPLE_CORRECTION_FIELDS = ("axle_hubs_component_db_id", "axle_hub_A", "axle_hub_B", "axle_hub_C")
-PARASITICS_SIMPLE_CORRECTION_FIELDS = ("parasitic_component_db_id", "parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2")
+PARASITICS_SIMPLE_CORRECTION_FIELDS = (
+    "parasitic_component_db_id",
+    "parasitic_A_coef_N",
+    "parasitic_B_Npkph",
+    "parasitic_C_coef_Npkph2",
+)
 SIMPLE_SHEET_DOMAINS = {"mass", "aero", "tire", "transmission", "brake", "axle_hubs", "parasitic"}
 COMPONENT_SIMPLE_FIELD_CONFIG = {
     "transmission": {
@@ -431,7 +452,9 @@ def _display_readonly_rows(rows: list[dict], column_fields: dict[str, str], unit
 
 def _display_column_label(label: str, field_key: str, unit_system: str) -> str:
     base = str(label).split("[", 1)[0].strip()
-    unit = display_unit_for_field(field_key, unit_system, pressure_unit=_current_tire_pressure_unit(unit_system=unit_system))
+    unit = display_unit_for_field(
+        field_key, unit_system, pressure_unit=_current_tire_pressure_unit(unit_system=unit_system)
+    )
     if not unit or quantity_kind_is_text_only(field_key):
         return base
     return f"{base} [{unit}]"
@@ -463,7 +486,9 @@ def _display_lookup_rows(rows: list[dict], unit_system: str) -> list[dict]:
             if not field_key:
                 current[key] = value
                 continue
-            current[_display_column_label(key, field_key, unit_system)] = _display_numeric_value(field_key, value, unit_system)
+            current[_display_column_label(key, field_key, unit_system)] = _display_numeric_value(
+                field_key, value, unit_system
+            )
         display_rows.append(current)
     return display_rows
 
@@ -623,9 +648,17 @@ def _preview_audit_rows(resolution_result: dict, unit_system: str) -> list[dict]
                     "Proposal ID": str(proposal.get("proposal_id") or EM_DASH),
                     "Domain": domain_key,
                     "Status": str(item.get("status") or EM_DASH),
-                    "Walk From": str(dict(proposal.get("walk_from") or {}).get("label") or dict(proposal.get("walk_from") or {}).get("column_id") or EM_DASH),
-                    "Requested": format_value_map_for_display(item.get("requested_values"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit),
-                    "Resolved": format_value_map_for_display(item.get("resolved_values"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit),
+                    "Walk From": str(
+                        dict(proposal.get("walk_from") or {}).get("label")
+                        or dict(proposal.get("walk_from") or {}).get("column_id")
+                        or EM_DASH
+                    ),
+                    "Requested": format_value_map_for_display(
+                        item.get("requested_values"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit
+                    ),
+                    "Resolved": format_value_map_for_display(
+                        item.get("resolved_values"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit
+                    ),
                     "Issues": str(len(list(item.get("issues") or []))),
                     "Source": str(item.get("source") or EM_DASH),
                 }
@@ -646,13 +679,18 @@ def _proposal_engineering_rows_for_display(proposal_result: dict, unit_system: s
             "Field": _display_column_label("Mass [kg]", "mass_kg", unit_system),
             "Value": _display_numeric_value(
                 "mass_kg",
-                resolved_mass_setup.get("resolved_mass_used_kg") or resolved_mass_setup.get("test_mass_kg") or snapshot.get("test_mass_kg") or snapshot.get("mass_kg"),
+                resolved_mass_setup.get("resolved_mass_used_kg")
+                or resolved_mass_setup.get("test_mass_kg")
+                or snapshot.get("test_mass_kg")
+                or snapshot.get("mass_kg"),
                 unit_system,
             ),
         },
         {
             "Field": _display_column_label("CdA [m^2]", "CdA", unit_system),
-            "Value": format_display_value_for_field("CdA", snapshot.get("CdA"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit),
+            "Value": format_display_value_for_field(
+                "CdA", snapshot.get("CdA"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit
+            ),
         },
         {"Field": "ABC_TOTAL", "Value": _display_abc_triplet(result.get("abc_total") or {}, unit_system)},
         {
@@ -680,9 +718,14 @@ def _proposal_domain_change_rows_for_display(proposal_result: dict, unit_system:
                 "Proposal type": str(payload.get("proposal_type") or "INHERIT"),
                 "Status": str(payload.get("status") or "OK"),
                 "Source": str(payload.get("source") or EM_DASH),
-                "Requested": format_value_map_for_display(payload.get("requested_values"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit),
-                "Resolved": format_value_map_for_display(payload.get("resolved_values"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit),
-                "Notes": " | ".join(str(item) for item in list(payload.get("notes") or []) if not is_blank(item)) or EM_DASH,
+                "Requested": format_value_map_for_display(
+                    payload.get("requested_values"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit
+                ),
+                "Resolved": format_value_map_for_display(
+                    payload.get("resolved_values"), unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit
+                ),
+                "Notes": " | ".join(str(item) for item in list(payload.get("notes") or []) if not is_blank(item))
+                or EM_DASH,
             }
         )
     return rows
@@ -707,7 +750,9 @@ def _mass_resolution_rows_for_display(proposal_result: dict, unit_system: str) -
         display_rows.append(
             {
                 "Field": label,
-                "Value": format_display_value_for_field(field_key, value, unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit),
+                "Value": format_display_value_for_field(
+                    field_key, value, unit_system, unavailable=EM_DASH, pressure_unit=pressure_unit
+                ),
             }
         )
     return display_rows
@@ -720,11 +765,17 @@ def _tire_resolution_rows_for_display(proposal_result: dict, unit_system: str) -
         return []
     return [
         {"Field": "Source Tire ABC", "Value": _display_abc_triplet(values.get("source_tire_ABC") or {}, unit_system)},
-        {"Field": "Resolved Tire ABC", "Value": _display_abc_triplet(values.get("resolved_tire_ABC") or {}, unit_system)},
+        {
+            "Field": "Resolved Tire ABC",
+            "Value": _display_abc_triplet(values.get("resolved_tire_ABC") or {}, unit_system),
+        },
         {"Field": "Delta Tire ABC", "Value": _display_abc_triplet(values.get("delta_tire_ABC") or {}, unit_system)},
         {"Field": "Method", "Value": values.get("tire_abc_method") or EM_DASH},
         {"Field": "Load basis", "Value": values.get("tire_load_mass_basis") or EM_DASH},
-        {"Field": "Load used", "Value": _display_numeric_value("test_mass_kg", values.get("tire_load_mass_used_kg"), unit_system)},
+        {
+            "Field": "Load used",
+            "Value": _display_numeric_value("test_mass_kg", values.get("tire_load_mass_used_kg"), unit_system),
+        },
     ]
 
 
@@ -754,7 +805,11 @@ def _unit_sensitive_widget_field_key(widget_key: str) -> str | None:
 def clear_v22_unit_sensitive_widget_state(session_state) -> None:
     for key in list(session_state.keys()):
         domain, field_key = _widget_target_parts(str(key))
-        if not field_key or field_key in V22_UNIT_SENSITIVE_WIDGET_EXCLUSIONS or not field_uses_display_units(field_key):
+        if (
+            not field_key
+            or field_key in V22_UNIT_SENSITIVE_WIDGET_EXCLUSIONS
+            or not field_uses_display_units(field_key)
+        ):
             continue
         if _is_tire_pressure_widget(domain, field_key):
             continue
@@ -843,7 +898,11 @@ def render_vde_request_compact() -> None:
     _prime_correction_widget_cache(state)
     flow = build_v22_flow_status_payload(state)
     active_step = next(
-        (item for item in list(flow.get("steps") or []) if str(item.get("key") or "") == str(state.get("active_section") or "baseline")),
+        (
+            item
+            for item in list(flow.get("steps") or [])
+            if str(item.get("key") or "") == str(state.get("active_section") or "baseline")
+        ),
         {},
     )
     render_v22_branding_header(build_v22_branding_payload(state))
@@ -884,7 +943,9 @@ def render_v22_section_pager(state: dict) -> None:
     next_section = SECTION_ORDER[active_index + 1] if active_index < len(SECTION_ORDER) - 1 else None
 
     prev_col, next_col = st.columns(2)
-    if prev_col.button("Previous", key=f"v22_prev__{active_section}", disabled=previous_section is None, width="stretch"):
+    if prev_col.button(
+        "Previous", key=f"v22_prev__{active_section}", disabled=previous_section is None, width="stretch"
+    ):
         _set_v22_active_section(state, previous_section)
     if next_col.button("Next", key=f"v22_next__{active_section}", disabled=next_section is None, width="stretch"):
         _set_v22_active_section(state, next_section)
@@ -1004,7 +1065,10 @@ def _baseline_browser_runtime_snapshot(filtered_rows: pd.DataFrame) -> dict:
 
 def _baseline_source_type(state: dict | None) -> str:
     normalized = normalize_v22_state(state)
-    return str(dict(normalized.get("baseline") or {}).get("source_type") or "EXISTING_VDE").strip().upper() or "EXISTING_VDE"
+    return (
+        str(dict(normalized.get("baseline") or {}).get("source_type") or "EXISTING_VDE").strip().upper()
+        or "EXISTING_VDE"
+    )
 
 
 def _baseline_input_lane_label(state: dict | None) -> str:
@@ -1056,11 +1120,12 @@ def _render_baseline_new_test_form(state: dict) -> tuple[dict, list[str]]:
     baseline = dict(normalized.get("baseline") or {})
     source_snapshot = dict(baseline.get("source_snapshot") or {})
     seed = deepcopy(source_snapshot if _baseline_source_type(state) == "NEW_TEST" else {})
-    current_legislation = str(
-        st.session_state.get(_baseline_new_test_widget_key("legislation"))
-        or seed.get("legislation")
+    current_legislation = (
+        str(st.session_state.get(_baseline_new_test_widget_key("legislation")) or seed.get("legislation") or "EPA")
+        .strip()
+        .upper()
         or "EPA"
-    ).strip().upper() or "EPA"
+    )
     default_cycle = str(seed.get("cycle_name") or default_cycle_for_legislation(current_legislation) or "").strip()
     for field_key, fallback in (
         ("A", seed.get("A")),
@@ -1073,8 +1138,14 @@ def _render_baseline_new_test_form(state: dict) -> tuple[dict, list[str]]:
     ):
         _prime_baseline_new_test_widget(field_key, fallback)
 
-    legislation_spec = metadata_field_spec("legislation", legislation=current_legislation, category="", current_value=current_legislation)
-    legislation_options = [option for option in list(legislation_spec.get("options") or ["EPA", "WLTP", "ABNT (Brazil)"]) if option != "(inherit)"] or ["EPA", "WLTP", "ABNT (Brazil)"]
+    legislation_spec = metadata_field_spec(
+        "legislation", legislation=current_legislation, category="", current_value=current_legislation
+    )
+    legislation_options = [
+        option
+        for option in list(legislation_spec.get("options") or ["EPA", "WLTP", "ABNT (Brazil)"])
+        if option != "(inherit)"
+    ] or ["EPA", "WLTP", "ABNT (Brazil)"]
     if current_legislation not in legislation_options:
         legislation_options.append(current_legislation)
     cycle_widget_key = _baseline_new_test_widget_key("cycle_name")
@@ -1154,7 +1225,12 @@ def _render_baseline_new_test_form(state: dict) -> tuple[dict, list[str]]:
         "notes": str(notes or "").strip(),
     }
     issues: list[str] = []
-    for field_key, label in (("A", "ABC_TOTAL A"), ("B", "ABC_TOTAL B"), ("C", "ABC_TOTAL C"), ("test_mass_kg", "Test Mass")):
+    for field_key, label in (
+        ("A", "ABC_TOTAL A"),
+        ("B", "ABC_TOTAL B"),
+        ("C", "ABC_TOTAL C"),
+        ("test_mass_kg", "Test Mass"),
+    ):
         if is_blank(payload.get(field_key)):
             issues.append(f"{label} is required.")
     if is_blank(payload.get("legislation")):
@@ -1196,11 +1272,17 @@ def render_baseline_section(state: dict) -> None:
         key="v22_baseline_source_selector",
         horizontal=True,
     )
-    selected_source_type = next((key for key, value in BASELINE_SOURCE_LABELS.items() if value == selected_source_label), "EXISTING_VDE")
+    selected_source_type = next(
+        (key for key, value in BASELINE_SOURCE_LABELS.items() if value == selected_source_label), "EXISTING_VDE"
+    )
     legislation, make, year, model_text = _current_baseline_filter_values(df)
     filtered = _apply_summary_filters(df, legislation=legislation, make=make, year=year, model_text=model_text)
     selected_vde_id = _current_candidate_selection(filtered)
-    selected_label = _baseline_option_label(filtered, selected_vde_id) if not filtered.empty and not is_blank(selected_vde_id) else ""
+    selected_label = (
+        _baseline_option_label(filtered, selected_vde_id)
+        if not filtered.empty and not is_blank(selected_vde_id)
+        else ""
+    )
     candidate_payload = build_baseline_candidate_status_payload(state, selected_vde_id, selected_label=selected_label)
     if selected_source_type != "EXISTING_VDE":
         selected_vde_id = None
@@ -1218,7 +1300,9 @@ def render_baseline_section(state: dict) -> None:
                 disabled=True,
                 key="v22_baseline_selector_empty",
             )
-            load_pressed = selector_cols[1].button("Load baseline", key="v22_load_baseline", disabled=True, width="stretch")
+            load_pressed = selector_cols[1].button(
+                "Load baseline", key="v22_load_baseline", disabled=True, width="stretch"
+            )
         else:
             selector_cols[0].selectbox(
                 "Candidate baseline",
@@ -1230,7 +1314,9 @@ def render_baseline_section(state: dict) -> None:
             load_pressed = selector_cols[1].button("Load baseline", key="v22_load_baseline", width="stretch")
     else:
         new_test_payload, new_test_issues = _render_baseline_new_test_form(state)
-        st.caption("Measured ABC_TOTAL is authoritative for this baseline. Transmission remains unresolved until explicitly provided elsewhere.")
+        st.caption(
+            "Measured ABC_TOTAL is authoritative for this baseline. Transmission remains unresolved until explicitly provided elsewhere."
+        )
         if st.button("Load baseline", key="v22_load_new_test_baseline", width="content"):
             if new_test_issues:
                 for message in new_test_issues:
@@ -1241,7 +1327,9 @@ def render_baseline_section(state: dict) -> None:
                 st.rerun()
 
     candidate_meta = st.columns(2)
-    candidate_meta[0].caption(f"Selected candidate: VDE #{selected_vde_id}" if not is_blank(selected_vde_id) else "Selected candidate: —")
+    candidate_meta[0].caption(
+        f"Selected candidate: VDE #{selected_vde_id}" if not is_blank(selected_vde_id) else "Selected candidate: —"
+    )
     candidate_meta[1].caption(
         f"Loaded baseline: VDE #{candidate_payload.get('loaded_baseline_id')}"
         if not is_blank(candidate_payload.get("loaded_baseline_id"))
@@ -1262,7 +1350,11 @@ def render_baseline_section(state: dict) -> None:
         summary_payload = build_loaded_baseline_summary_payload(state, _current_unit_system())
         st.markdown("**Loaded Baseline**")
         loaded_top = st.columns(2)
-        loaded_top[0].caption("New Test baseline" if _baseline_source_type(state) == "NEW_TEST" else f"VDE #{summary_payload.get('baseline_id') or EM_DASH}")
+        loaded_top[0].caption(
+            "New Test baseline"
+            if _baseline_source_type(state) == "NEW_TEST"
+            else f"VDE #{summary_payload.get('baseline_id') or EM_DASH}"
+        )
         loaded_top[1].caption(f"Status: {summary_payload.get('status') or 'Loaded'}")
         render_v22_summary_groups(list(summary_payload.get("groups") or []))
         if str(summary_payload.get("notes") or "").strip():
@@ -1330,7 +1422,21 @@ def render_proposal_matrix_section(state: dict) -> None:
     matrix_rows = []
     with st.form("v22_proposal_matrix_form"):
         header = st.columns([0.9, 1.2, 1, 1, 1, 1.15, 1, 1.1, 1.1, 0.7])
-        for cell, label in zip(header, ["Proposal", "Walk From", "Mass", "Aero", "Tire", "Transmission", "Brake", "Axle & Hubs", "Parasitics", "Remove"]):
+        for cell, label in zip(
+            header,
+            [
+                "Proposal",
+                "Walk From",
+                "Mass",
+                "Aero",
+                "Tire",
+                "Transmission",
+                "Brake",
+                "Axle & Hubs",
+                "Parasitics",
+                "Remove",
+            ],
+        ):
             cell.markdown(f'<div class="ed-vde-matrix-header">{label}</div>', unsafe_allow_html=True)
         for proposal in proposals:
             proposal_id = str(proposal.get("proposal_id") or "")
@@ -1361,7 +1467,9 @@ def render_proposal_matrix_section(state: dict) -> None:
                     key=f"v22_matrix_{proposal_id}_{domain}",
                     label_visibility="collapsed",
                 )
-            row["remove"] = row_cols[9].checkbox("Remove", key=f"v22_matrix_remove_{proposal_id}", label_visibility="collapsed")
+            row["remove"] = row_cols[9].checkbox(
+                "Remove", key=f"v22_matrix_remove_{proposal_id}", label_visibility="collapsed"
+            )
             matrix_rows.append(row)
         submitted = st.form_submit_button("Apply Proposal Matrix")
     if submitted:
@@ -1475,8 +1583,12 @@ def _render_request_inputs_reference_controls(baseline_payload: dict) -> None:
         st.selectbox(
             "Reference adjustment scope",
             ["request_only", "save_as_new_baseline"],
-            index=["request_only", "save_as_new_baseline"].index(str(baseline_payload.get("correction_disposition") or "request_only")),
-            format_func=lambda value: "Use only in this request" if value == "request_only" else "Save corrected baseline as a new VDE line",
+            index=["request_only", "save_as_new_baseline"].index(
+                str(baseline_payload.get("correction_disposition") or "request_only")
+            ),
+            format_func=lambda value: "Use only in this request"
+            if value == "request_only"
+            else "Save corrected baseline as a new VDE line",
             key="v22_correction_disposition",
         )
 
@@ -1597,7 +1709,9 @@ def render_mass_inputs_simple(
     merged_corrections = _merge_simple_corrections(corrections, MASS_SIMPLE_CORRECTION_FIELDS, correction_values)
     payload = build_v22_domain_apply_payload(domain, proposals, values_by_proposal)
     next_state = apply_v22_corrections(state, merged_corrections)
-    next_state["baseline"]["correction_disposition"] = str(st.session_state.get("v22_correction_disposition", "request_only") or "request_only")
+    next_state["baseline"]["correction_disposition"] = str(
+        st.session_state.get("v22_correction_disposition", "request_only") or "request_only"
+    )
     next_state = apply_v22_domain_inputs(next_state, domain, payload)
     st.session_state[V22_SESSION_KEY] = next_state
 
@@ -1655,7 +1769,9 @@ def render_aero_inputs_simple(
     merged_corrections = _merge_simple_corrections(corrections, AERO_SIMPLE_CORRECTION_FIELDS, correction_values)
     payload = build_v22_domain_apply_payload(domain, proposals, values_by_proposal)
     next_state = apply_v22_corrections(state, merged_corrections)
-    next_state["baseline"]["correction_disposition"] = str(st.session_state.get("v22_correction_disposition", "request_only") or "request_only")
+    next_state["baseline"]["correction_disposition"] = str(
+        st.session_state.get("v22_correction_disposition", "request_only") or "request_only"
+    )
     next_state = apply_v22_domain_inputs(next_state, domain, payload)
     st.session_state[V22_SESSION_KEY] = next_state
 
@@ -1684,7 +1800,9 @@ def render_tire_inputs_simple(
         proposal_type = canonical_tire_proposal_type(str(context.get("proposal_type") or "INHERIT"))
         selection_mode = str(context.get("selection_mode") or context.get("proposal_type") or "INHERIT")
         editable_inputs = deepcopy(dict(context.get("inputs") or {}))
-        editable_inputs.update(_current_widget_inputs(domain, proposal_id, proposal_type, selection_mode, editable_inputs))
+        editable_inputs.update(
+            _current_widget_inputs(domain, proposal_id, proposal_type, selection_mode, editable_inputs)
+        )
         values_by_proposal[proposal_id] = editable_inputs
         proposal_specs.append(
             {
@@ -1719,7 +1837,9 @@ def render_tire_inputs_simple(
     merged_corrections = _merge_simple_corrections(corrections, correction_field_keys, correction_values)
     payload = build_v22_domain_apply_payload(domain, proposals, values_by_proposal)
     next_state = apply_v22_corrections(state, merged_corrections)
-    next_state["baseline"]["correction_disposition"] = str(st.session_state.get("v22_correction_disposition", "request_only") or "request_only")
+    next_state["baseline"]["correction_disposition"] = str(
+        st.session_state.get("v22_correction_disposition", "request_only") or "request_only"
+    )
     next_state = apply_v22_domain_inputs(next_state, domain, payload)
     st.session_state[V22_SESSION_KEY] = next_state
 
@@ -1869,7 +1989,9 @@ def _render_component_inputs_simple(
     merged_corrections = _merge_simple_corrections(corrections, correction_fields, correction_values)
     payload = build_v22_domain_apply_payload(domain, proposals, values_by_proposal)
     next_state = apply_v22_corrections(state, merged_corrections)
-    next_state["baseline"]["correction_disposition"] = str(st.session_state.get("v22_correction_disposition", "request_only") or "request_only")
+    next_state["baseline"]["correction_disposition"] = str(
+        st.session_state.get("v22_correction_disposition", "request_only") or "request_only"
+    )
     next_state = apply_v22_domain_inputs(next_state, domain, payload)
     st.session_state[V22_SESSION_KEY] = next_state
 
@@ -1885,7 +2007,9 @@ def _tire_simple_sheet_rows(proposal_specs: list[dict], correction_field_keys: t
         rows.append("target_rrc_N_per_kN")
     if "TIRE_IMPROVEMENT_PCT" in active_types:
         rows.append("tire_improvement_pct")
-    rows.extend(["rrc_N_per_kN", "front_pressure_psi", "rear_pressure_psi", "tire_load_mass_basis", "tire_review_status"])
+    rows.extend(
+        ["rrc_N_per_kN", "front_pressure_psi", "rear_pressure_psi", "tire_load_mass_basis", "tire_review_status"]
+    )
     for field_key in correction_field_keys:
         if field_key not in rows:
             rows.append(field_key)
@@ -1908,7 +2032,9 @@ def _render_tire_simple_sheet_row(
     if row_key in correction_field_keys:
 
         def correction_renderer(cell):
-            correction_values[row_key] = _render_correction_widget("tire", row_key, correction_values.get(row_key), cell)
+            correction_values[row_key] = _render_correction_widget(
+                "tire", row_key, correction_values.get(row_key), cell
+            )
             if debug_widget_keys is not None:
                 debug_widget_keys.append(f"v22_correction__tire__{row_key}")
 
@@ -1916,7 +2042,11 @@ def _render_tire_simple_sheet_row(
         correction_renderer = _render_em_dash
 
     proposal_renderers = [
-        (lambda cell, spec=spec: _render_tire_simple_sheet_cell(cell, row_key, spec, debug_widget_keys=debug_widget_keys))
+        (
+            lambda cell, spec=spec: _render_tire_simple_sheet_cell(
+                cell, row_key, spec, debug_widget_keys=debug_widget_keys
+            )
+        )
         for spec in proposal_specs
     ]
     _render_simple_sheet_row(
@@ -1930,7 +2060,9 @@ def _render_tire_simple_sheet_row(
     )
 
 
-def _render_tire_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widget_keys: list[str] | None = None) -> None:
+def _render_tire_simple_sheet_cell(
+    cell, row_key: str, spec: dict, *, debug_widget_keys: list[str] | None = None
+) -> None:
     proposal_type = canonical_tire_proposal_type(str(spec.get("proposal_type") or "INHERIT"))
     selection_mode = str(spec.get("selection_mode") or proposal_type)
     proposal_id = str(spec.get("proposal_id") or "")
@@ -1942,7 +2074,16 @@ def _render_tire_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
     resolved_display = dict(context.get("resolved_display") or {})
 
     if proposal_type == "INHERIT":
-        if row_key in {"tire_db_id", "tire_source_vde_id", "tire_code", "rrc_N_per_kN", "front_pressure_psi", "rear_pressure_psi", "tire_load_mass_basis", "tire_review_status"}:
+        if row_key in {
+            "tire_db_id",
+            "tire_source_vde_id",
+            "tire_code",
+            "rrc_N_per_kN",
+            "front_pressure_psi",
+            "rear_pressure_psi",
+            "tire_load_mass_basis",
+            "tire_review_status",
+        }:
             cell.write(_display_domain_cell(resolved_display.get(row_key), row_key))
         else:
             cell.write(EM_DASH)
@@ -1964,13 +2105,27 @@ def _render_tire_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
         return
     if row_key == "target_rrc_N_per_kN":
         if proposal_type == "TIRE_TARGET_RRC":
-            editable_inputs[row_key] = _render_simple_number_input("tire", proposal_id, row_key, editable_inputs.get(row_key), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs[row_key] = _render_simple_number_input(
+                "tire",
+                proposal_id,
+                row_key,
+                editable_inputs.get(row_key),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
     if row_key == "tire_improvement_pct":
         if proposal_type == "TIRE_IMPROVEMENT_PCT":
-            editable_inputs[row_key] = _render_simple_number_input("tire", proposal_id, row_key, editable_inputs.get(row_key), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs[row_key] = _render_simple_number_input(
+                "tire",
+                proposal_id,
+                row_key,
+                editable_inputs.get(row_key),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
@@ -1982,7 +2137,14 @@ def _render_tire_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
         return
     if row_key in {"front_pressure_psi", "rear_pressure_psi"}:
         if proposal_type in {"TIRE_DB_LOOKUP", "TIRE_TARGET_RRC", "TIRE_IMPROVEMENT_PCT"}:
-            editable_inputs[row_key] = _render_simple_number_input("tire", proposal_id, row_key, editable_inputs.get(row_key), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs[row_key] = _render_simple_number_input(
+                "tire",
+                proposal_id,
+                row_key,
+                editable_inputs.get(row_key),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(_display_domain_cell(resolved_display.get(row_key), row_key))
         return
@@ -2025,7 +2187,15 @@ def _component_simple_sheet_rows(domain: str, proposal_specs: list[dict]) -> lis
     if domain == "transmission" and "TRANS_LOSS_PCT" in proposal_types:
         rows.append("transmission_loss_pct")
     if domain == "brake" and "RESIDUAL_TORQUE" in component_modes:
-        rows.extend(["residual_torque_front_Nm", "residual_torque_rear_Nm", "residual_torque_total_Nm", "wheel_radius_m", "brake_drag_force_N"])
+        rows.extend(
+            [
+                "residual_torque_front_Nm",
+                "residual_torque_rear_Nm",
+                "residual_torque_total_Nm",
+                "wheel_radius_m",
+                "brake_drag_force_N",
+            ]
+        )
     return [row_key for row_key in rows if row_key]
 
 
@@ -2047,7 +2217,9 @@ def _render_component_simple_sheet_row(
     if row_key in correction_field_keys:
 
         def correction_renderer(cell):
-            correction_values[row_key] = _render_correction_widget(domain, row_key, correction_values.get(row_key), cell)
+            correction_values[row_key] = _render_correction_widget(
+                domain, row_key, correction_values.get(row_key), cell
+            )
             if debug_widget_keys is not None:
                 debug_widget_keys.append(f"v22_correction__{domain}__{row_key}")
 
@@ -2055,7 +2227,11 @@ def _render_component_simple_sheet_row(
         correction_renderer = _render_em_dash
 
     proposal_renderers = [
-        (lambda cell, spec=spec: _render_component_simple_sheet_cell(domain, cell, row_key, spec, debug_widget_keys=debug_widget_keys))
+        (
+            lambda cell, spec=spec: _render_component_simple_sheet_cell(
+                domain, cell, row_key, spec, debug_widget_keys=debug_widget_keys
+            )
+        )
         for spec in proposal_specs
     ]
     _render_simple_sheet_row(
@@ -2262,9 +2438,19 @@ def _render_simple_reference_section(
         meta = field_meta(field_key)
         row = st.columns([1.35, 0.65, 0.9, 0.95, 0.95])
         row[0].markdown(meta.get("label") or field_key)
-        row[1].caption(display_unit_for_field(field_key, _current_unit_system(), meta.get("unit"), pressure_unit=_current_tire_pressure_unit(unit_system=_current_unit_system())) or "-")
+        row[1].caption(
+            display_unit_for_field(
+                field_key,
+                _current_unit_system(),
+                meta.get("unit"),
+                pressure_unit=_current_tire_pressure_unit(unit_system=_current_unit_system()),
+            )
+            or "-"
+        )
         row[2].write(_display_domain_cell(printed_display.get(field_key), field_key))
-        correction_values[field_key] = _render_correction_widget(domain, field_key, correction_values.get(field_key), row[3])
+        correction_values[field_key] = _render_correction_widget(
+            domain, field_key, correction_values.get(field_key), row[3]
+        )
         row[4].write(_display_domain_cell(effective_display.get(field_key), field_key))
         if debug_widget_keys is not None:
             debug_widget_keys.append(f"v22_correction__{domain}__{field_key}")
@@ -2281,7 +2467,9 @@ def _render_simple_sheet_header(state: dict, domain: str, proposal_specs: list[d
     header[2].caption("Printed")
     header[3].caption(_baseline_input_lane_label(state))
     header[4].caption("Effective")
-    proposal_statuses = dict(dict(dict(state.get("domain_input_state") or {}).get(domain) or {}).get("proposal_statuses") or {})
+    proposal_statuses = dict(
+        dict(dict(state.get("domain_input_state") or {}).get(domain) or {}).get("proposal_statuses") or {}
+    )
     for index, spec in enumerate(proposal_specs, start=5):
         proposal = dict(spec.get("proposal") or {})
         proposal_id = str(spec.get("proposal_id") or "")
@@ -2311,13 +2499,23 @@ def _render_simple_sheet_row(
     row = st.columns(_simple_sheet_column_widths(len(proposal_specs)))
     row[0].markdown(label)
     if field_key:
-        unit = display_unit_for_field(field_key, _current_unit_system(), field_meta(field_key).get("unit"), pressure_unit=_current_tire_pressure_unit(unit_system=_current_unit_system())) or "-"
+        unit = (
+            display_unit_for_field(
+                field_key,
+                _current_unit_system(),
+                field_meta(field_key).get("unit"),
+                pressure_unit=_current_tire_pressure_unit(unit_system=_current_unit_system()),
+            )
+            or "-"
+        )
     else:
         unit = "-"
     row[1].caption(unit)
     row[2].write(_display_domain_cell(printed_value, field_key) if field_key else _display_editor_value(printed_value))
     correction_renderer(row[3])
-    row[4].write(_display_domain_cell(effective_value, field_key) if field_key else _display_editor_value(effective_value))
+    row[4].write(
+        _display_domain_cell(effective_value, field_key) if field_key else _display_editor_value(effective_value)
+    )
     for offset, render_cell in enumerate(proposal_renderers, start=5):
         render_cell(row[offset])
 
@@ -2468,15 +2666,22 @@ def _render_mass_simple_sheet_row(
         effective_value = effective_display.get(display_field)
 
     if row_key in correction_field_keys:
+
         def correction_renderer(cell):
-            correction_values[row_key] = _render_correction_widget("mass", row_key, correction_values.get(row_key), cell)
+            correction_values[row_key] = _render_correction_widget(
+                "mass", row_key, correction_values.get(row_key), cell
+            )
             if debug_widget_keys is not None:
                 debug_widget_keys.append(f"v22_correction__mass__{row_key}")
     else:
         correction_renderer = _render_em_dash
 
     proposal_renderers = [
-        (lambda cell, spec=spec: _render_mass_simple_sheet_cell(cell, row_key, spec, debug_widget_keys=debug_widget_keys))
+        (
+            lambda cell, spec=spec: _render_mass_simple_sheet_cell(
+                cell, row_key, spec, debug_widget_keys=debug_widget_keys
+            )
+        )
         for spec in proposal_specs
     ]
     _render_simple_sheet_row(
@@ -2490,7 +2695,9 @@ def _render_mass_simple_sheet_row(
     )
 
 
-def _render_mass_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widget_keys: list[str] | None = None) -> None:
+def _render_mass_simple_sheet_cell(
+    cell, row_key: str, spec: dict, *, debug_widget_keys: list[str] | None = None
+) -> None:
     proposal_type = str(spec.get("proposal_type") or "INHERIT")
     selection_mode = str(spec.get("selection_mode") or proposal_type)
     proposal_id = str(spec.get("proposal_id") or "")
@@ -2502,8 +2709,24 @@ def _render_mass_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
     resolved_display = dict(context.get("resolved_display") or {})
 
     if proposal_type == "INHERIT":
-        if row_key in {"current_curb_mass_kg", "mass_kg", "inertia_class", "test_mass_kg", "vde_calculation_mass_kg", "vde_mass_basis", "tire_load_mass_used_kg", "test_mass_basis", "weight_dist_fr_pct", "tire_load_mass_basis"}:
-            cell.write(_display_domain_cell(resolved_display.get("mass_kg" if row_key == "current_curb_mass_kg" else row_key), "mass_kg" if row_key == "current_curb_mass_kg" else row_key))
+        if row_key in {
+            "current_curb_mass_kg",
+            "mass_kg",
+            "inertia_class",
+            "test_mass_kg",
+            "vde_calculation_mass_kg",
+            "vde_mass_basis",
+            "tire_load_mass_used_kg",
+            "test_mass_basis",
+            "weight_dist_fr_pct",
+            "tire_load_mass_basis",
+        }:
+            cell.write(
+                _display_domain_cell(
+                    resolved_display.get("mass_kg" if row_key == "current_curb_mass_kg" else row_key),
+                    "mass_kg" if row_key == "current_curb_mass_kg" else row_key,
+                )
+            )
         else:
             cell.write(EM_DASH)
         return
@@ -2516,7 +2739,14 @@ def _render_mass_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
         return
     if row_key == "mass_kg":
         if proposal_type in {"EPA_CURB_TO_TWC", "PERFORMANCE_CURB_MASS", "WLTP_MASS_LINE", "GVWR", "GCWR"}:
-            editable_inputs["mass_kg"] = _render_simple_number_input("mass", proposal_id, "mass_kg", editable_inputs.get("mass_kg"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["mass_kg"] = _render_simple_number_input(
+                "mass",
+                proposal_id,
+                "mass_kg",
+                editable_inputs.get("mass_kg"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
             return
         cell.write(_display_domain_cell(resolved_display.get("mass_kg"), "mass_kg"))
         return
@@ -2528,34 +2758,76 @@ def _render_mass_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
         return
     if row_key == "test_mass_kg":
         if proposal_type == "CUSTOM_MASS":
-            editable_inputs["test_mass_kg"] = _render_simple_number_input("mass", proposal_id, "test_mass_kg", editable_inputs.get("test_mass_kg"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["test_mass_kg"] = _render_simple_number_input(
+                "mass",
+                proposal_id,
+                "test_mass_kg",
+                editable_inputs.get("test_mass_kg"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
             return
         cell.write(_display_domain_cell(resolved_display.get("test_mass_kg"), "test_mass_kg"))
         return
     if row_key == "weight_dist_fr_pct":
-        editable_inputs["weight_dist_fr_pct"] = _render_simple_number_input("mass", proposal_id, "weight_dist_fr_pct", editable_inputs.get("weight_dist_fr_pct"), container=cell, debug_widget_keys=debug_widget_keys)
+        editable_inputs["weight_dist_fr_pct"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "weight_dist_fr_pct",
+            editable_inputs.get("weight_dist_fr_pct"),
+            container=cell,
+            debug_widget_keys=debug_widget_keys,
+        )
         return
     if row_key == "tire_load_mass_basis":
         if proposal_type in {"EPA_CURB_TO_TWC", "MASS_TWC_SHIFT"}:
-            editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+                "mass",
+                proposal_id,
+                "tire_load_mass_basis",
+                editable_inputs.get("tire_load_mass_basis"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(_display_domain_cell(resolved_display.get("tire_load_mass_basis"), "tire_load_mass_basis"))
         return
     if row_key == "test_mass_basis":
         if proposal_type == "CUSTOM_MASS":
-            editable_inputs["test_mass_basis"] = _render_simple_text_input("mass", proposal_id, "test_mass_basis", editable_inputs.get("test_mass_basis"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["test_mass_basis"] = _render_simple_text_input(
+                "mass",
+                proposal_id,
+                "test_mass_basis",
+                editable_inputs.get("test_mass_basis"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
             return
         cell.write(_display_domain_cell(resolved_display.get("test_mass_basis"), "test_mass_basis"))
         return
     if row_key == "shift_steps":
         if proposal_type == "MASS_TWC_SHIFT":
-            editable_inputs["shift_steps"] = _render_simple_select_input("mass", proposal_id, "shift_steps", editable_inputs.get("shift_steps"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["shift_steps"] = _render_simple_select_input(
+                "mass",
+                proposal_id,
+                "shift_steps",
+                editable_inputs.get("shift_steps"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
     if row_key == "target_mass_kg":
         if proposal_type == "MASS_TWC_SHIFT" and str(editable_inputs.get("shift_steps") or "") == "Select target":
-            editable_inputs["target_mass_kg"] = _render_simple_select_input("mass", proposal_id, "target_mass_kg", editable_inputs.get("target_mass_kg"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["target_mass_kg"] = _render_simple_select_input(
+                "mass",
+                proposal_id,
+                "target_mass_kg",
+                editable_inputs.get("target_mass_kg"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         elif proposal_type == "MASS_TWC_SHIFT":
             cell.write(_display_domain_cell(resolved_display.get("target_mass_kg"), "target_mass_kg"))
         else:
@@ -2563,19 +2835,40 @@ def _render_mass_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
         return
     if row_key == "curb_position":
         if proposal_type == "MASS_TWC_SHIFT":
-            editable_inputs["curb_position"] = _render_simple_select_input("mass", proposal_id, "curb_position", editable_inputs.get("curb_position"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["curb_position"] = _render_simple_select_input(
+                "mass",
+                proposal_id,
+                "curb_position",
+                editable_inputs.get("curb_position"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
     if row_key == "preset":
         if proposal_type == "PERFORMANCE_CURB_MASS":
-            editable_inputs["preset"] = _render_simple_select_input("mass", proposal_id, "preset", editable_inputs.get("preset"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["preset"] = _render_simple_select_input(
+                "mass",
+                proposal_id,
+                "preset",
+                editable_inputs.get("preset"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
     if row_key == "custom_delta_kg":
         if proposal_type == "PERFORMANCE_CURB_MASS" and str(editable_inputs.get("preset") or "") == "Custom delta":
-            editable_inputs["custom_delta_kg"] = _render_simple_number_input("mass", proposal_id, "custom_delta_kg", editable_inputs.get("custom_delta_kg"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["custom_delta_kg"] = _render_simple_number_input(
+                "mass",
+                proposal_id,
+                "custom_delta_kg",
+                editable_inputs.get("custom_delta_kg"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         elif proposal_type == "PERFORMANCE_CURB_MASS":
             cell.write(_display_domain_cell(resolved_display.get("custom_delta_kg"), "custom_delta_kg"))
         else:
@@ -2583,18 +2876,36 @@ def _render_mass_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
         return
     if row_key == "line_type":
         if proposal_type == "WLTP_MASS_LINE":
-            editable_inputs["line_type"] = _render_simple_select_input("mass", proposal_id, "line_type", editable_inputs.get("line_type"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["line_type"] = _render_simple_select_input(
+                "mass",
+                proposal_id,
+                "line_type",
+                editable_inputs.get("line_type"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
     if row_key in {"payload_kg", "options_kg"}:
         if proposal_type == "WLTP_MASS_LINE" or (proposal_type == "GVWR" and row_key == "payload_kg"):
-            editable_inputs[row_key] = _render_simple_number_input("mass", proposal_id, row_key, editable_inputs.get(row_key), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs[row_key] = _render_simple_number_input(
+                "mass",
+                proposal_id,
+                row_key,
+                editable_inputs.get(row_key),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
     if row_key in {"test_mass_low_kg", "test_mass_high_kg"}:
-        cell.write(_display_domain_cell(resolved_display.get(row_key), row_key) if proposal_type == "WLTP_MASS_LINE" else EM_DASH)
+        cell.write(
+            _display_domain_cell(resolved_display.get(row_key), row_key)
+            if proposal_type == "WLTP_MASS_LINE"
+            else EM_DASH
+        )
         return
     if row_key == "gvwr_kg":
         if proposal_type == "GVWR":
@@ -2604,19 +2915,40 @@ def _render_mass_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
         return
     if row_key == "gcwr_kg":
         if proposal_type == "GCWR":
-            editable_inputs["gcwr_kg"] = _render_simple_number_input("mass", proposal_id, "gcwr_kg", editable_inputs.get("gcwr_kg"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["gcwr_kg"] = _render_simple_number_input(
+                "mass",
+                proposal_id,
+                "gcwr_kg",
+                editable_inputs.get("gcwr_kg"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
     if row_key == "trailer_mass_kg":
         if proposal_type == "GCWR":
-            editable_inputs["trailer_mass_kg"] = _render_simple_number_input("mass", proposal_id, "trailer_mass_kg", editable_inputs.get("trailer_mass_kg"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["trailer_mass_kg"] = _render_simple_number_input(
+                "mass",
+                proposal_id,
+                "trailer_mass_kg",
+                editable_inputs.get("trailer_mass_kg"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
     if row_key in {"trailer_A", "trailer_B", "trailer_C"}:
         if proposal_type == "GCWR":
-            editable_inputs[row_key] = _render_simple_number_input("mass", proposal_id, row_key, editable_inputs.get(row_key), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs[row_key] = _render_simple_number_input(
+                "mass",
+                proposal_id,
+                row_key,
+                editable_inputs.get(row_key),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(EM_DASH)
         return
@@ -2637,15 +2969,22 @@ def _render_aero_simple_sheet_row(
     debug_widget_keys: list[str] | None = None,
 ) -> None:
     if row_key == "cda_m2":
+
         def correction_renderer(cell):
-            correction_values["cda_m2"] = _render_correction_widget("aero", "cda_m2", correction_values.get("cda_m2"), cell)
+            correction_values["cda_m2"] = _render_correction_widget(
+                "aero", "cda_m2", correction_values.get("cda_m2"), cell
+            )
             if debug_widget_keys is not None:
                 debug_widget_keys.append("v22_correction__aero__cda_m2")
     else:
         correction_renderer = _render_em_dash
 
     proposal_renderers = [
-        (lambda cell, spec=spec: _render_aero_simple_sheet_cell(cell, row_key, spec, debug_widget_keys=debug_widget_keys))
+        (
+            lambda cell, spec=spec: _render_aero_simple_sheet_cell(
+                cell, row_key, spec, debug_widget_keys=debug_widget_keys
+            )
+        )
         for spec in proposal_specs
     ]
     _render_simple_sheet_row(
@@ -2659,7 +2998,9 @@ def _render_aero_simple_sheet_row(
     )
 
 
-def _render_aero_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widget_keys: list[str] | None = None) -> None:
+def _render_aero_simple_sheet_cell(
+    cell, row_key: str, spec: dict, *, debug_widget_keys: list[str] | None = None
+) -> None:
     proposal_type = str(spec.get("proposal_type") or "INHERIT")
     selection_mode = str(spec.get("selection_mode") or proposal_type)
     proposal_id = str(spec.get("proposal_id") or "")
@@ -2681,13 +3022,27 @@ def _render_aero_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
 
     if row_key == "cda_m2":
         if proposal_type == "AERO_ABSOLUTE_CDA":
-            editable_inputs["cda_m2"] = _render_simple_number_input("aero", proposal_id, "cda_m2", editable_inputs.get("cda_m2"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["cda_m2"] = _render_simple_number_input(
+                "aero",
+                proposal_id,
+                "cda_m2",
+                editable_inputs.get("cda_m2"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(_display_domain_cell(resolved_display.get("cda_m2"), "cda_m2"))
         return
     if row_key == "delta_CdA":
         if proposal_type == "AERO_DELTA_CDA":
-            editable_inputs["delta_CdA"] = _render_simple_number_input("aero", proposal_id, "delta_CdA", editable_inputs.get("delta_CdA"), container=cell, debug_widget_keys=debug_widget_keys)
+            editable_inputs["delta_CdA"] = _render_simple_number_input(
+                "aero",
+                proposal_id,
+                "delta_CdA",
+                editable_inputs.get("delta_CdA"),
+                container=cell,
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
             cell.write(_display_domain_cell(resolved_display.get("delta_CdA"), "delta_CdA"))
         return
@@ -2696,7 +3051,12 @@ def _render_aero_simple_sheet_cell(cell, row_key: str, spec: dict, *, debug_widg
 def _render_simple_proposal_header(state: dict, proposal: dict, domain: str, context: dict) -> None:
     proposal_id = str(proposal.get("proposal_id") or "")
     selection_mode = str(context.get("selection_mode") or context.get("proposal_type") or "Inherit")
-    status_payload = dict(dict(dict(state.get("domain_input_state") or {}).get(domain) or {}).get("proposal_statuses") or {}).get(proposal_id) or {}
+    status_payload = (
+        dict(dict(dict(state.get("domain_input_state") or {}).get(domain) or {}).get("proposal_statuses") or {}).get(
+            proposal_id
+        )
+        or {}
+    )
     st.markdown(f"**{proposal_display_label(state, proposal)}**")
     details = st.columns([1.3, 1.4, 1.1])
     details[0].caption(f"Walk From: {walk_from_display_label(state, proposal.get('walk_from') or 'baseline')}")
@@ -2725,67 +3085,246 @@ def _render_mass_simple_proposal_inputs(
 
     if proposal_type == "EPA_STATUS":
         st.caption("Legacy compatibility mode. It preserves the inherited EPA/TWC state.")
-        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), debug_widget_keys=debug_widget_keys)
+        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "tire_load_mass_basis",
+            editable_inputs.get("tire_load_mass_basis"),
+            debug_widget_keys=debug_widget_keys,
+        )
         return
 
     if proposal_type == "EPA_CURB_TO_TWC":
         cols = st.columns(2)
-        cols[0].caption(f"Current / inherited curb mass: {_display_domain_cell(source_display.get('mass_kg'), 'mass_kg')}")
-        editable_inputs["mass_kg"] = _render_simple_number_input("mass", proposal_id, "mass_kg", editable_inputs.get("mass_kg"), container=cols[1], debug_widget_keys=debug_widget_keys)
-        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), debug_widget_keys=debug_widget_keys)
+        cols[0].caption(
+            f"Current / inherited curb mass: {_display_domain_cell(source_display.get('mass_kg'), 'mass_kg')}"
+        )
+        editable_inputs["mass_kg"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "mass_kg",
+            editable_inputs.get("mass_kg"),
+            container=cols[1],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "tire_load_mass_basis",
+            editable_inputs.get("tire_load_mass_basis"),
+            debug_widget_keys=debug_widget_keys,
+        )
         return
 
     if proposal_type == "MASS_TWC_SHIFT":
         first_row = st.columns(3)
-        editable_inputs["shift_steps"] = _render_simple_select_input("mass", proposal_id, "shift_steps", editable_inputs.get("shift_steps"), container=first_row[0], debug_widget_keys=debug_widget_keys)
+        editable_inputs["shift_steps"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "shift_steps",
+            editable_inputs.get("shift_steps"),
+            container=first_row[0],
+            debug_widget_keys=debug_widget_keys,
+        )
         if str(editable_inputs.get("shift_steps") or "") == "Select target":
-            editable_inputs["target_mass_kg"] = _render_simple_select_input("mass", proposal_id, "target_mass_kg", editable_inputs.get("target_mass_kg"), container=first_row[1], debug_widget_keys=debug_widget_keys)
+            editable_inputs["target_mass_kg"] = _render_simple_select_input(
+                "mass",
+                proposal_id,
+                "target_mass_kg",
+                editable_inputs.get("target_mass_kg"),
+                container=first_row[1],
+                debug_widget_keys=debug_widget_keys,
+            )
         else:
-            first_row[1].caption(f"Target ETW / TWC: {_display_domain_cell(resolved_display.get('target_mass_kg'), 'target_mass_kg')}")
-        editable_inputs["curb_position"] = _render_simple_select_input("mass", proposal_id, "curb_position", editable_inputs.get("curb_position"), container=first_row[2], debug_widget_keys=debug_widget_keys)
-        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), debug_widget_keys=debug_widget_keys)
+            first_row[1].caption(
+                f"Target ETW / TWC: {_display_domain_cell(resolved_display.get('target_mass_kg'), 'target_mass_kg')}"
+            )
+        editable_inputs["curb_position"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "curb_position",
+            editable_inputs.get("curb_position"),
+            container=first_row[2],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "tire_load_mass_basis",
+            editable_inputs.get("tire_load_mass_basis"),
+            debug_widget_keys=debug_widget_keys,
+        )
         return
 
     if proposal_type == "PERFORMANCE_CURB_MASS":
         first_row = st.columns(2)
-        editable_inputs["mass_kg"] = _render_simple_number_input("mass", proposal_id, "mass_kg", editable_inputs.get("mass_kg"), container=first_row[0], debug_widget_keys=debug_widget_keys)
-        editable_inputs["preset"] = _render_simple_select_input("mass", proposal_id, "preset", editable_inputs.get("preset"), container=first_row[1], debug_widget_keys=debug_widget_keys)
+        editable_inputs["mass_kg"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "mass_kg",
+            editable_inputs.get("mass_kg"),
+            container=first_row[0],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["preset"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "preset",
+            editable_inputs.get("preset"),
+            container=first_row[1],
+            debug_widget_keys=debug_widget_keys,
+        )
         if str(editable_inputs.get("preset") or "") == "Custom delta":
-            editable_inputs["custom_delta_kg"] = _render_simple_number_input("mass", proposal_id, "custom_delta_kg", editable_inputs.get("custom_delta_kg"), debug_widget_keys=debug_widget_keys)
-        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), debug_widget_keys=debug_widget_keys)
+            editable_inputs["custom_delta_kg"] = _render_simple_number_input(
+                "mass",
+                proposal_id,
+                "custom_delta_kg",
+                editable_inputs.get("custom_delta_kg"),
+                debug_widget_keys=debug_widget_keys,
+            )
+        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "tire_load_mass_basis",
+            editable_inputs.get("tire_load_mass_basis"),
+            debug_widget_keys=debug_widget_keys,
+        )
         return
 
     if proposal_type == "WLTP_MASS_LINE":
         first_row = st.columns(2)
-        editable_inputs["line_type"] = _render_simple_select_input("mass", proposal_id, "line_type", editable_inputs.get("line_type"), container=first_row[0], debug_widget_keys=debug_widget_keys)
-        editable_inputs["mass_kg"] = _render_simple_number_input("mass", proposal_id, "mass_kg", editable_inputs.get("mass_kg"), container=first_row[1], debug_widget_keys=debug_widget_keys)
+        editable_inputs["line_type"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "line_type",
+            editable_inputs.get("line_type"),
+            container=first_row[0],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["mass_kg"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "mass_kg",
+            editable_inputs.get("mass_kg"),
+            container=first_row[1],
+            debug_widget_keys=debug_widget_keys,
+        )
         second_row = st.columns(2)
-        editable_inputs["payload_kg"] = _render_simple_number_input("mass", proposal_id, "payload_kg", editable_inputs.get("payload_kg"), container=second_row[0], debug_widget_keys=debug_widget_keys)
-        editable_inputs["options_kg"] = _render_simple_number_input("mass", proposal_id, "options_kg", editable_inputs.get("options_kg"), container=second_row[1], debug_widget_keys=debug_widget_keys)
-        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), debug_widget_keys=debug_widget_keys)
+        editable_inputs["payload_kg"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "payload_kg",
+            editable_inputs.get("payload_kg"),
+            container=second_row[0],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["options_kg"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "options_kg",
+            editable_inputs.get("options_kg"),
+            container=second_row[1],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "tire_load_mass_basis",
+            editable_inputs.get("tire_load_mass_basis"),
+            debug_widget_keys=debug_widget_keys,
+        )
         return
 
     if proposal_type == "GVWR":
-        editable_inputs["gvwr_kg"] = _render_simple_number_input("mass", proposal_id, "gvwr_kg", editable_inputs.get("gvwr_kg"), debug_widget_keys=debug_widget_keys)
-        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), debug_widget_keys=debug_widget_keys)
+        editable_inputs["gvwr_kg"] = _render_simple_number_input(
+            "mass", proposal_id, "gvwr_kg", editable_inputs.get("gvwr_kg"), debug_widget_keys=debug_widget_keys
+        )
+        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "tire_load_mass_basis",
+            editable_inputs.get("tire_load_mass_basis"),
+            debug_widget_keys=debug_widget_keys,
+        )
         return
 
     if proposal_type == "GCWR":
         first_row = st.columns(2)
-        editable_inputs["gcwr_kg"] = _render_simple_number_input("mass", proposal_id, "gcwr_kg", editable_inputs.get("gcwr_kg"), container=first_row[0], debug_widget_keys=debug_widget_keys)
-        editable_inputs["trailer_mass_kg"] = _render_simple_number_input("mass", proposal_id, "trailer_mass_kg", editable_inputs.get("trailer_mass_kg"), container=first_row[1], debug_widget_keys=debug_widget_keys)
+        editable_inputs["gcwr_kg"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "gcwr_kg",
+            editable_inputs.get("gcwr_kg"),
+            container=first_row[0],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["trailer_mass_kg"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "trailer_mass_kg",
+            editable_inputs.get("trailer_mass_kg"),
+            container=first_row[1],
+            debug_widget_keys=debug_widget_keys,
+        )
         second_row = st.columns(3)
-        editable_inputs["trailer_A"] = _render_simple_number_input("mass", proposal_id, "trailer_A", editable_inputs.get("trailer_A"), container=second_row[0], debug_widget_keys=debug_widget_keys)
-        editable_inputs["trailer_B"] = _render_simple_number_input("mass", proposal_id, "trailer_B", editable_inputs.get("trailer_B"), container=second_row[1], debug_widget_keys=debug_widget_keys)
-        editable_inputs["trailer_C"] = _render_simple_number_input("mass", proposal_id, "trailer_C", editable_inputs.get("trailer_C"), container=second_row[2], debug_widget_keys=debug_widget_keys)
-        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), debug_widget_keys=debug_widget_keys)
+        editable_inputs["trailer_A"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "trailer_A",
+            editable_inputs.get("trailer_A"),
+            container=second_row[0],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["trailer_B"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "trailer_B",
+            editable_inputs.get("trailer_B"),
+            container=second_row[1],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["trailer_C"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "trailer_C",
+            editable_inputs.get("trailer_C"),
+            container=second_row[2],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "tire_load_mass_basis",
+            editable_inputs.get("tire_load_mass_basis"),
+            debug_widget_keys=debug_widget_keys,
+        )
         return
 
     if proposal_type == "CUSTOM_MASS":
         first_row = st.columns(2)
-        editable_inputs["test_mass_kg"] = _render_simple_number_input("mass", proposal_id, "test_mass_kg", editable_inputs.get("test_mass_kg"), container=first_row[0], debug_widget_keys=debug_widget_keys)
-        editable_inputs["test_mass_basis"] = _render_simple_text_input("mass", proposal_id, "test_mass_basis", editable_inputs.get("test_mass_basis"), container=first_row[1], debug_widget_keys=debug_widget_keys)
-        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input("mass", proposal_id, "tire_load_mass_basis", editable_inputs.get("tire_load_mass_basis"), debug_widget_keys=debug_widget_keys)
+        editable_inputs["test_mass_kg"] = _render_simple_number_input(
+            "mass",
+            proposal_id,
+            "test_mass_kg",
+            editable_inputs.get("test_mass_kg"),
+            container=first_row[0],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["test_mass_basis"] = _render_simple_text_input(
+            "mass",
+            proposal_id,
+            "test_mass_basis",
+            editable_inputs.get("test_mass_basis"),
+            container=first_row[1],
+            debug_widget_keys=debug_widget_keys,
+        )
+        editable_inputs["tire_load_mass_basis"] = _render_simple_select_input(
+            "mass",
+            proposal_id,
+            "tire_load_mass_basis",
+            editable_inputs.get("tire_load_mass_basis"),
+            debug_widget_keys=debug_widget_keys,
+        )
         return
 
     st.caption(f"Mass proposal type `{proposal_type}` still falls back to its current applied values.")
@@ -2794,10 +3333,18 @@ def _render_mass_simple_proposal_inputs(
 def _render_mass_simple_resolved_summary(context: dict) -> None:
     resolved_display = dict(context.get("resolved_display") or {})
     status_row = st.columns(4)
-    status_row[0].caption(f"Resolved TWC: {_display_domain_cell(resolved_display.get('inertia_class'), 'inertia_class')}")
-    status_row[1].caption(f"Resolved test mass: {_display_domain_cell(resolved_display.get('test_mass_kg'), 'test_mass_kg')}")
-    status_row[2].caption(f"Front weight distribution: {_display_domain_cell(resolved_display.get('weight_dist_fr_pct'), 'weight_dist_fr_pct')}")
-    status_row[3].caption(f"Status: {_display_domain_cell(resolved_display.get('mass_rule_status'), 'mass_rule_status')}")
+    status_row[0].caption(
+        f"Resolved TWC: {_display_domain_cell(resolved_display.get('inertia_class'), 'inertia_class')}"
+    )
+    status_row[1].caption(
+        f"Resolved test mass: {_display_domain_cell(resolved_display.get('test_mass_kg'), 'test_mass_kg')}"
+    )
+    status_row[2].caption(
+        f"Front weight distribution: {_display_domain_cell(resolved_display.get('weight_dist_fr_pct'), 'weight_dist_fr_pct')}"
+    )
+    status_row[3].caption(
+        f"Status: {_display_domain_cell(resolved_display.get('mass_rule_status'), 'mass_rule_status')}"
+    )
     notes = _display_domain_cell(resolved_display.get("mass_rule_notes"), "mass_rule_notes")
     if notes != EM_DASH:
         st.caption(f"Notes: {notes}")
@@ -2823,10 +3370,14 @@ def _render_aero_simple_proposal_inputs(
 
     st.caption(f"Baseline / inherited CdA: {_display_domain_cell(source_display.get('cda_m2'), 'cda_m2')}")
     if proposal_type == "AERO_ABSOLUTE_CDA":
-        editable_inputs["cda_m2"] = _render_simple_number_input("aero", proposal_id, "cda_m2", editable_inputs.get("cda_m2"), debug_widget_keys=debug_widget_keys)
+        editable_inputs["cda_m2"] = _render_simple_number_input(
+            "aero", proposal_id, "cda_m2", editable_inputs.get("cda_m2"), debug_widget_keys=debug_widget_keys
+        )
         return
     if proposal_type == "AERO_DELTA_CDA":
-        editable_inputs["delta_CdA"] = _render_simple_number_input("aero", proposal_id, "delta_CdA", editable_inputs.get("delta_CdA"), debug_widget_keys=debug_widget_keys)
+        editable_inputs["delta_CdA"] = _render_simple_number_input(
+            "aero", proposal_id, "delta_CdA", editable_inputs.get("delta_CdA"), debug_widget_keys=debug_widget_keys
+        )
         return
     if proposal_type == "AERO_NOT_USED":
         st.caption("Aero is intentionally unchanged for this proposal.")
@@ -2960,7 +3511,9 @@ def _render_vde_cycle_comparison_table(payload: dict) -> None:
     for item in list(payload.get("rows") or []):
         row = {"Result": item.get("label")}
         for column in list(payload.get("columns") or []):
-            row[str(column.get("label") or column.get("id") or "")] = dict(item.get("display_values") or {}).get(column.get("id"))
+            row[str(column.get("label") or column.get("id") or "")] = dict(item.get("display_values") or {}).get(
+                column.get("id")
+            )
         rows.append(row)
     if rows:
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
@@ -2981,7 +3534,9 @@ def render_preview_save_section(state: dict) -> None:
         ]
     )
     if status_payload.get("baseline_correction_count"):
-        render_v22_chip_list([f"{int(status_payload.get('baseline_correction_count') or 0)} baseline corrections applied"])
+        render_v22_chip_list(
+            [f"{int(status_payload.get('baseline_correction_count') or 0)} baseline corrections applied"]
+        )
     if status_payload.get("stale_message"):
         render_v22_notice_strip(str(status_payload.get("stale_message") or ""), tone="warning")
 
@@ -3061,7 +3616,9 @@ def render_preview_save_section(state: dict) -> None:
             for row in list(group.get("rows") or []):
                 display_row = {"Field": row.get("label"), "Unit": row.get("unit")}
                 for column in list(comparison_payload.get("columns") or []):
-                    display_row[str(column.get("label") or column.get("id") or "")] = dict(row.get("display_values") or {}).get(column.get("id"))
+                    display_row[str(column.get("label") or column.get("id") or "")] = dict(
+                        row.get("display_values") or {}
+                    ).get(column.get("id"))
                 rows.append(display_row)
             st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
         if cycle_comparison_payload.get("has_cycle_results"):
@@ -3126,48 +3683,51 @@ def render_preview_save_section(state: dict) -> None:
                     )
                 if model.get("component_action_rows"):
                     render_v22_group_header("Component Actions")
-                    st.dataframe(pd.DataFrame(model.get("component_action_rows") or []), width="stretch", hide_index=True)
+                    st.dataframe(
+                        pd.DataFrame(model.get("component_action_rows") or []), width="stretch", hide_index=True
+                    )
         with st.expander("Effective metadata", expanded=False):
             _render_scenario_metadata_audit(state)
 
 
 def _render_validation_details(validation_payload: dict) -> None:
-        summary = dict(validation_payload.get("summary") or {})
-        if summary:
-            metrics = st.columns(5)
-            metric_labels = [
-                ("Overall", summary.get("overall_status", "Pending")),
-                ("Ready proposals", f"{summary.get('ready_count', 0)} / {summary.get('proposal_count', 0)}"),
-                ("Review", summary.get("review_count", 0)),
-                ("Invalid", summary.get("invalid_count", 0)),
-                ("Missing", summary.get("missing_count", 0)),
-            ]
-            for cell, (label, value) in zip(metrics, metric_labels):
-                cell.metric(label, value)
-        if validation_payload.get("pending_rows"):
-            render_v22_group_header("Not applied")
-            st.dataframe(pd.DataFrame(validation_payload.get("pending_rows") or []), width="stretch", hide_index=True)
-        if validation_payload.get("incomplete_rows"):
-            render_v22_group_header("Applied but incomplete")
-            st.dataframe(pd.DataFrame(validation_payload.get("incomplete_rows") or []), width="stretch", hide_index=True)
-        if validation_payload.get("root_issue_rows"):
-            render_v22_group_header("Validation Issues")
-            st.dataframe(pd.DataFrame(validation_payload.get("root_issue_rows") or []), width="stretch", hide_index=True)
-        issue_sections = [
-            section for section in list(validation_payload.get("scenario_sections") or [])
-            if section.get("issue_rows") or str(section.get("status") or "") not in {"OK", "Ready"}
+    summary = dict(validation_payload.get("summary") or {})
+    if summary:
+        metrics = st.columns(5)
+        metric_labels = [
+            ("Overall", summary.get("overall_status", "Pending")),
+            ("Ready proposals", f"{summary.get('ready_count', 0)} / {summary.get('proposal_count', 0)}"),
+            ("Review", summary.get("review_count", 0)),
+            ("Invalid", summary.get("invalid_count", 0)),
+            ("Missing", summary.get("missing_count", 0)),
         ]
-        for section in issue_sections:
-            with st.expander(f"{section.get('label')} | {section.get('status')}", expanded=False):
-                if section.get("issue_rows"):
-                    st.dataframe(pd.DataFrame(section.get("issue_rows") or []), width="stretch", hide_index=True)
-                if section.get("domain_rows"):
-                    st.dataframe(pd.DataFrame(section.get("domain_rows") or []), width="stretch", hide_index=True)
-        with st.expander("All domain statuses", expanded=False):
-            for section in list(validation_payload.get("scenario_sections") or []):
-                if section.get("domain_rows"):
-                    st.caption(f"{section.get('label')} | {section.get('status')}")
-                    st.dataframe(pd.DataFrame(section.get("domain_rows") or []), width="stretch", hide_index=True)
+        for cell, (label, value) in zip(metrics, metric_labels):
+            cell.metric(label, value)
+    if validation_payload.get("pending_rows"):
+        render_v22_group_header("Not applied")
+        st.dataframe(pd.DataFrame(validation_payload.get("pending_rows") or []), width="stretch", hide_index=True)
+    if validation_payload.get("incomplete_rows"):
+        render_v22_group_header("Applied but incomplete")
+        st.dataframe(pd.DataFrame(validation_payload.get("incomplete_rows") or []), width="stretch", hide_index=True)
+    if validation_payload.get("root_issue_rows"):
+        render_v22_group_header("Validation Issues")
+        st.dataframe(pd.DataFrame(validation_payload.get("root_issue_rows") or []), width="stretch", hide_index=True)
+    issue_sections = [
+        section
+        for section in list(validation_payload.get("scenario_sections") or [])
+        if section.get("issue_rows") or str(section.get("status") or "") not in {"OK", "Ready"}
+    ]
+    for section in issue_sections:
+        with st.expander(f"{section.get('label')} | {section.get('status')}", expanded=False):
+            if section.get("issue_rows"):
+                st.dataframe(pd.DataFrame(section.get("issue_rows") or []), width="stretch", hide_index=True)
+            if section.get("domain_rows"):
+                st.dataframe(pd.DataFrame(section.get("domain_rows") or []), width="stretch", hide_index=True)
+    with st.expander("All domain statuses", expanded=False):
+        for section in list(validation_payload.get("scenario_sections") or []):
+            if section.get("domain_rows"):
+                st.caption(f"{section.get('label')} | {section.get('status')}")
+                st.dataframe(pd.DataFrame(section.get("domain_rows") or []), width="stretch", hide_index=True)
 
 
 def _render_roadload_analysis_block(state: dict, unit_system: str) -> None:
@@ -3184,10 +3744,13 @@ def _render_roadload_analysis_block(state: dict, unit_system: str) -> None:
     boundary_mode = controls[1].radio("Show", ["TOTAL", "NET", "Both"], horizontal=True, key="v22_roadload_boundary")
     payload = build_roadload_analysis_payload(state, unit_system, speed_max_kph=int(speed_option))
     if not payload.get("has_bundle") or not payload.get("is_fresh"):
-        render_v22_notice_strip(str(payload.get("message") or "Roadload curves require a fresh preview."), tone="warning")
+        render_v22_notice_strip(
+            str(payload.get("message") or "Roadload curves require a fresh preview."), tone="warning"
+        )
         return
     visible_series = [
-        item for item in list(payload.get("series") or [])
+        item
+        for item in list(payload.get("series") or [])
         if boundary_mode == "Both" or str(item.get("state_label") or "") == boundary_mode
     ]
     if not visible_series:
@@ -3200,7 +3763,11 @@ def _render_roadload_analysis_block(state: dict, unit_system: str) -> None:
         st.caption(
             f"Checkpoint speeds stay canonical in km/h. Force values are displayed in {payload.get('force_unit') or 'N'}."
         )
-        checkpoint_rows = [row for row in list(payload.get("checkpoint_rows") or []) if boundary_mode == "Both" or str(row.get("State") or "") == boundary_mode]
+        checkpoint_rows = [
+            row
+            for row in list(payload.get("checkpoint_rows") or [])
+            if boundary_mode == "Both" or str(row.get("State") or "") == boundary_mode
+        ]
         st.dataframe(pd.DataFrame(checkpoint_rows), width="stretch", hide_index=True)
 
 
@@ -3224,7 +3791,12 @@ def _build_roadload_analysis_figure(payload: dict) -> go.Figure:
                     "width": 2,
                 },
                 customdata=[
-                    [str(item.get("scenario_label") or ""), str(item.get("state_label") or ""), float(speed_kph), float(force_n)]
+                    [
+                        str(item.get("scenario_label") or ""),
+                        str(item.get("state_label") or ""),
+                        float(speed_kph),
+                        float(force_n),
+                    ]
                     for speed_kph, force_n in zip(list(item.get("speed_kph") or []), list(item.get("force_N") or []))
                 ],
                 hovertemplate=(
@@ -3249,7 +3821,9 @@ def _render_cycle_power_analysis_block(state: dict) -> None:
     render_v22_group_header("Cycle Power Analysis")
     initial = build_cycle_power_analysis_payload(state)
     if not initial.get("has_bundle") or not initial.get("is_fresh"):
-        render_v22_notice_strip(str(initial.get("message") or "Cycle power analysis requires a fresh preview."), tone="warning")
+        render_v22_notice_strip(
+            str(initial.get("message") or "Cycle power analysis requires a fresh preview."), tone="warning"
+        )
         return
     options = list(initial.get("cycle_options") or [])
     if not options:
@@ -3260,7 +3834,8 @@ def _render_cycle_power_analysis_block(state: dict) -> None:
     boundary_mode = controls[1].radio("Show", ["TOTAL", "NET", "Both"], horizontal=True, key="v22_cycle_power_boundary")
     payload = build_cycle_power_analysis_payload(state, selected_cycle=cycle)
     visible_series = [
-        item for item in list(payload.get("series") or [])
+        item
+        for item in list(payload.get("series") or [])
         if boundary_mode == "Both" or str(item.get("boundary") or "") == boundary_mode
     ]
     if not visible_series:
@@ -3269,7 +3844,12 @@ def _render_cycle_power_analysis_block(state: dict) -> None:
     st.plotly_chart(_build_cycle_speed_figure(payload), width="stretch", key="v22_cycle_speed")
     st.plotly_chart(_build_cycle_power_figure(payload, visible_series), width="stretch", key="v22_cycle_power")
     with st.expander("Component breakdown", expanded=False):
-        st.info(str(payload.get("decomposition_note") or "Component attribution is not available for this resolved roadload."))
+        st.info(
+            str(
+                payload.get("decomposition_note")
+                or "Component attribution is not available for this resolved roadload."
+            )
+        )
 
 
 def _build_cycle_speed_figure(payload: dict) -> go.Figure:
@@ -3304,10 +3884,18 @@ def _build_cycle_power_figure(payload: dict, series: list[dict]) -> go.Figure:
                 y=list(item.get("demanded_power_kw") or []),
                 mode="lines",
                 name=f"{item.get('scenario_label')} {boundary}",
-                line={"color": color_by_scenario[scenario_id], "dash": "solid" if boundary == "TOTAL" else "dash", "width": 2},
+                line={
+                    "color": color_by_scenario[scenario_id],
+                    "dash": "solid" if boundary == "TOTAL" else "dash",
+                    "width": 2,
+                },
             )
         )
-    fig.update_layout(height=300, margin={"l": 10, "r": 10, "t": 20, "b": 10}, legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "left", "x": 0.0})
+    fig.update_layout(
+        height=300,
+        margin={"l": 10, "r": 10, "t": 20, "b": 10},
+        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "left", "x": 0.0},
+    )
     fig.update_xaxes(title_text="Time [s]")
     fig.update_yaxes(title_text="Demanded power [kW]")
     return fig
@@ -3330,8 +3918,7 @@ def _render_db_preview_and_save(state: dict) -> None:
             if row.get("eligible"):
                 continue
             st.warning(
-                f"{row.get('source_column') or row.get('proposal_id')}: cannot save. "
-                f"{_save_readiness_message(row)}"
+                f"{row.get('source_column') or row.get('proposal_id')}: cannot save. {_save_readiness_message(row)}"
             )
         for issue in list(save_plan.get("blocking_issues") or []):
             st.warning(_save_issue_message(dict(issue)))
@@ -3354,7 +3941,9 @@ def _render_db_preview_and_save(state: dict) -> None:
                 f"VDE TOTAL {_save_vde_display(row.get('vde_total_mj_per_km'))} · "
                 f"NET {_save_vde_display(row.get('vde_net_mj_per_km'))}"
             )
-            st.caption("Ready" if proposal_row.get("eligible") else f"Cannot save: {_save_readiness_message(proposal_row)}")
+            st.caption(
+                "Ready" if proposal_row.get("eligible") else f"Cannot save: {_save_readiness_message(proposal_row)}"
+            )
 
     compact_rows = []
     for proposal_row in proposal_rows:
@@ -3473,7 +4062,11 @@ def _render_scenario_metadata_section(state: dict, summaries_by_id: dict[str, di
             st.caption(f"Based on {summary.get('based_on') or 'Baseline'}")
 
             st.markdown("**Metadata**")
-            source_values = {"inherit": "Inherit from Walk From", "existing_vde": "Copy from existing VDE", "custom": "Custom"}
+            source_values = {
+                "inherit": "Inherit from Walk From",
+                "existing_vde": "Copy from existing VDE",
+                "custom": "Custom",
+            }
             source_key = str(proposal.get("metadata_source") or "inherit")
             source = st.radio(
                 "Metadata source",
@@ -3483,7 +4076,9 @@ def _render_scenario_metadata_section(state: dict, summaries_by_id: dict[str, di
                 horizontal=True,
                 key=f"v22_metadata_source__{proposal_id}",
             )
-            source_overrides = _render_existing_vde_metadata_picker(proposal_id) if source == "existing_vde" else dict(overrides)
+            source_overrides = (
+                _render_existing_vde_metadata_picker(proposal_id) if source == "existing_vde" else dict(overrides)
+            )
             if st.button("Use metadata", key=f"v22_metadata_source_apply__{proposal_id}"):
                 st.session_state[V22_SESSION_KEY] = apply_v22_proposal_metadata(
                     state,
@@ -3510,13 +4105,28 @@ def _render_scenario_metadata_section(state: dict, summaries_by_id: dict[str, di
                 if logo_path:
                     primary_cols[0].image(logo_path, width=34)
                 db_rows = fetch_vde_all_rows()
-                edited_make = _render_db_metadata_choice(primary_cols[0], proposal_id, "make", overrides, effective, db_rows)
+                edited_make = _render_db_metadata_choice(
+                    primary_cols[0], proposal_id, "make", overrides, effective, db_rows
+                )
                 edited["make"] = edited_make
                 selected_make = edited_make or make_value
-                edited["model"] = _render_db_metadata_choice(primary_cols[1], proposal_id, "model", overrides, effective, db_rows, make=selected_make)
+                edited["model"] = _render_db_metadata_choice(
+                    primary_cols[1], proposal_id, "model", overrides, effective, db_rows, make=selected_make
+                )
                 selected_model = edited["model"] or str(effective.get("model") or "")
-                edited["model_year"] = _render_db_metadata_choice(primary_cols[2], proposal_id, "model_year", overrides, effective, db_rows, make=selected_make, model=selected_model)
-                edited["category"] = _render_metadata_override_widget(primary_cols[3], proposal_id, "category", overrides=overrides, effective=effective)
+                edited["model_year"] = _render_db_metadata_choice(
+                    primary_cols[2],
+                    proposal_id,
+                    "model_year",
+                    overrides,
+                    effective,
+                    db_rows,
+                    make=selected_make,
+                    model=selected_model,
+                )
+                edited["category"] = _render_metadata_override_widget(
+                    primary_cols[3], proposal_id, "category", overrides=overrides, effective=effective
+                )
                 for index, field_key in enumerate(("make", "model", "model_year", "category")):
                     primary_cols[index].caption(_metadata_provenance(field_key, overrides, proposal))
 
@@ -3570,7 +4180,9 @@ def _render_existing_vde_metadata_picker(proposal_id: str) -> dict:
     selected_id = st.selectbox(
         "Reference VDE / program",
         option_ids,
-        format_func=lambda value: _existing_vde_metadata_label(next((row for row in filtered if str(row.get("id")) == value), {})),
+        format_func=lambda value: _existing_vde_metadata_label(
+            next((row for row in filtered if str(row.get("id")) == value), {})
+        ),
         key=f"v22_meta_copy_vde__{proposal_id}",
     )
     row = next((dict(item) for item in filtered if str(item.get("id")) == str(selected_id)), {})
@@ -3597,7 +4209,17 @@ def _existing_vde_metadata_label(row: dict) -> str:
     return " | ".join(str(row.get(key) or EM_DASH) for key in ("id", "make", "model", "year"))
 
 
-def _render_db_metadata_choice(cell, proposal_id: str, field_key: str, overrides: dict, effective: dict, rows: list[dict], *, make: str = "", model: str = "") -> str:
+def _render_db_metadata_choice(
+    cell,
+    proposal_id: str,
+    field_key: str,
+    overrides: dict,
+    effective: dict,
+    rows: list[dict],
+    *,
+    make: str = "",
+    model: str = "",
+) -> str:
     column = {"make": "make", "model": "model", "model_year": "year"}[field_key]
     candidates = []
     for row in rows:
@@ -3612,9 +4234,18 @@ def _render_db_metadata_choice(cell, proposal_id: str, field_key: str, overrides
     options = [*sorted(set(candidates)), "OTHER / CUSTOM"]
     if current and current not in options:
         options.insert(-1, current)
-    selected = cell.selectbox(METADATA_FIELD_LABELS[field_key], options, index=options.index(current) if current in options else 0, key=f"v22_meta_db__{proposal_id}__{field_key}")
+    selected = cell.selectbox(
+        METADATA_FIELD_LABELS[field_key],
+        options,
+        index=options.index(current) if current in options else 0,
+        key=f"v22_meta_db__{proposal_id}__{field_key}",
+    )
     if selected == "OTHER / CUSTOM":
-        return cell.text_input(f"{METADATA_FIELD_LABELS[field_key]} custom", key=f"v22_meta_db_custom__{proposal_id}__{field_key}", placeholder=_display_editor_value(effective.get(field_key)))
+        return cell.text_input(
+            f"{METADATA_FIELD_LABELS[field_key]} custom",
+            key=f"v22_meta_db_custom__{proposal_id}__{field_key}",
+            placeholder=_display_editor_value(effective.get(field_key)),
+        )
     return selected
 
 
@@ -3624,7 +4255,15 @@ def _render_scenario_metadata_audit(state: dict) -> None:
     for proposal in list(state.get("proposals") or []):
         proposal_id = str(proposal.get("proposal_id") or "")
         effective = dict(dict(contexts.get(proposal_id) or {}).get("effective_metadata") or {})
-        rows.append({"Proposal": proposal_display_label(state, proposal), **{METADATA_FIELD_LABELS.get(key, key): _display_editor_value(effective.get(key)) for key in V22_PROPOSAL_METADATA_FIELDS}})
+        rows.append(
+            {
+                "Proposal": proposal_display_label(state, proposal),
+                **{
+                    METADATA_FIELD_LABELS.get(key, key): _display_editor_value(effective.get(key))
+                    for key in V22_PROPOSAL_METADATA_FIELDS
+                },
+            }
+        )
     if rows:
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
@@ -3746,13 +4385,19 @@ def _render_lookup_panel(state: dict, domain: str) -> None:
 
     query = str(st.session_state.get(f"v22_lookup_query__{domain}") or "")
     source_kind = str(st.session_state.get(source_key) or default_lookup_source(domain))
-    results = component_lookup_rows(domain, query) if is_component_lookup_source(domain, source_kind) else vde_lookup_rows(domain, query)
+    results = (
+        component_lookup_rows(domain, query)
+        if is_component_lookup_source(domain, source_kind)
+        else vde_lookup_rows(domain, query)
+    )
     st.session_state[f"v22_lookup_results__{domain}"] = results
     st.session_state[f"v22_lookup_results_source__{domain}"] = source_kind
     if not results:
         message = lookup_empty_message(
             domain,
-            st.session_state.get(f"v22_lookup_results_source__{domain}", st.session_state.get(source_key, default_lookup_source(domain))),
+            st.session_state.get(
+                f"v22_lookup_results_source__{domain}", st.session_state.get(source_key, default_lookup_source(domain))
+            ),
             st.session_state.get(f"v22_lookup_query__{domain}", ""),
             results,
         )
@@ -3762,7 +4407,9 @@ def _render_lookup_panel(state: dict, domain: str) -> None:
 
     display_rows = _display_lookup_rows(results, unit_system)
     st.dataframe(pd.DataFrame(display_rows), width="stretch", hide_index=True)
-    option_ids = [str(dict(row).get("lookup_id") or "") for row in results if str(dict(row).get("lookup_id") or "").strip()]
+    option_ids = [
+        str(dict(row).get("lookup_id") or "") for row in results if str(dict(row).get("lookup_id") or "").strip()
+    ]
     if not option_ids:
         st.info("No selectable rows were returned for this query.")
         return
@@ -3772,7 +4419,9 @@ def _render_lookup_panel(state: dict, domain: str) -> None:
         format_func=lambda value: _lookup_result_label(results, value),
         key=f"v22_lookup_selected__{domain}",
     )
-    selected_row = next((dict(row) for row in results if str(dict(row).get("lookup_id") or "") == str(selected_id)), None)
+    selected_row = next(
+        (dict(row) for row in results if str(dict(row).get("lookup_id") or "") == str(selected_id)), None
+    )
     if domain == "tire" and selected_row is not None:
         smerf_value = _lookup_numeric_or_none(selected_row.get("SMERF"))
         smerf_label = EM_DASH if smerf_value is None else f"{smerf_value:.10g}"
@@ -3787,18 +4436,34 @@ def _render_lookup_panel(state: dict, domain: str) -> None:
         st.caption("Selected reference")
         render_v22_chip_list(summary_items)
     action_cols = st.columns([1.8, 1.0])
-    target_id = action_cols[0].selectbox(
-        "Apply to",
-        target_options,
-        format_func=lambda value: _lookup_target_label(target_rows, value),
-        key=target_key,
-        disabled=not target_options,
-    ) if target_options else ""
-    if action_cols[1].button("Use selected tire" if domain == "tire" else "Use selected row", key=f"v22_lookup_apply__{domain}", width="stretch"):
-        source_kind = str(st.session_state.get(f"v22_lookup_results_source__{domain}", st.session_state.get(f"v22_lookup_source__{domain}", "Component DB")))
+    target_id = (
+        action_cols[0].selectbox(
+            "Apply to",
+            target_options,
+            format_func=lambda value: _lookup_target_label(target_rows, value),
+            key=target_key,
+            disabled=not target_options,
+        )
+        if target_options
+        else ""
+    )
+    if action_cols[1].button(
+        "Use selected tire" if domain == "tire" else "Use selected row",
+        key=f"v22_lookup_apply__{domain}",
+        width="stretch",
+    ):
+        source_kind = str(
+            st.session_state.get(
+                f"v22_lookup_results_source__{domain}",
+                st.session_state.get(f"v22_lookup_source__{domain}", "Component DB"),
+            )
+        )
         target_id = str(st.session_state.get(f"v22_lookup_target__{domain}") or "")
         normalized = normalize_v22_state(state)
-        proposal = next((item for item in normalized.get("proposals") or [] if str(item.get("proposal_id") or "") == target_id), None)
+        proposal = next(
+            (item for item in normalized.get("proposals") or [] if str(item.get("proposal_id") or "") == target_id),
+            None,
+        )
         if proposal is None or selected_row is None:
             st.warning("Pick a valid target proposal and lookup row.")
             return
@@ -3830,15 +4495,37 @@ def _render_tire_database_browser(state: dict, target_rows: list[dict], target_i
     with st.expander("Browse Tire Database", expanded=True):
         filter_row = st.columns([1.8, 0.9, 0.9, 1.0])
         code_query = filter_row[0].text_input("Tire code contains", key="v22_tire_browser_code_query")
-        rrc_min = filter_row[1].number_input("RRC min", key="v22_tire_browser_rrc_min", value=None, step=0.1, format="%.1f", placeholder="-")
-        rrc_max = filter_row[2].number_input("RRC max", key="v22_tire_browser_rrc_max", value=None, step=0.1, format="%.1f", placeholder="-")
+        rrc_min = filter_row[1].number_input(
+            "RRC min", key="v22_tire_browser_rrc_min", value=None, step=0.1, format="%.1f", placeholder="-"
+        )
+        rrc_max = filter_row[2].number_input(
+            "RRC max", key="v22_tire_browser_rrc_max", value=None, step=0.1, format="%.1f", placeholder="-"
+        )
         mileage_mode = filter_row[3].selectbox("Mileage", ["All", "0 km", ">0 km"], key="v22_tire_browser_mileage_mode")
         with st.expander("Advanced filters & details", expanded=False):
             advanced_row = st.columns([1.0, 1.0, 1.0, 1.0])
-            pressure_min = advanced_row[0].number_input("Pressure min", key="v22_tire_browser_pressure_min", value=None, step=0.5, format="%.1f", placeholder="-")
-            pressure_max = advanced_row[1].number_input("Pressure max", key="v22_tire_browser_pressure_max", value=None, step=0.5, format="%.1f", placeholder="-")
-            load_min = advanced_row[2].number_input("Load min", key="v22_tire_browser_load_min", value=None, step=1.0, format="%.0f", placeholder="-")
-            load_max = advanced_row[3].number_input("Load max", key="v22_tire_browser_load_max", value=None, step=1.0, format="%.0f", placeholder="-")
+            pressure_min = advanced_row[0].number_input(
+                "Pressure min",
+                key="v22_tire_browser_pressure_min",
+                value=None,
+                step=0.5,
+                format="%.1f",
+                placeholder="-",
+            )
+            pressure_max = advanced_row[1].number_input(
+                "Pressure max",
+                key="v22_tire_browser_pressure_max",
+                value=None,
+                step=0.5,
+                format="%.1f",
+                placeholder="-",
+            )
+            load_min = advanced_row[2].number_input(
+                "Load min", key="v22_tire_browser_load_min", value=None, step=1.0, format="%.0f", placeholder="-"
+            )
+            load_max = advanced_row[3].number_input(
+                "Load max", key="v22_tire_browser_load_max", value=None, step=1.0, format="%.0f", placeholder="-"
+            )
             filtered_rows = _tire_browser_filter_rows(
                 all_rows,
                 code_query=code_query,
@@ -3930,7 +4617,11 @@ def _render_tire_database_browser(state: dict, target_rows: list[dict], target_i
                 )
                 st.rerun()
 
-        option_ids = [str(dict(row).get("lookup_id") or "") for row in visible_rows if str(dict(row).get("lookup_id") or "").strip()]
+        option_ids = [
+            str(dict(row).get("lookup_id") or "")
+            for row in visible_rows
+            if str(dict(row).get("lookup_id") or "").strip()
+        ]
         if not option_ids:
             st.info("No selectable tire rows were returned.")
             return
@@ -3942,7 +4633,9 @@ def _render_tire_database_browser(state: dict, target_rows: list[dict], target_i
             format_func=lambda value: _lookup_result_label(visible_rows, value),
             key="v22_lookup_selected__tire",
         )
-        selected_row = next((dict(row) for row in visible_rows if str(dict(row).get("lookup_id") or "") == str(selected_id)), None)
+        selected_row = next(
+            (dict(row) for row in visible_rows if str(dict(row).get("lookup_id") or "") == str(selected_id)), None
+        )
         if selected_row is not None:
             raw_selected = dict(selected_row.get("_raw") or {})
             smerf_value = _lookup_numeric_or_none(selected_row.get("SMERF"))
@@ -3989,12 +4682,16 @@ def _render_existing_vde_tire_lookup(state: dict, target_rows: list[dict], targe
     st.session_state["v22_lookup_results__tire"] = results
     st.session_state["v22_lookup_results_source__tire"] = "Existing VDE"
     if not results:
-        message = lookup_empty_message("tire", "Existing VDE", st.session_state.get("v22_lookup_query__tire", ""), results)
+        message = lookup_empty_message(
+            "tire", "Existing VDE", st.session_state.get("v22_lookup_query__tire", ""), results
+        )
         st.info(message)
         return
 
     st.dataframe(pd.DataFrame(_display_lookup_rows(results, unit_system)), width="stretch", hide_index=True)
-    option_ids = [str(dict(row).get("lookup_id") or "") for row in results if str(dict(row).get("lookup_id") or "").strip()]
+    option_ids = [
+        str(dict(row).get("lookup_id") or "") for row in results if str(dict(row).get("lookup_id") or "").strip()
+    ]
     if not option_ids:
         st.info("No selectable rows were returned for this query.")
         return
@@ -4004,7 +4701,9 @@ def _render_existing_vde_tire_lookup(state: dict, target_rows: list[dict], targe
         format_func=lambda value: _lookup_result_label(results, value),
         key="v22_lookup_selected__tire",
     )
-    selected_row = next((dict(row) for row in results if str(dict(row).get("lookup_id") or "") == str(selected_id)), None)
+    selected_row = next(
+        (dict(row) for row in results if str(dict(row).get("lookup_id") or "") == str(selected_id)), None
+    )
     action_cols = st.columns([1.8, 1.0])
     target_id = action_cols[0].selectbox(
         "Apply to",
@@ -4016,9 +4715,18 @@ def _render_existing_vde_tire_lookup(state: dict, target_rows: list[dict], targe
         _apply_selected_lookup_row(state, "tire", target_id, "Existing VDE", selected_row, unit_system)
 
 
-def _apply_selected_lookup_row(state: dict, domain: str, target_id: str, source_kind: str, selected_row: dict | None, unit_system: str) -> None:
+def _apply_selected_lookup_row(
+    state: dict, domain: str, target_id: str, source_kind: str, selected_row: dict | None, unit_system: str
+) -> None:
     normalized = normalize_v22_state(state)
-    proposal = next((item for item in normalized.get("proposals") or [] if str(item.get("proposal_id") or "") == str(target_id or "")), None)
+    proposal = next(
+        (
+            item
+            for item in normalized.get("proposals") or []
+            if str(item.get("proposal_id") or "") == str(target_id or "")
+        ),
+        None,
+    )
     if proposal is None or selected_row is None:
         st.warning("Pick a valid target proposal and lookup row.")
         return
@@ -4078,7 +4786,9 @@ def _apply_lookup_to_widget_state(
         if widget == "select":
             stored_value = _current_select_value(field_key, value, current_inputs, list(schema.get("options") or []))
         elif field_meta(field_key).get("kind") == "number":
-            display_value = to_display_field_value(field_key, value, unit_system or _current_unit_system(), pressure_unit=pressure_unit)
+            display_value = to_display_field_value(
+                field_key, value, unit_system or _current_unit_system(), pressure_unit=pressure_unit
+            )
             stored_value = None if is_blank(display_value) else float(display_value)
         else:
             stored_value = _display_editor_value(value)
@@ -4127,7 +4837,13 @@ def _lookup_result_label(rows: list[dict], lookup_id: str) -> str:
                 break
         else:
             head = lookup_id
-        description = payload.get("Tire code") or payload.get("Description") or payload.get("Notes") or payload.get("Model") or payload.get("Code / Name")
+        description = (
+            payload.get("Tire code")
+            or payload.get("Description")
+            or payload.get("Notes")
+            or payload.get("Model")
+            or payload.get("Code / Name")
+        )
         return f"{head} | {description}" if not is_blank(description) else str(head)
     return str(lookup_id or "")
 
@@ -4142,7 +4858,11 @@ def _domain_contexts(domain: str, state: dict, baseline: dict) -> tuple[dict, di
     for proposal in list(state.get("proposals") or []):
         proposal_id = str(proposal.get("proposal_id") or "")
         walk_from_id = str(proposal.get("walk_from") or "baseline")
-        source_display = baseline_display if walk_from_id == "baseline" else deepcopy(dict(resolved_by_id.get(walk_from_id) or baseline_display))
+        source_display = (
+            baseline_display
+            if walk_from_id == "baseline"
+            else deepcopy(dict(resolved_by_id.get(walk_from_id) or baseline_display))
+        )
         domain_payload = dict(dict(proposal.get("domains") or {}).get(domain) or {})
         proposal_type = str(domain_payload.get("proposal_type") or "INHERIT")
         selection_mode = str(domain_payload.get("selection_mode") or proposal_type)
@@ -4182,7 +4902,11 @@ def _baseline_domain_display(domain: str, baseline: dict) -> dict:
     )
     if domain == "transmission":
         total = dict(baseline.get("abc_total") or baseline.get("initial_abc_total") or {})
-        for component, field_key in (("A", "source_abc_total_A"), ("B", "source_abc_total_B"), ("C", "source_abc_total_C")):
+        for component, field_key in (
+            ("A", "source_abc_total_A"),
+            ("B", "source_abc_total_B"),
+            ("C", "source_abc_total_C"),
+        ):
             value = baseline.get(component)
             if is_blank(value):
                 value = total.get(component)
@@ -4193,8 +4917,12 @@ def _baseline_domain_display(domain: str, baseline: dict) -> dict:
 def _render_domain_apply_status(state: dict, domain: str) -> None:
     payload = dict(dict(state.get("domain_input_state") or {}).get(domain) or {})
     proposal_statuses = dict(payload.get("proposal_statuses") or {})
-    ready = sum(1 for item in proposal_statuses.values() if str(dict(item or {}).get("status") or "") == "applied_ready")
-    incomplete = sum(1 for item in proposal_statuses.values() if str(dict(item or {}).get("status") or "") == "applied_incomplete")
+    ready = sum(
+        1 for item in proposal_statuses.values() if str(dict(item or {}).get("status") or "") == "applied_ready"
+    )
+    incomplete = sum(
+        1 for item in proposal_statuses.values() if str(dict(item or {}).get("status") or "") == "applied_incomplete"
+    )
     status = str(payload.get("status") or "not_configured")
     status_label = {
         "not_configured": "Not configured",
@@ -4242,7 +4970,13 @@ def _current_widget_inputs(
     return current
 
 
-def _widget_state_value(value, widget_type: str | None = None, field_key: str | None = None, unit_system: str | None = None, pressure_unit: str | None = None):
+def _widget_state_value(
+    value,
+    widget_type: str | None = None,
+    field_key: str | None = None,
+    unit_system: str | None = None,
+    pressure_unit: str | None = None,
+):
     if widget_type == "select":
         return value
     if widget_type == "number":
@@ -4268,7 +5002,9 @@ def _prime_correction_widget_cache(state: dict) -> None:
         for field_key in field_keys:
             key = f"v22_correction__{domain}__{field_key}"
             if field_meta(field_key).get("kind") == "number":
-                display_value = to_display_field_value(field_key, corrections.get(field_key), unit_system, pressure_unit=pressure_unit)
+                display_value = to_display_field_value(
+                    field_key, corrections.get(field_key), unit_system, pressure_unit=pressure_unit
+                )
                 _prime_widget_value(key, None if is_blank(display_value) else float(display_value))
             else:
                 _prime_widget_value(key, _display_editor_value(corrections.get(field_key)))
@@ -4278,7 +5014,11 @@ def _current_select_value(field_key: str, value, editable_inputs: dict, options:
     if field_key == "shift_steps":
         shift = value
         if is_blank(shift):
-            return "Select target" if not is_blank(dict(editable_inputs or {}).get("target_mass_kg")) else (options[0] if options else None)
+            return (
+                "Select target"
+                if not is_blank(dict(editable_inputs or {}).get("target_mass_kg"))
+                else (options[0] if options else None)
+            )
         try:
             numeric = int(float(shift))
             label = f"{numeric:+d}"
@@ -4291,14 +5031,22 @@ def _current_select_value(field_key: str, value, editable_inputs: dict, options:
     return options[0] if options else None
 
 
-def _format_select_option(field_key: str, value, unit_system: str | None = None, pressure_unit: str | None = None) -> str:
+def _format_select_option(
+    field_key: str, value, unit_system: str | None = None, pressure_unit: str | None = None
+) -> str:
     if field_key == "transmission_application_mode":
         return {
             "APPLY_DELTA_TO_TOTAL": "Vehicle change - apply transmission delta to TOTAL",
             "KEEP_TOTAL_FIXED": "Fixed measured TOTAL - recalculate NET only",
         }.get(str(value or "").strip().upper(), str(value))
     if quantity_kind_for_field(field_key):
-        return format_select_option_for_field(field_key, value, unit_system or _current_unit_system(), pressure_unit=pressure_unit or _current_tire_pressure_unit(unit_system=unit_system or _current_unit_system()))
+        return format_select_option_for_field(
+            field_key,
+            value,
+            unit_system or _current_unit_system(),
+            pressure_unit=pressure_unit
+            or _current_tire_pressure_unit(unit_system=unit_system or _current_unit_system()),
+        )
     return str(value)
 
 
@@ -4330,7 +5078,7 @@ def clear_v22_domain_widget_state(session_state, domain: str, proposal_id: str, 
         matched_prefix = next((prefix for prefix in prefixes if widget_key.startswith(prefix)), None)
         if matched_prefix is None:
             continue
-        field_key = widget_key[len(matched_prefix):]
+        field_key = widget_key[len(matched_prefix) :]
         if allowed is not None and field_key in allowed:
             continue
         session_state.pop(key, None)
@@ -4344,8 +5092,12 @@ def clear_v22_correction_widget_state(session_state, domain: str | None = None) 
 
 
 def _clear_widget_state_after_matrix_change(previous_state: dict, next_state: dict, session_state) -> None:
-    previous_by_id = {str(proposal.get("proposal_id") or ""): proposal for proposal in list(previous_state.get("proposals") or [])}
-    next_by_id = {str(proposal.get("proposal_id") or ""): proposal for proposal in list(next_state.get("proposals") or [])}
+    previous_by_id = {
+        str(proposal.get("proposal_id") or ""): proposal for proposal in list(previous_state.get("proposals") or [])
+    }
+    next_by_id = {
+        str(proposal.get("proposal_id") or ""): proposal for proposal in list(next_state.get("proposals") or [])
+    }
 
     for proposal_id, proposal in previous_by_id.items():
         if proposal_id in next_by_id:
@@ -4401,7 +5153,9 @@ def _render_applied_input_debug(state: dict, domain: str) -> None:
         for proposal in list(draft.get("proposals") or []):
             proposal_id = str(proposal.get("proposal_id") or "")
             request = dict(dict(proposal.get("domain_requests") or {}).get(domain) or {})
-            applied_inputs = dict(dict(dict(proposals_by_id.get(proposal_id) or {}).get("inputs") or {}).get(domain) or {})
+            applied_inputs = dict(
+                dict(dict(proposals_by_id.get(proposal_id) or {}).get("inputs") or {}).get(domain) or {}
+            )
             st.markdown(f"**{proposal_id}**")
             st.json(
                 {
@@ -4421,23 +5175,95 @@ def _baseline_compact_summary_frame(state: dict) -> pd.DataFrame:
     mass_review = resolve_v22_baseline_mass_review(state)
     unit_system = _current_unit_system()
     rows = [
-        {"Field": "Loaded baseline ID", "Printed": _display_editor_value(printed.get("selected_baseline_vde_id")), "Effective": _display_editor_value(effective.get("selected_baseline_vde_id"))},
-        {"Field": "Legislation", "Printed": _display_editor_value(printed.get("legislation")), "Effective": _display_editor_value(effective.get("legislation"))},
-        {"Field": "Vehicle", "Printed": f"{printed.get('make') or ''} {printed.get('model') or ''} {printed.get('year') or ''}".strip(), "Effective": f"{effective.get('make') or ''} {effective.get('model') or ''} {effective.get('year') or ''}".strip()},
-        {"Field": "Cycle", "Printed": _display_editor_value(printed.get("cycle_name")), "Effective": _display_editor_value(effective.get("cycle_name"))},
-        {"Field": _display_column_label("Mass [kg]", "mass_kg", unit_system), "Printed": format_display_value_for_field("mass_kg", printed.get("mass_kg"), unit_system, unavailable=""), "Effective": format_display_value_for_field("mass_kg", effective.get("mass_kg"), unit_system, unavailable="")},
-        {"Field": _display_column_label("Test mass [kg]", "test_mass_kg", unit_system), "Printed": format_display_value_for_field("test_mass_kg", printed.get("test_mass_kg"), unit_system, unavailable=""), "Effective": format_display_value_for_field("test_mass_kg", effective.get("test_mass_kg"), unit_system, unavailable="")},
-        {"Field": _display_column_label("EPA ETW / TWC [kg]", "inertia_class", unit_system), "Printed": format_display_value_for_field("inertia_class", printed.get("inertia_class"), unit_system, unavailable=""), "Effective": format_display_value_for_field("inertia_class", effective.get("inertia_class"), unit_system, unavailable="")},
-        {"Field": _display_column_label("CdA [m^2]", "CdA", unit_system), "Printed": format_display_value_for_field("CdA", printed.get("cda_m2"), unit_system, unavailable=""), "Effective": format_display_value_for_field("CdA", effective.get("cda_m2"), unit_system, unavailable="")},
-        {"Field": "ABC_TOTAL", "Printed": _display_abc_triplet(printed, unit_system), "Effective": _display_abc_triplet(effective, unit_system)},
+        {
+            "Field": "Loaded baseline ID",
+            "Printed": _display_editor_value(printed.get("selected_baseline_vde_id")),
+            "Effective": _display_editor_value(effective.get("selected_baseline_vde_id")),
+        },
+        {
+            "Field": "Legislation",
+            "Printed": _display_editor_value(printed.get("legislation")),
+            "Effective": _display_editor_value(effective.get("legislation")),
+        },
+        {
+            "Field": "Vehicle",
+            "Printed": f"{printed.get('make') or ''} {printed.get('model') or ''} {printed.get('year') or ''}".strip(),
+            "Effective": f"{effective.get('make') or ''} {effective.get('model') or ''} {effective.get('year') or ''}".strip(),
+        },
+        {
+            "Field": "Cycle",
+            "Printed": _display_editor_value(printed.get("cycle_name")),
+            "Effective": _display_editor_value(effective.get("cycle_name")),
+        },
+        {
+            "Field": _display_column_label("Mass [kg]", "mass_kg", unit_system),
+            "Printed": format_display_value_for_field("mass_kg", printed.get("mass_kg"), unit_system, unavailable=""),
+            "Effective": format_display_value_for_field(
+                "mass_kg", effective.get("mass_kg"), unit_system, unavailable=""
+            ),
+        },
+        {
+            "Field": _display_column_label("Test mass [kg]", "test_mass_kg", unit_system),
+            "Printed": format_display_value_for_field(
+                "test_mass_kg", printed.get("test_mass_kg"), unit_system, unavailable=""
+            ),
+            "Effective": format_display_value_for_field(
+                "test_mass_kg", effective.get("test_mass_kg"), unit_system, unavailable=""
+            ),
+        },
+        {
+            "Field": _display_column_label("EPA ETW / TWC [kg]", "inertia_class", unit_system),
+            "Printed": format_display_value_for_field(
+                "inertia_class", printed.get("inertia_class"), unit_system, unavailable=""
+            ),
+            "Effective": format_display_value_for_field(
+                "inertia_class", effective.get("inertia_class"), unit_system, unavailable=""
+            ),
+        },
+        {
+            "Field": _display_column_label("CdA [m^2]", "CdA", unit_system),
+            "Printed": format_display_value_for_field("CdA", printed.get("cda_m2"), unit_system, unavailable=""),
+            "Effective": format_display_value_for_field("CdA", effective.get("cda_m2"), unit_system, unavailable=""),
+        },
+        {
+            "Field": "ABC_TOTAL",
+            "Printed": _display_abc_triplet(printed, unit_system),
+            "Effective": _display_abc_triplet(effective, unit_system),
+        },
     ]
     if mass_review:
         rows.extend(
             [
-                {"Field": "Mass review status", "Printed": "", "Effective": _display_editor_value(mass_review.get("baseline_mass_review_status"))},
-                {"Field": _display_column_label("Suggested EPA ETW / TWC [kg]", "inertia_class", unit_system), "Printed": "", "Effective": format_display_value_for_field("inertia_class", mass_review.get("baseline_mass_suggested_inertia_class"), unit_system, unavailable="")},
-                {"Field": "Suggested TWC interval", "Printed": "", "Effective": format_display_value_for_field("baseline_mass_target_twc_interval", mass_review.get("baseline_mass_target_twc_interval"), unit_system, unavailable="")},
-                {"Field": "Mass review notes", "Printed": "", "Effective": _display_editor_value(mass_review.get("baseline_mass_review_notes"))},
+                {
+                    "Field": "Mass review status",
+                    "Printed": "",
+                    "Effective": _display_editor_value(mass_review.get("baseline_mass_review_status")),
+                },
+                {
+                    "Field": _display_column_label("Suggested EPA ETW / TWC [kg]", "inertia_class", unit_system),
+                    "Printed": "",
+                    "Effective": format_display_value_for_field(
+                        "inertia_class",
+                        mass_review.get("baseline_mass_suggested_inertia_class"),
+                        unit_system,
+                        unavailable="",
+                    ),
+                },
+                {
+                    "Field": "Suggested TWC interval",
+                    "Printed": "",
+                    "Effective": format_display_value_for_field(
+                        "baseline_mass_target_twc_interval",
+                        mass_review.get("baseline_mass_target_twc_interval"),
+                        unit_system,
+                        unavailable="",
+                    ),
+                },
+                {
+                    "Field": "Mass review notes",
+                    "Printed": "",
+                    "Effective": _display_editor_value(mass_review.get("baseline_mass_review_notes")),
+                },
             ]
         )
     return pd.DataFrame(rows)
@@ -4463,8 +5289,12 @@ def _render_correction_form(state: dict) -> None:
         disposition = st.selectbox(
             "Correction usage",
             ["request_only", "save_as_new_baseline"],
-            index=["request_only", "save_as_new_baseline"].index(str(baseline.get("correction_disposition") or "request_only")),
-            format_func=lambda value: "Use only in this request" if value == "request_only" else "Save corrected baseline as a new VDE line",
+            index=["request_only", "save_as_new_baseline"].index(
+                str(baseline.get("correction_disposition") or "request_only")
+            ),
+            format_func=lambda value: "Use only in this request"
+            if value == "request_only"
+            else "Save corrected baseline as a new VDE line",
             key="v22_correction_disposition",
         )
         edited = st.data_editor(
@@ -4494,8 +5324,14 @@ def _render_correction_form(state: dict) -> None:
             pd.DataFrame(
                 [
                     {"Field": "Status", "Value": _display_editor_value(mass_review.get("baseline_mass_review_status"))},
-                    {"Field": "Suggested EPA ETW / TWC", "Value": _display_editor_value(mass_review.get("baseline_mass_suggested_inertia_class"))},
-                    {"Field": "Suggested TWC interval", "Value": _display_editor_value(mass_review.get("baseline_mass_target_twc_interval"))},
+                    {
+                        "Field": "Suggested EPA ETW / TWC",
+                        "Value": _display_editor_value(mass_review.get("baseline_mass_suggested_inertia_class")),
+                    },
+                    {
+                        "Field": "Suggested TWC interval",
+                        "Value": _display_editor_value(mass_review.get("baseline_mass_target_twc_interval")),
+                    },
                     {"Field": "Notes", "Value": _display_editor_value(mass_review.get("baseline_mass_review_notes"))},
                 ]
             ),
@@ -4504,11 +5340,17 @@ def _render_correction_form(state: dict) -> None:
         )
 
     st.markdown("**Effective Baseline**")
-    st.dataframe(_snapshot_frame(dict(state.get("baseline", {}).get("effective") or {})), width="stretch", hide_index=True)
+    st.dataframe(
+        _snapshot_frame(dict(state.get("baseline", {}).get("effective") or {})), width="stretch", hide_index=True
+    )
 
 
 def _snapshot_frame(snapshot: dict) -> pd.DataFrame:
-    rows = [{"Field": field, "Value": _display_editor_value(snapshot.get(field))} for field in V22_BASELINE_FIELDS if field in snapshot]
+    rows = [
+        {"Field": field, "Value": _display_editor_value(snapshot.get(field))}
+        for field in V22_BASELINE_FIELDS
+        if field in snapshot
+    ]
     return pd.DataFrame(rows)
 
 
@@ -4612,7 +5454,9 @@ def _current_baseline_filter_values(df: pd.DataFrame) -> tuple[str, str, str, st
     return legislation, make, year, model_text
 
 
-def _apply_summary_filters(df: pd.DataFrame, *, legislation: str, make: str, year: str, model_text: str) -> pd.DataFrame:
+def _apply_summary_filters(
+    df: pd.DataFrame, *, legislation: str, make: str, year: str, model_text: str
+) -> pd.DataFrame:
     out = df.copy()
     if legislation != "(all)":
         out = out[out["Legislation"] == legislation]
@@ -4645,7 +5489,9 @@ def _baseline_option_label(df: pd.DataFrame, value) -> str:
     year_label = f"MY{year}" if not is_blank(year) else ""
     parts = [
         f"VDE #{item.get('VDE ID')}",
-        " ".join(part for part in [str(item.get("Make") or "").strip(), str(item.get("Model") or "").strip()] if part).strip(),
+        " ".join(
+            part for part in [str(item.get("Make") or "").strip(), str(item.get("Model") or "").strip()] if part
+        ).strip(),
         year_label,
         str(item.get("Legislation") or "").strip(),
         str(item.get("Cycle") or "").strip(),
@@ -4654,7 +5500,11 @@ def _baseline_option_label(df: pd.DataFrame, value) -> str:
 
 
 def _abc_label(row: dict) -> str:
-    values = [row.get("coast_A_N") or row.get("A"), row.get("coast_B_N_per_kph") or row.get("B"), row.get("coast_C_N_per_kph2") or row.get("C")]
+    values = [
+        row.get("coast_A_N") or row.get("A"),
+        row.get("coast_B_N_per_kph") or row.get("B"),
+        row.get("coast_C_N_per_kph2") or row.get("C"),
+    ]
     return " / ".join(_display_editor_value(value) for value in values)
 
 

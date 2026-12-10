@@ -18,14 +18,9 @@ from src.vde_core.services import load_vde_defaults
 
 
 DEFAULT_RRC_PRIOR_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "data"
-    / "standards"
-    / "vde_defaults_by_category_trans_elec.csv"
+    Path(__file__).resolve().parents[2] / "data" / "standards" / "vde_defaults_by_category_trans_elec.csv"
 )
-GENERIC_CATEGORIES = frozenset(
-    {"CAR", "CARS", "SUV", "TRUCK", "VEHICLE", "UNKNOWN", "UNSPECIFIED", "OTHER"}
-)
+GENERIC_CATEGORIES = frozenset({"CAR", "CARS", "SUV", "TRUCK", "VEHICLE", "UNKNOWN", "UNSPECIFIED", "OTHER"})
 _EXPLICIT_ELECTRIFICATION = frozenset({"ICE", "HEV", "PHEV", "BEV", "MHEV"})
 
 
@@ -129,7 +124,12 @@ def _resolve_electrification(
     normalized_linked = [_normalize_electrification(value) for value in linked_raw]
     linked_resolved = {value for value in normalized_linked if value is not None}
     if linked_raw and None not in normalized_linked and len(linked_resolved) == 1:
-        return raw or " | ".join(dict.fromkeys(linked_raw)), next(iter(linked_resolved)), "linked_context.electrification", False
+        return (
+            raw or " | ".join(dict.fromkeys(linked_raw)),
+            next(iter(linked_resolved)),
+            "linked_context.electrification",
+            False,
+        )
     if linked_raw:
         return raw or " | ".join(dict.fromkeys(linked_raw)), None, "linked_context.electrification:CONFLICT", True
 
@@ -187,13 +187,10 @@ def resolve_transmission_rule_key(raw_transmission: Any, gears: Any = None) -> s
         return "AMT"
     if normalized in {"CVT"} or "CONTINUOUSLY VARIABLE" in normalized:
         return "CVT"
-    if normalized in {"MANUAL", "MANUAL TRANSMISSION", "MT"} or re.fullmatch(
-        r"\d+ SPEED MANUAL", normalized
-    ):
+    if normalized in {"MANUAL", "MANUAL TRANSMISSION", "MT"} or re.fullmatch(r"\d+ SPEED MANUAL", normalized):
         return "MT"
     if normalized in {"TORQUE CONVERTER AUTOMATIC", "AT", "AUTO", "AUTOMATIC"} or any(
-        marker in normalized
-        for marker in ("TORQUE CONVERTER", "STEPTRONIC", "SPORT AUTO", "SPORT AUTOMATIC")
+        marker in normalized for marker in ("TORQUE CONVERTER", "STEPTRONIC", "SPORT AUTO", "SPORT AUTOMATIC")
     ):
         return "AT"
     return "OT"
@@ -213,8 +210,8 @@ def resolve_rolling_rrc_prior(
     raw_category = _clean(vde_context.get("category"))
     lookup_category = _canonical_whitespace(raw_category)
     linked = _linked_contexts(linked_context)
-    raw_electrification, electrification, electrification_source, electrification_conflict = (
-        _resolve_electrification(vde_context, linked)
+    raw_electrification, electrification, electrification_source, electrification_conflict = _resolve_electrification(
+        vde_context, linked
     )
     raw_transmission, _transmission_key = _first_present(vde_context, "transmission_type", "transmission")
     transmission_conflict = False

@@ -55,9 +55,7 @@ def _safe_lookup(lookup: Callable[[int], Mapping[str, Any] | None], record_id: i
 
 def _vehicle_label(row: Mapping[str, Any], record_id: int) -> str:
     identity = " ".join(
-        str(row.get(field) or "").strip()
-        for field in ("make", "model", "year")
-        if str(row.get(field) or "").strip()
+        str(row.get(field) or "").strip() for field in ("make", "model", "year") if str(row.get(field) or "").strip()
     )
     return identity or f"VDE #{record_id}"
 
@@ -180,7 +178,9 @@ def resolve_home_context(
     fuelcons = fuelcons_item(selected_fuelcons_id, source="Powertrain Current selection")
 
     lab_id = _positive_int(session_state.get(LOAD_CASE_VDE_KEY))
-    lab = vde_item(lab_id, kind="load_case", source="Load Case Lab session", destination="pages/Roadload_Load_Case_Lab.py")
+    lab = vde_item(
+        lab_id, kind="load_case", source="Load Case Lab session", destination="pages/Roadload_Load_Case_Lab.py"
+    )
     if lab:
         recent.append(lab)
 
@@ -196,7 +196,12 @@ def resolve_home_context(
             seen.add(key)
 
     for vde_id in _selection_ids(session_state.get(COMPARISON_DIRECT_VDE_KEY)):
-        item = vde_item(vde_id, kind="comparison_vde", source="Comparison direct VDE selection", destination="pages/Comparison_Report.py")
+        item = vde_item(
+            vde_id,
+            kind="comparison_vde",
+            source="Comparison direct VDE selection",
+            destination="pages/Comparison_Report.py",
+        )
         key = ("vde", vde_id)
         if item and key not in seen:
             recent.append(item)

@@ -4,7 +4,12 @@ from copy import deepcopy
 from datetime import datetime
 from typing import Any
 
-from src.vde_core.vde_request_domain_editors import proposal_application_status, proposal_is_not_used, resolve_domain_display, sanitize_domain_inputs
+from src.vde_core.vde_request_domain_editors import (
+    proposal_application_status,
+    proposal_is_not_used,
+    resolve_domain_display,
+    sanitize_domain_inputs,
+)
 from src.vde_core.vde_request_detail_mapping import detail_key_for_domain_field
 from src.vde_core.vde_request_contract import (
     FIELD_KEY_ALIASES,
@@ -189,7 +194,9 @@ def normalize_v22_state(state: dict | None) -> dict:
     ui_preferences = deepcopy(dict(default["ui_preferences"]))
     ui_preferences.update(deepcopy(dict(source.get("ui_preferences") or {})))
     tire_pressure_unit = str(ui_preferences.get("tire_pressure_unit") or "").strip()
-    ui_preferences["tire_pressure_unit"] = tire_pressure_unit if tire_pressure_unit in V22_TIRE_PRESSURE_UNIT_OPTIONS else None
+    ui_preferences["tire_pressure_unit"] = (
+        tire_pressure_unit if tire_pressure_unit in V22_TIRE_PRESSURE_UNIT_OPTIONS else None
+    )
     source["ui_preferences"] = ui_preferences
 
     baseline = deepcopy(dict(default["baseline"]))
@@ -285,7 +292,10 @@ def normalize_v22_state(state: dict | None) -> dict:
 
 def has_v22_tire_pressure_unit_override(state: dict | None) -> bool:
     normalized = normalize_v22_state(state)
-    return str(dict(normalized.get("ui_preferences") or {}).get("tire_pressure_unit") or "").strip() in V22_TIRE_PRESSURE_UNIT_OPTIONS
+    return (
+        str(dict(normalized.get("ui_preferences") or {}).get("tire_pressure_unit") or "").strip()
+        in V22_TIRE_PRESSURE_UNIT_OPTIONS
+    )
 
 
 def resolve_v22_tire_pressure_unit(state: dict | None, unit_system: str | None = None) -> str:
@@ -331,7 +341,9 @@ def add_v22_proposal(state: dict) -> dict:
 def remove_v22_proposal(state: dict, proposal_id: str) -> dict:
     next_state = normalize_v22_state(state)
     target = str(proposal_id or "")
-    next_state["proposals"] = [proposal for proposal in next_state["proposals"] if str(proposal.get("proposal_id")) != target]
+    next_state["proposals"] = [
+        proposal for proposal in next_state["proposals"] if str(proposal.get("proposal_id")) != target
+    ]
     renumber_v22_proposals(next_state)
     mark_v22_preview_stale(next_state)
     return next_state
@@ -354,16 +366,14 @@ def apply_v22_baseline(state: dict, baseline_row: dict | None) -> dict:
     printed = {}
     for field_key in V22_BASELINE_FIELDS:
         printed[field_key] = _value_from_aliases(row, field_key)
-    printed["associated_component_resolutions"] = deepcopy(
-        list(row.get("associated_component_resolutions") or [])
-    )
+    printed["associated_component_resolutions"] = deepcopy(list(row.get("associated_component_resolutions") or []))
     if row and is_blank(printed.get("abc_total_source_ui")):
         printed["abc_total_source_ui"] = "Baseline ABC"
     selected_id = printed.get("selected_baseline_vde_id")
-    source_snapshot = {field_key: printed.get(field_key) for field_key in V22_BASELINE_FIELDS if not is_blank(printed.get(field_key))}
-    source_snapshot["associated_component_resolutions"] = deepcopy(
-        printed["associated_component_resolutions"]
-    )
+    source_snapshot = {
+        field_key: printed.get(field_key) for field_key in V22_BASELINE_FIELDS if not is_blank(printed.get(field_key))
+    }
+    source_snapshot["associated_component_resolutions"] = deepcopy(printed["associated_component_resolutions"])
     source_snapshot["baseline_source_type"] = "EXISTING_VDE"
     next_state["baseline"]["selected_vde_id"] = selected_id
     next_state["baseline"]["source_type"] = "EXISTING_VDE"
@@ -463,11 +473,15 @@ def resolve_v22_effective_baseline(state: dict) -> dict:
     printed = deepcopy(dict(baseline.get("printed") or {}))
     corrections = deepcopy(dict(baseline.get("corrections") or {}))
     keys = list(dict.fromkeys([*V22_BASELINE_FIELDS, *printed.keys(), *corrections.keys()]))
-    effective = {field_key: resolve_effective_baseline(printed.get(field_key), corrections.get(field_key)) for field_key in keys}
+    effective = {
+        field_key: resolve_effective_baseline(printed.get(field_key), corrections.get(field_key)) for field_key in keys
+    }
     source_type = str(baseline.get("source_type") or "EXISTING_VDE").strip().upper()
     effective["baseline_source_type"] = source_type if source_type in V22_BASELINE_SOURCE_TYPES else "EXISTING_VDE"
     if is_blank(effective.get("abc_total_source_ui")):
-        effective["abc_total_source_ui"] = "From test coastdown" if effective["baseline_source_type"] == "NEW_TEST" else "Baseline ABC"
+        effective["abc_total_source_ui"] = (
+            "From test coastdown" if effective["baseline_source_type"] == "NEW_TEST" else "Baseline ABC"
+        )
     if effective["baseline_source_type"] == "NEW_TEST":
         effective["selected_baseline_vde_id"] = None
     effective.update(resolve_v22_baseline_mass_review({"baseline": {"effective": effective}}))
@@ -615,11 +629,17 @@ def _refresh_domain_input_state(state: dict, domain: str, *, applied: bool) -> N
     for proposal in list(normalized.get("proposals") or []):
         proposal_id = str(proposal.get("proposal_id") or "")
         walk_from_id = str(proposal.get("walk_from") or "baseline")
-        source_display = deepcopy(dict(baseline)) if walk_from_id == "baseline" else deepcopy(dict(resolved_by_id.get(walk_from_id) or baseline))
+        source_display = (
+            deepcopy(dict(baseline))
+            if walk_from_id == "baseline"
+            else deepcopy(dict(resolved_by_id.get(walk_from_id) or baseline))
+        )
         domain_payload = dict(dict(proposal.get("domains") or {}).get(domain) or {})
         proposal_type = str(domain_payload.get("proposal_type") or "INHERIT")
         selection_mode = str(domain_payload.get("selection_mode") or proposal_type)
-        inputs = sanitize_domain_inputs(domain, proposal_type, selection_mode, dict(dict(proposal.get("inputs") or {}).get(domain) or {}))
+        inputs = sanitize_domain_inputs(
+            domain, proposal_type, selection_mode, dict(dict(proposal.get("inputs") or {}).get(domain) or {})
+        )
         resolved_display = resolve_domain_display(
             domain,
             source_display,
@@ -635,7 +655,12 @@ def _refresh_domain_input_state(state: dict, domain: str, *, applied: bool) -> N
             continue
         direct_count += 1
         if not applied and not inputs:
-            status_payload = {"status": "not_configured", "message": "Not configured", "missing_fields": [], "issues": []}
+            status_payload = {
+                "status": "not_configured",
+                "message": "Not configured",
+                "missing_fields": [],
+                "issues": [],
+            }
         if status_payload["status"] == "applied_ready":
             ready_count += 1
         elif status_payload["status"] == "applied_incomplete":
@@ -675,18 +700,30 @@ def build_v22_canonical_request_draft(state: dict) -> dict:
         walk_from = {
             "kind": "baseline" if walk_from_id == "baseline" else "proposal",
             "proposal_id": None if walk_from_id == "baseline" else walk_from_id,
-            "source_column": "Baseline" if walk_from_id == "baseline" else _source_column_for_id(normalized, walk_from_id),
+            "source_column": "Baseline"
+            if walk_from_id == "baseline"
+            else _source_column_for_id(normalized, walk_from_id),
         }
-        source_metadata = deepcopy(baseline_metadata) if walk_from_id == "baseline" else deepcopy(dict(resolved_metadata_by_id.get(walk_from_id) or baseline_metadata))
+        source_metadata = (
+            deepcopy(baseline_metadata)
+            if walk_from_id == "baseline"
+            else deepcopy(dict(resolved_metadata_by_id.get(walk_from_id) or baseline_metadata))
+        )
         effective_metadata = _effective_proposal_metadata(proposal, source_metadata)
         domain_requests = {}
         domain_resolved = {}
         for domain in V22_PROPOSAL_DOMAINS:
-            source_display = deepcopy(effective_baseline) if walk_from_id == "baseline" else deepcopy(dict(resolved_by_id.get(walk_from_id, {}).get(domain) or effective_baseline))
+            source_display = (
+                deepcopy(effective_baseline)
+                if walk_from_id == "baseline"
+                else deepcopy(dict(resolved_by_id.get(walk_from_id, {}).get(domain) or effective_baseline))
+            )
             domain_payload = dict(dict(proposal.get("domains") or {}).get(domain) or {})
             proposal_type = str(domain_payload.get("proposal_type") or "INHERIT")
             selection_mode = str(domain_payload.get("selection_mode") or proposal_type)
-            inputs = sanitize_domain_inputs(domain, proposal_type, selection_mode, dict(dict(proposal.get("inputs") or {}).get(domain) or {}))
+            inputs = sanitize_domain_inputs(
+                domain, proposal_type, selection_mode, dict(dict(proposal.get("inputs") or {}).get(domain) or {})
+            )
             resolved_display = resolve_domain_display(
                 domain,
                 source_display,
@@ -745,16 +782,27 @@ def _rows_by_proposal_id(matrix_rows: list[dict] | dict | None) -> dict[str, dic
 
 def _normalize_domain_payload(domain: str, payload: Any) -> dict:
     if isinstance(payload, dict):
-        raw_value = payload.get("selection_mode") or payload.get("label") or payload.get("raw_proposal_type") or payload.get("proposal_type")
+        raw_value = (
+            payload.get("selection_mode")
+            or payload.get("label")
+            or payload.get("raw_proposal_type")
+            or payload.get("proposal_type")
+        )
     else:
         raw_value = payload
     raw_value = "Inherit" if is_blank(raw_value) else raw_value
     normalized = normalize_template_proposal_type(domain, raw_value)
     if not normalized.get("ok"):
-        proposal_type = normalize_not_used_proposal_type(domain, str(raw_value or "INHERIT").strip().upper() or "INHERIT", str(raw_value or ""))
+        proposal_type = normalize_not_used_proposal_type(
+            domain, str(raw_value or "INHERIT").strip().upper() or "INHERIT", str(raw_value or "")
+        )
         return {"proposal_type": proposal_type, "selection_mode": str(raw_value or proposal_type)}
     out = {
-        "proposal_type": normalize_not_used_proposal_type(domain, normalized.get("proposal_type") or "INHERIT", normalized.get("selection_mode") or normalized.get("template_label") or str(raw_value)),
+        "proposal_type": normalize_not_used_proposal_type(
+            domain,
+            normalized.get("proposal_type") or "INHERIT",
+            normalized.get("selection_mode") or normalized.get("template_label") or str(raw_value),
+        ),
         "selection_mode": normalized.get("selection_mode") or normalized.get("template_label") or str(raw_value),
     }
     details = deepcopy(dict(normalized.get("details") or {}))
@@ -779,7 +827,9 @@ def _domain_request_payload(
 ) -> dict:
     payload = _normalize_domain_payload(domain, domain_payload)
     selection_mode = str(payload.get("selection_mode") or "Inherit")
-    proposal_type = normalize_not_used_proposal_type(domain, str(payload.get("proposal_type") or "INHERIT"), selection_mode)
+    proposal_type = normalize_not_used_proposal_type(
+        domain, str(payload.get("proposal_type") or "INHERIT"), selection_mode
+    )
     if domain == "tire":
         proposal_type = canonical_tire_proposal_type(proposal_type)
     raw_values = deepcopy(dict(dict(proposal.get("inputs") or {}).get(domain) or {}))
@@ -913,7 +963,11 @@ def resolve_v22_metadata_contexts(state: dict) -> dict[str, dict]:
     for proposal in list(normalized.get("proposals") or []):
         proposal_id = str(proposal.get("proposal_id") or "")
         walk_from_id = str(proposal.get("walk_from") or "baseline")
-        source_metadata = deepcopy(baseline_metadata) if walk_from_id == "baseline" else deepcopy(dict(resolved_by_id.get(walk_from_id) or baseline_metadata))
+        source_metadata = (
+            deepcopy(baseline_metadata)
+            if walk_from_id == "baseline"
+            else deepcopy(dict(resolved_by_id.get(walk_from_id) or baseline_metadata))
+        )
         effective_metadata = _effective_proposal_metadata(proposal, source_metadata)
         resolved_by_id[proposal_id] = deepcopy(effective_metadata)
         contexts[proposal_id] = {

@@ -143,13 +143,9 @@ def _compose(
             )
             return True
         if status == "pending_model":
-            issues.append(
-                f"unsupported_quantitative_representation:{domain.value}:{proposal_id}:{basis}"
-            )
+            issues.append(f"unsupported_quantitative_representation:{domain.value}:{proposal_id}:{basis}")
         elif status == "applied":
-            issues.append(
-                f"incompatible_technology_delta_basis:{domain.value}:{proposal_id}:{basis}"
-            )
+            issues.append(f"incompatible_technology_delta_basis:{domain.value}:{proposal_id}:{basis}")
         return False
 
     for domain in ALL_DOMAIN_KINDS:
@@ -175,28 +171,27 @@ def _compose(
             fidelity[domain] = FidelityLevel.QUANTITATIVE if has_result else FidelityLevel.NOT_REPRESENTED
             continue
         if domain is DomainKind.ARCHITECTURE:
-            fidelity[domain] = (
-                FidelityLevel.QUANTITATIVE if architecture is not None else FidelityLevel.NOT_REPRESENTED
-            )
+            fidelity[domain] = FidelityLevel.QUANTITATIVE if architecture is not None else FidelityLevel.NOT_REPRESENTED
             continue
 
         represented = False
-        effective_current = (
-            selection.based_on if isinstance(selection, DomainProposal) else selection
-        )
+        effective_current = selection.based_on if isinstance(selection, DomainProposal) else selection
         if isinstance(effective_current, EffectiveDomainState):
             inherited_assumptions = dict(effective_current.l0_effective_assumption)
             if isinstance(selection, DomainProposal):
                 for key in selection.l0_effective_assumption:
                     inherited_assumptions.pop(key, None)
             if inherited_assumptions:
-                represented = collect_direct_assumptions(
-                    domain,
-                    "CURRENT_CORRECTION",
-                    inherited_assumptions,
-                    {},
-                    effective_current.provenance,
-                ) or represented
+                represented = (
+                    collect_direct_assumptions(
+                        domain,
+                        "CURRENT_CORRECTION",
+                        inherited_assumptions,
+                        {},
+                        effective_current.provenance,
+                    )
+                    or represented
+                )
         if isinstance(selection, DomainProposal):
             proposal_id = selection.identity.proposal_id
             direct_proposal_assumptions = {
@@ -204,13 +199,16 @@ def _compose(
                 for key, value in selection.l0_effective_assumption.items()
                 if is_direct_powertrain_assumption(key)
             }
-            represented = collect_direct_assumptions(
-                domain,
-                proposal_id,
-                direct_proposal_assumptions,
-                selection.l0_assumption_provenance,
-                ProvenanceKind.ASSUMED,
-            ) or represented
+            represented = (
+                collect_direct_assumptions(
+                    domain,
+                    proposal_id,
+                    direct_proposal_assumptions,
+                    selection.l0_assumption_provenance,
+                    ProvenanceKind.ASSUMED,
+                )
+                or represented
+            )
             for key, raw_value in selection.l0_effective_assumption.items():
                 if is_direct_powertrain_assumption(key):
                     continue
@@ -282,18 +280,13 @@ def run_system_scenario(
 ) -> SystemScenarioResult:
     """Resolve and execute one scenario through the canonical L0 owners."""
 
-    return EnergyBalanceL0Adapter().run(
-        resolve_system_scenario(definition, request_template=request_template)
-    )
+    return EnergyBalanceL0Adapter().run(resolve_system_scenario(definition, request_template=request_template))
 
 
 def _validate_working_set(definitions: Sequence[SystemScenarioDefinition]) -> None:
     if len(definitions) > 4:
         raise ValueError("A System Scenario working set supports Current + at most 3 Proposals.")
-    identity_keys = [
-        (definition.identity.role, definition.identity.proposal_index)
-        for definition in definitions
-    ]
+    identity_keys = [(definition.identity.role, definition.identity.proposal_index) for definition in definitions]
     if len(identity_keys) != len(set(identity_keys)):
         raise ValueError("System Scenario roles/proposal indexes must be unique within one working set.")
     scenario_ids = [definition.identity.scenario_id for definition in definitions]

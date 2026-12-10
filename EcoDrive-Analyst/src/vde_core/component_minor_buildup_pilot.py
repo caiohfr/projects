@@ -223,8 +223,12 @@ def load_resolved_population(
         legacy_categories = _unique_nonempty(legacy_rows, "category")
         application = normalize_application_class(legacy_categories)
         legacy_tire_sizes = _unique_nonempty(legacy_rows, "tire_size")
-        tire_size = str(row.get("tire_size") or "").strip() or (legacy_tire_sizes[0] if len(legacy_tire_sizes) == 1 else None)
-        test_mass = _float(row.get("test_mass_kg")) or _unique_float(legacy_rows, "test_mass_kg") or _float(row.get("mass_kg"))
+        tire_size = str(row.get("tire_size") or "").strip() or (
+            legacy_tire_sizes[0] if len(legacy_tire_sizes) == 1 else None
+        )
+        test_mass = (
+            _float(row.get("test_mass_kg")) or _unique_float(legacy_rows, "test_mass_kg") or _float(row.get("mass_kg"))
+        )
         canonical_rrc = _float(row.get("rrc_N_per_kN"))
         legacy_rrc = _unique_float(legacy_rows, "rrc_N_per_kN")
         rrc = canonical_rrc if canonical_rrc is not None else legacy_rrc
@@ -234,7 +238,11 @@ def load_resolved_population(
             else ("legacy.vde_db.rrc_N_per_kN:EXACT_MAKE_MODEL_YEAR_LOOKUP" if legacy_rrc is not None else None)
         )
         drive = normalize_drive(row.get("drive_system"))
-        app_class = application.normalized_options[0] if application.status == "MAPPED" and len(application.normalized_options) == 1 else None
+        app_class = (
+            application.normalized_options[0]
+            if application.status == "MAPPED" and len(application.normalized_options) == 1
+            else None
+        )
         row.update(
             {
                 "architecture": architecture,
@@ -303,7 +311,9 @@ def deterministic_stratified_sample(
         candidates = [row for row in population if row["architecture"] == architecture]
         strata: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for row in candidates:
-            tire_state = "TIRE_METADATA" if row.get("tire_size_resolved") or row.get("rrc_resolved") else "NO_TIRE_METADATA"
+            tire_state = (
+                "TIRE_METADATA" if row.get("tire_size_resolved") or row.get("rrc_resolved") else "NO_TIRE_METADATA"
+            )
             stratum = "|".join(
                 (
                     row.get("application_class") or f"APP_{row.get('application_class_status')}",
@@ -420,10 +430,14 @@ def match_tire(vehicle: dict[str, Any], tire_references: list[dict[str, Any]]) -
             "exact_source": canonical,
         }
     size = _token(vehicle.get("tire_size_resolved"))
-    size_matches = sorted(
-        (row for row in tire_references if _token(row.get("size_code")) == size),
-        key=lambda row: int(row["tire_id"]),
-    ) if size else []
+    size_matches = (
+        sorted(
+            (row for row in tire_references if _token(row.get("size_code")) == size),
+            key=lambda row: int(row["tire_id"]),
+        )
+        if size
+        else []
+    )
     if size_matches:
         return {
             "grade": "C",
@@ -527,7 +541,9 @@ def evaluate_vehicle(
         if isinstance(selected_objects, Reference):
             selected_objects = [selected_objects]
         selected_ids = [reference.component_id for reference in selected_objects]
-        candidate_ids = result.get("candidate_ids") or [reference.component_id for reference in result.get("candidates", [])]
+        candidate_ids = result.get("candidate_ids") or [
+            reference.component_id for reference in result.get("candidates", [])
+        ]
         abc = result.get("abc")
         if abc is None and isinstance(result.get("selected"), Reference):
             abc = result["selected"].abc
@@ -540,7 +556,8 @@ def evaluate_vehicle(
                 "match_grade": result["grade"],
                 "match_score": result.get("score"),
                 "match_criteria_json": _json(result.get("criteria", [])),
-                "source_provenance": result.get("source") or ("SYNTHETIC_REFERENCE" if selected_objects else "UNRESOLVED"),
+                "source_provenance": result.get("source")
+                or ("SYNTHETIC_REFERENCE" if selected_objects else "UNRESOLVED"),
                 "method": MATCH_METHOD if domain != "TIRE" else result.get("source"),
                 "estimate_status": "CONDITIONAL" if result["accepted"] else "UNRESOLVED",
                 "accepted": int(bool(result["accepted"])),
@@ -680,7 +697,9 @@ def execute_pilot(
                 "parent_rolling_minor_resolution_id": vehicle["rolling_minor_resolution_id"],
             }
         )
-        vehicle_matches, vehicle_curves, vehicle_summary = evaluate_vehicle(vehicle, component_references, tire_references)
+        vehicle_matches, vehicle_curves, vehicle_summary = evaluate_vehicle(
+            vehicle, component_references, tire_references
+        )
         matches.extend(vehicle_matches)
         curves.extend(vehicle_curves)
         buildup.append(vehicle_summary)
@@ -733,7 +752,11 @@ def execute_pilot(
     _write_csv(output_dir / "minor_buildup_curves.csv", curves, curves[0].keys())
     _write_csv(output_dir / "pilot_component_coverage.csv", coverage_rows, coverage_rows[0].keys())
     _write_csv(output_dir / "pilot_buildup_summary.csv", buildup, buildup[0].keys())
-    _write_csv(output_dir / "reference_usage_summary.csv", usage_rows, usage_rows[0].keys() if usage_rows else ("domain", "reference_id"))
+    _write_csv(
+        output_dir / "reference_usage_summary.csv",
+        usage_rows,
+        usage_rows[0].keys() if usage_rows else ("domain", "reference_id"),
+    )
 
     hashes_after = {"pass1_db": file_sha256(db_path), "legacy_db": file_sha256(legacy_db_path)}
     if hashes_after != hashes_before:
@@ -750,8 +773,7 @@ def execute_pilot(
     ]
     negative_material = sum(float(row["unresolved_N"]) < -NUMERIC_TOLERANCE_N for row in curves)
     negative_candidate_cases = sum(
-        row["buildup_status"] == "SYNTHETIC_BUILDUP_EXCEEDS_ROLLING_MINOR"
-        for row in buildup
+        row["buildup_status"] == "SYNTHETIC_BUILDUP_EXCEEDS_ROLLING_MINOR" for row in buildup
     )
     positive_residual_accepted_cases = sum(
         bool(row["accepted_component_set"])
@@ -804,7 +826,9 @@ def execute_pilot(
         "persistence": "AUDIT_ARTIFACTS_ONLY",
         "decision": "BLOCKED_BY_REFERENCE_METADATA",
     }
-    (output_dir / "execution_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    (output_dir / "execution_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     report = _report(summary, sample_rows, usage_rows)
     (output_dir / "pass1c_pilot_summary.md").write_text(report, encoding="utf-8")
     return summary
@@ -815,8 +839,10 @@ def _report(summary: dict[str, Any], sample_rows: list[dict[str, Any]], usage_ro
     strata = Counter(row["stratum"] for row in sample_rows)
     top_usage = sorted(usage_rows, key=lambda row: (-int(row["candidate_count"]), row["reference_id"]))[:10]
     lines = [
-        "# Pass 1C Synthetic Minor Build-up Pilot - Completion Report", "",
-        "## Runtime", "",
+        "# Pass 1C Synthetic Minor Build-up Pilot - Completion Report",
+        "",
+        "## Runtime",
+        "",
         f"- Pass 1 source: temporary enriched candidate, **{summary['resolved_population']:,}** accepted RollingMinor parents",
         f"- repository branch/commit: `{summary['git']['branch']}` / `{summary['git']['commit']}`",
         f"- estimator version: `{summary['estimator_version']}`",
@@ -826,17 +852,26 @@ def _report(summary: dict[str, Any], sample_rows: list[dict[str, Any]], usage_ro
         f"- synthetic component references: **{summary['component_reference_count']}** usable fine-domain rows",
         f"- synthetic tire references: **{summary['tire_reference_count']}**",
         "- persistence: **audit artifacts only**",
-        "- external searches: **0**", "",
-        "## Sample", "",
+        "- external searches: **0**",
+        "",
+        "## Sample",
+        "",
         f"- target/actual sample: **180 / {summary['sample_size']}**",
         *[f"- {key}: **{value}**" for key, value in summary["sample_by_architecture"].items()],
-        f"- distinct achieved strata: **{len(strata)}**", "",
+        f"- distinct achieved strata: **{len(strata)}**",
+        "",
     ]
-    for domain, title in (("TIRE", "Tire results"), ("BRAKE", "Brake synthetic results"), ("HUB_BEARING", "Hub/Bearing synthetic results"), ("AXLE", "Axle synthetic results")):
+    for domain, title in (
+        ("TIRE", "Tire results"),
+        ("BRAKE", "Brake synthetic results"),
+        ("HUB_BEARING", "Hub/Bearing synthetic results"),
+        ("AXLE", "Axle synthetic results"),
+    ):
         row = coverage[domain]
         lines.extend(
             [
-                f"## {title}", "",
+                f"## {title}",
+                "",
                 f"- eligible: **{row['eligible']}**",
                 f"- exact/source: **{row['exact_source']}**",
                 f"- Grade A: **{row['grade_a']}**",
@@ -845,13 +880,15 @@ def _report(summary: dict[str, Any], sample_rows: list[dict[str, Any]], usage_ro
                 f"- unresolved: **{row['unresolved']}**",
                 f"- envelope rejected: **{row['envelope_rejected']}**",
                 f"- boundary rejected: **{row['boundary_rejected']}**",
-                f"- accepted coverage: **{row['accepted_coverage_pct']:.3f}%**", "",
+                f"- accepted coverage: **{row['accepted_coverage_pct']:.3f}%**",
+                "",
             ]
         )
     info = summary["information_classes"]
     lines.extend(
         [
-            "## Combined build-up", "",
+            "## Combined build-up",
+            "",
             f"- Tire only: **{summary['accepted_component_sets'].get('TIRE', 0)}**",
             "- Tire + Brake: **0**",
             "- Tire + Brake + Hub: **0**",
@@ -861,16 +898,21 @@ def _report(summary: dict[str, Any], sample_rows: list[dict[str, Any]], usage_ro
             f"- WEAK: **{info.get('WEAK', 0)}**",
             f"- UNRESOLVED: **{info.get('UNRESOLVED', 0)}**",
             f"- REJECTED: **{info.get('REJECTED', 0)}**",
-            f"- Tire + at least one accepted mechanical component yield: **{summary['tire_plus_mechanical_yield_pct']:.3f}%**", "",
+            f"- Tire + at least one accepted mechanical component yield: **{summary['tire_plus_mechanical_yield_pct']:.3f}%**",
+            "",
             f"- accepted cases with positive explicit residual: **{summary['positive_residual_accepted_cases']}**",
-            f"- candidate cases rejected before adoption for negative residual: **{summary['rejected_negative_residual_candidate_cases']}**", "",
-            "## Residual behavior", "",
+            f"- candidate cases rejected before adoption for negative residual: **{summary['rejected_negative_residual_candidate_cases']}**",
+            "",
+            "## Residual behavior",
+            "",
             f"- median residual fraction: **{summary['residual_fraction']['median']:.6f}**",
             f"- P10: **{summary['residual_fraction']['p10']:.6f}**",
             f"- P90: **{summary['residual_fraction']['p90']:.6f}**",
             f"- worst accepted case: **{summary['residual_fraction']['worst_accepted']:.6f}**",
-            f"- negative material residual grid points: **{summary['negative_material_residual_grid_points']}**", "",
-            "## Reference concentration", "",
+            f"- negative material residual grid points: **{summary['negative_material_residual_grid_points']}**",
+            "",
+            "## Reference concentration",
+            "",
         ]
     )
     if top_usage:
@@ -883,8 +925,11 @@ def _report(summary: dict[str, Any], sample_rows: list[dict[str, Any]], usage_ro
         lines.append("No reference candidates were selected.")
     lines.extend(
         [
-            "", "All reuse shown above is candidate-only unless Accepted count is nonzero. No Grade C candidate was adopted. `LEGACY_VDE_RRC` denotes 86 vehicle-specific exact legacy lookups (59 accepted), not one generic synthetic tire reference; no individual synthetic reference exceeded 7.78% of the sample.", "",
-            "## Contract checks", "",
+            "",
+            "All reuse shown above is candidate-only unless Accepted count is nonzero. No Grade C candidate was adopted. `LEGACY_VDE_RRC` denotes 86 vehicle-specific exact legacy lookups (59 accepted), not one generic synthetic tire reference; no individual synthetic reference exceeded 7.78% of the sample.",
+            "",
+            "## Contract checks",
+            "",
             f"- TOTAL unchanged: **YES** (DB hash `{summary['hashes_after']['pass1_db']}`)",
             "- RollingMinor unchanged: **YES**",
             "- no scaling: **YES**",
@@ -892,11 +937,16 @@ def _report(summary: dict[str, Any], sample_rows: list[dict[str, Any]], usage_ro
             "- deterministic selection: **YES**",
             "- external search count = **0**",
             "- DB writes/tables created: **0 / 0**",
-            f"- quick_check/FK issues: **{summary['quick_check']} / {summary['foreign_key_issues']}**", "",
-            "## Interpretation", "",
-            "The current references can produce deterministic application-class/drive/position candidates, but do not carry reference mass/axle-load or wheel-class metadata required for Grade A/B under this pilot contract. Exact legacy RRC evidence was found for 86 sampled vehicles: 59 passed the independent RollingMinor envelope and 27 were rejected before adoption; the remaining 94 lack enough tire evidence to choose size/RR tier. Axle overlap with the frozen drivetrain aggregate cannot be disproven. These are primarily evidence limitations; the 27 tire cases are explicit envelope rejections.", "",
-            "## Decision", "",
-            f"`{summary['decision']}`", "",
+            f"- quick_check/FK issues: **{summary['quick_check']} / {summary['foreign_key_issues']}**",
+            "",
+            "## Interpretation",
+            "",
+            "The current references can produce deterministic application-class/drive/position candidates, but do not carry reference mass/axle-load or wheel-class metadata required for Grade A/B under this pilot contract. Exact legacy RRC evidence was found for 86 sampled vehicles: 59 passed the independent RollingMinor envelope and 27 were rejected before adoption; the remaining 94 lack enough tire evidence to choose size/RR tier. Axle overlap with the frozen drivetrain aggregate cannot be disproven. These are primarily evidence limitations; the 27 tire cases are explicit envelope rejections.",
+            "",
+            "## Decision",
+            "",
+            f"`{summary['decision']}`",
+            "",
             "Do not scale. Enrich reference metadata or authorize a narrower matching contract through human review before another pilot. No external research was started.",
         ]
     )

@@ -246,7 +246,7 @@ def _cycle_speed_moments_kph(cycle_name: str) -> tuple[float | None, float | Non
     if v_vals.empty:
         return None, None
     v_kph = v_vals * 3.6
-    return float(v_kph.mean()), float((v_kph ** 2).mean())
+    return float(v_kph.mean()), float((v_kph**2).mean())
 
 
 def _epa_weighted_speed_moments_kph() -> tuple[float | None, float | None]:
@@ -349,7 +349,9 @@ def _build_roadload_spreadsheet_df(ctx: dict) -> pd.DataFrame:
     else:
         net_values = derived_net
         net_basis = str(ctx.get("spreadsheet_abc_net_basis") or ("derived/manual" if derived_net else "derived/manual"))
-        net_source = str(ctx.get("spreadsheet_abc_net_source") or ("trans loss removed" if derived_net else "trans loss removed"))
+        net_source = str(
+            ctx.get("spreadsheet_abc_net_source") or ("trans loss removed" if derived_net else "trans loss removed")
+        )
 
     return pd.DataFrame(
         [
@@ -387,10 +389,7 @@ def _apply_roadload_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
         ctx["spreadsheet_roadload_errors"] = errors
         return errors
 
-    rows = {
-        str(row.get("roadload_set") or "").strip(): row
-        for row in editor_df.to_dict(orient="records")
-    }
+    rows = {str(row.get("roadload_set") or "").strip(): row for row in editor_df.to_dict(orient="records")}
     total_row = rows.get("ABC_TOTAL")
     net_row = rows.get("ABC_NET")
     if not total_row:
@@ -419,12 +418,16 @@ def _apply_roadload_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
         st.session_state["abc"] = {"A": float(total_a), "B": float(total_b), "C": float(total_c)}
 
     ctx["spreadsheet_roadload_total_basis"] = str(total_row.get("basis") or "coastdown").strip() or "coastdown"
-    ctx["spreadsheet_roadload_total_source"] = str(total_row.get("source") or "measured/manual").strip() or "measured/manual"
+    ctx["spreadsheet_roadload_total_source"] = (
+        str(total_row.get("source") or "measured/manual").strip() or "measured/manual"
+    )
 
     manual_net_apply = bool((net_row or {}).get("apply"))
     ctx["spreadsheet_abc_net_apply"] = manual_net_apply
     ctx["spreadsheet_abc_net_basis"] = str((net_row or {}).get("basis") or "derived/manual").strip() or "derived/manual"
-    ctx["spreadsheet_abc_net_source"] = str((net_row or {}).get("source") or "trans loss removed").strip() or "trans loss removed"
+    ctx["spreadsheet_abc_net_source"] = (
+        str((net_row or {}).get("source") or "trans loss removed").strip() or "trans loss removed"
+    )
 
     if manual_net_apply:
         net_a = _editor_canonical_or_none((net_row or {}).get("A"), "force")
@@ -444,7 +447,9 @@ def _apply_roadload_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
             trans_b = float(total_b - net_b)
             trans_c = float(total_c - net_c)
             if min(trans_a, trans_b, trans_c) < -1e-9:
-                errors.append("ABC_NET cannot exceed ABC_TOTAL. Manual ABC_NET would imply negative transmission losses.")
+                errors.append(
+                    "ABC_NET cannot exceed ABC_TOTAL. Manual ABC_NET would imply negative transmission losses."
+                )
             else:
                 ctx["transmission_losses_source"] = "Manual"
                 ctx["trans_A_coef_N"] = trans_a
@@ -464,7 +469,14 @@ def _apply_roadload_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
 
 def _build_transmission_spreadsheet_df(ctx: dict, *, prefill: dict | None = None) -> pd.DataFrame:
     base = dict(prefill or {})
-    current_source = str(ctx.get("transmission_losses_source") or ("Baseline" if base.get("trans_A_coef_N") is not None else "Missing")).strip().title()
+    current_source = (
+        str(
+            ctx.get("transmission_losses_source")
+            or ("Baseline" if base.get("trans_A_coef_N") is not None else "Missing")
+        )
+        .strip()
+        .title()
+    )
     if current_source == "Baseline":
         a_val = to_float(base.get("trans_A_coef_N"))
         b_val = to_float(base.get("trans_B_coef_Npkph", base.get("trans_B_Npkph")))
@@ -493,7 +505,9 @@ def _build_transmission_spreadsheet_df(ctx: dict, *, prefill: dict | None = None
                 "C_loss": to_display(c_val, "force_per_speed_squared", _current_unit_system()),
                 "source": source_label,
                 "apply": apply_flag,
-                "status": "OK" if apply_flag and all(value is not None for value in (a_val, b_val, c_val)) else "Review",
+                "status": "OK"
+                if apply_flag and all(value is not None for value in (a_val, b_val, c_val))
+                else "Review",
                 "notes": "Subtracts ABC_TRANS from ABC_TOTAL to resolve ABC_NET",
             }
         ]
@@ -651,16 +665,76 @@ def _metadata_choice_options(field_name: str, *, legislation: str, current_value
 def _build_vehicle_scenario_spreadsheet_df(ctx: dict) -> pd.DataFrame:
     _ensure_vehicle_metadata_defaults(ctx)
     rows = [
-        {"field": "vehicle_label", "value": f"{ctx.get('make', '')} {ctx.get('model', '')}".strip() or "-", "source": "review", "inherit": False, "notes": "Review only"},
-        {"field": "legislation", "value": str(ctx.get("legislation") or ""), "source": _metadata_source_label(ctx, "legislation", ctx.get("legislation")), "inherit": _metadata_inherit_default(ctx, "legislation"), "notes": "EPA / WLTP / ABNT"},
-        {"field": "category", "value": str(ctx.get("category") or ""), "source": _metadata_source_label(ctx, "category", ctx.get("category")), "inherit": _metadata_inherit_default(ctx, "category"), "notes": "Vehicle class/category"},
-        {"field": "manufacturer", "value": str(ctx.get("make") or ""), "source": _metadata_source_label(ctx, "manufacturer", ctx.get("make")), "inherit": _metadata_inherit_default(ctx, "manufacturer"), "notes": "Saved as make"},
-        {"field": "model", "value": str(ctx.get("model") or ""), "source": _metadata_source_label(ctx, "model", ctx.get("model")), "inherit": _metadata_inherit_default(ctx, "model"), "notes": "Model / description"},
-        {"field": "model_year", "value": int(to_float(ctx.get("year"), 2024) or 2024), "source": _metadata_source_label(ctx, "model_year", ctx.get("year")), "inherit": _metadata_inherit_default(ctx, "model_year"), "notes": "Saved as year"},
-        {"field": "electrification", "value": str(ctx.get("electrification") or "ICE"), "source": _metadata_source_label(ctx, "electrification", ctx.get("electrification")), "inherit": _metadata_inherit_default(ctx, "electrification"), "notes": "ICE / HEV / PHEV / BEV"},
-        {"field": "transmission_type", "value": str(ctx.get("transmission_type") or "AT"), "source": _metadata_source_label(ctx, "transmission_type", ctx.get("transmission_type")), "inherit": _metadata_inherit_default(ctx, "transmission_type"), "notes": "AT / AMT / CVT / MT / OT"},
-        {"field": "drive_type", "value": str(ctx.get("drive_type") or ""), "source": _metadata_source_label(ctx, "drive_type", ctx.get("drive_type")), "inherit": _metadata_inherit_default(ctx, "drive_type"), "notes": "Optional review/edit"},
-        {"field": "fuel_type", "value": str(ctx.get("fuel_type") or ""), "source": _metadata_source_label(ctx, "fuel_type", ctx.get("fuel_type")), "inherit": _metadata_inherit_default(ctx, "fuel_type"), "notes": "Review only if not used in this flow"},
+        {
+            "field": "vehicle_label",
+            "value": f"{ctx.get('make', '')} {ctx.get('model', '')}".strip() or "-",
+            "source": "review",
+            "inherit": False,
+            "notes": "Review only",
+        },
+        {
+            "field": "legislation",
+            "value": str(ctx.get("legislation") or ""),
+            "source": _metadata_source_label(ctx, "legislation", ctx.get("legislation")),
+            "inherit": _metadata_inherit_default(ctx, "legislation"),
+            "notes": "EPA / WLTP / ABNT",
+        },
+        {
+            "field": "category",
+            "value": str(ctx.get("category") or ""),
+            "source": _metadata_source_label(ctx, "category", ctx.get("category")),
+            "inherit": _metadata_inherit_default(ctx, "category"),
+            "notes": "Vehicle class/category",
+        },
+        {
+            "field": "manufacturer",
+            "value": str(ctx.get("make") or ""),
+            "source": _metadata_source_label(ctx, "manufacturer", ctx.get("make")),
+            "inherit": _metadata_inherit_default(ctx, "manufacturer"),
+            "notes": "Saved as make",
+        },
+        {
+            "field": "model",
+            "value": str(ctx.get("model") or ""),
+            "source": _metadata_source_label(ctx, "model", ctx.get("model")),
+            "inherit": _metadata_inherit_default(ctx, "model"),
+            "notes": "Model / description",
+        },
+        {
+            "field": "model_year",
+            "value": int(to_float(ctx.get("year"), 2024) or 2024),
+            "source": _metadata_source_label(ctx, "model_year", ctx.get("year")),
+            "inherit": _metadata_inherit_default(ctx, "model_year"),
+            "notes": "Saved as year",
+        },
+        {
+            "field": "electrification",
+            "value": str(ctx.get("electrification") or "ICE"),
+            "source": _metadata_source_label(ctx, "electrification", ctx.get("electrification")),
+            "inherit": _metadata_inherit_default(ctx, "electrification"),
+            "notes": "ICE / HEV / PHEV / BEV",
+        },
+        {
+            "field": "transmission_type",
+            "value": str(ctx.get("transmission_type") or "AT"),
+            "source": _metadata_source_label(ctx, "transmission_type", ctx.get("transmission_type")),
+            "inherit": _metadata_inherit_default(ctx, "transmission_type"),
+            "notes": "AT / AMT / CVT / MT / OT",
+        },
+        {
+            "field": "drive_type",
+            "value": str(ctx.get("drive_type") or ""),
+            "source": _metadata_source_label(ctx, "drive_type", ctx.get("drive_type")),
+            "inherit": _metadata_inherit_default(ctx, "drive_type"),
+            "notes": "Optional review/edit",
+        },
+        {
+            "field": "fuel_type",
+            "value": str(ctx.get("fuel_type") or ""),
+            "source": _metadata_source_label(ctx, "fuel_type", ctx.get("fuel_type")),
+            "inherit": _metadata_inherit_default(ctx, "fuel_type"),
+            "notes": "Review only if not used in this flow",
+        },
     ]
     return pd.DataFrame(rows)
 
@@ -674,10 +748,7 @@ def _apply_vehicle_scenario_spreadsheet_changes(editor_df: pd.DataFrame) -> list
         return errors
 
     st.session_state["vde_vehicle_table"] = editor_df.copy()
-    rows = {
-        str(row.get("field") or "").strip(): row
-        for row in editor_df.to_dict(orient="records")
-    }
+    rows = {str(row.get("field") or "").strip(): row for row in editor_df.to_dict(orient="records")}
 
     year_row = rows.get("model_year") or {}
     inherit_year = bool(year_row.get("inherit")) and _metadata_baseline_value(ctx, "model_year") not in (None, "", [])
@@ -703,7 +774,9 @@ def _apply_vehicle_scenario_spreadsheet_changes(editor_df: pd.DataFrame) -> list
         if source_field == "proposal" and bool(row.get("inherit")):
             errors.append("proposal cannot inherit baseline notes. Enter a scenario-specific proposal.")
         baseline_value = _metadata_baseline_value(ctx, source_field)
-        inherit_baseline = source_field != "proposal" and bool(row.get("inherit")) and baseline_value not in (None, "", [])
+        inherit_baseline = (
+            source_field != "proposal" and bool(row.get("inherit")) and baseline_value not in (None, "", [])
+        )
         if source_field == "fuel_type" and "fuel_type" not in ctx and not inherit_baseline:
             continue
         value = str((baseline_value if inherit_baseline else row.get("value")) or "").strip()
@@ -736,14 +809,70 @@ def _apply_vehicle_scenario_spreadsheet_changes(editor_df: pd.DataFrame) -> list
 def _build_mass_spreadsheet_df(ctx: dict) -> pd.DataFrame:
     test_mass_state = resolve_test_mass_state(dict(ctx))
     rows = [
-        {"parameter": "mass_kg", "value": to_display(to_float(ctx.get("mass_kg")), "mass", _current_unit_system()), "unit": unit_label("mass"), "source": _source_label_for_field(ctx, "mass_kg"), "apply": True, "notes": "Curb/base vehicle mass"},
-        {"parameter": "test_mass_basis", "value": str(test_mass_state.get("test_mass_basis") or ctx.get("test_mass_basis") or ""), "unit": "-", "source": "resolved", "apply": True, "notes": "WLTP_TMH / WLTP_TML / CURB / EPA_INERTIA_CLASS / PHYSICAL_TEST_MASS / CUSTOM"},
-        {"parameter": "test_mass_kg", "value": to_display(to_float(test_mass_state.get("test_mass_kg")), "mass", _current_unit_system()), "unit": unit_label("mass"), "source": "resolved", "apply": True, "notes": "Preferred VDE mass when available"},
-        {"parameter": "payload_kg", "value": to_display(to_float(ctx.get("payload_kg")), "mass", _current_unit_system()), "unit": unit_label("mass"), "source": _source_label_for_field(ctx, "payload_kg"), "apply": True, "notes": "Payload / added load"},
-        {"parameter": "options_kg", "value": to_display(to_float(ctx.get("options_kg")), "mass", _current_unit_system()), "unit": unit_label("mass"), "source": _source_label_for_field(ctx, "options_kg"), "apply": True, "notes": "Optional equipment mass"},
-        {"parameter": "weight_dist_fr_pct", "value": float(to_float(ctx.get("weight_dist_fr_pct"), 50.0) or 50.0), "unit": "%", "source": _source_label_for_field(ctx, "weight_dist_fr_pct"), "apply": True, "notes": "Front weight distribution"},
-        {"parameter": "wltp_category", "value": str(ctx.get("wltp_category") or "M1"), "unit": "-", "source": _source_label_for_field(ctx, "wltp_category"), "apply": True, "notes": "WLTP category"},
-        {"parameter": "tire_load_mass_basis", "value": str(ctx.get("tire_load_mass_basis") or "TEST_MASS"), "unit": "-", "source": "roadload", "apply": True, "notes": "TEST_MASS / TWC"},
+        {
+            "parameter": "mass_kg",
+            "value": to_display(to_float(ctx.get("mass_kg")), "mass", _current_unit_system()),
+            "unit": unit_label("mass"),
+            "source": _source_label_for_field(ctx, "mass_kg"),
+            "apply": True,
+            "notes": "Curb/base vehicle mass",
+        },
+        {
+            "parameter": "test_mass_basis",
+            "value": str(test_mass_state.get("test_mass_basis") or ctx.get("test_mass_basis") or ""),
+            "unit": "-",
+            "source": "resolved",
+            "apply": True,
+            "notes": "WLTP_TMH / WLTP_TML / CURB / EPA_INERTIA_CLASS / PHYSICAL_TEST_MASS / CUSTOM",
+        },
+        {
+            "parameter": "test_mass_kg",
+            "value": to_display(to_float(test_mass_state.get("test_mass_kg")), "mass", _current_unit_system()),
+            "unit": unit_label("mass"),
+            "source": "resolved",
+            "apply": True,
+            "notes": "Preferred VDE mass when available",
+        },
+        {
+            "parameter": "payload_kg",
+            "value": to_display(to_float(ctx.get("payload_kg")), "mass", _current_unit_system()),
+            "unit": unit_label("mass"),
+            "source": _source_label_for_field(ctx, "payload_kg"),
+            "apply": True,
+            "notes": "Payload / added load",
+        },
+        {
+            "parameter": "options_kg",
+            "value": to_display(to_float(ctx.get("options_kg")), "mass", _current_unit_system()),
+            "unit": unit_label("mass"),
+            "source": _source_label_for_field(ctx, "options_kg"),
+            "apply": True,
+            "notes": "Optional equipment mass",
+        },
+        {
+            "parameter": "weight_dist_fr_pct",
+            "value": float(to_float(ctx.get("weight_dist_fr_pct"), 50.0) or 50.0),
+            "unit": "%",
+            "source": _source_label_for_field(ctx, "weight_dist_fr_pct"),
+            "apply": True,
+            "notes": "Front weight distribution",
+        },
+        {
+            "parameter": "wltp_category",
+            "value": str(ctx.get("wltp_category") or "M1"),
+            "unit": "-",
+            "source": _source_label_for_field(ctx, "wltp_category"),
+            "apply": True,
+            "notes": "WLTP category",
+        },
+        {
+            "parameter": "tire_load_mass_basis",
+            "value": str(ctx.get("tire_load_mass_basis") or "TEST_MASS"),
+            "unit": "-",
+            "source": "roadload",
+            "apply": True,
+            "notes": "TEST_MASS / TWC",
+        },
     ]
     return pd.DataFrame(rows)
 
@@ -970,11 +1099,24 @@ def _mass_snapshot(ctx: dict, *, prefill=None) -> dict:
         "proposal_default_state": proposal_default_state,
         "baseline_twc_mass": baseline_twc_mass,
         "proposal_twc_mass": proposal_twc_mass,
-        "gvwr_mass": to_float(ctx.get("mass_profile_gvwr_kg"), to_float(base.get("mass_profile_gvwr_kg"), to_float(base.get("gvwr_kg"), to_float(base.get("gvwr"))))),
-        "gcwr_mass": to_float(ctx.get("mass_profile_gcwr_kg"), to_float(base.get("mass_profile_gcwr_kg"), to_float(base.get("gcwr_kg"), to_float(base.get("gcwr"))))),
-        "trailer_mass": to_float(ctx.get("mass_profile_trailer_mass_kg"), to_float(base.get("mass_profile_trailer_mass_kg"), to_float(base.get("trailer_mass_kg"), to_float(base.get("trailer_mass"))))),
+        "gvwr_mass": to_float(
+            ctx.get("mass_profile_gvwr_kg"),
+            to_float(base.get("mass_profile_gvwr_kg"), to_float(base.get("gvwr_kg"), to_float(base.get("gvwr")))),
+        ),
+        "gcwr_mass": to_float(
+            ctx.get("mass_profile_gcwr_kg"),
+            to_float(base.get("mass_profile_gcwr_kg"), to_float(base.get("gcwr_kg"), to_float(base.get("gcwr")))),
+        ),
+        "trailer_mass": to_float(
+            ctx.get("mass_profile_trailer_mass_kg"),
+            to_float(
+                base.get("mass_profile_trailer_mass_kg"),
+                to_float(base.get("trailer_mass_kg"), to_float(base.get("trailer_mass"))),
+            ),
+        ),
         "custom_mass": to_float(ctx.get("mass_profile_custom_input_kg"), to_float(ctx.get("test_mass_kg"))),
-        "custom_fuelcons_basis": str(ctx.get("mass_profile_custom_fuelcons_basis") or "TEST_MASS").strip().upper() or "TEST_MASS",
+        "custom_fuelcons_basis": str(ctx.get("mass_profile_custom_fuelcons_basis") or "TEST_MASS").strip().upper()
+        or "TEST_MASS",
     }
 
 
@@ -995,20 +1137,97 @@ def _display_quantity_text(value, quantity: str, *, unavailable: str = "-") -> s
 def _build_baseline_mass_reference_df(snapshot: dict) -> pd.DataFrame:
     base_state = dict(snapshot.get("baseline_test_state") or {})
     rows = [
-        {"field": "baseline_curb_mass", "value": _display_quantity_text(snapshot.get("proposal_curb_mass"), "mass"), "unit": unit_label("mass"), "source": "baseline" if snapshot.get("baseline_curb_mass") is not None else "scenario", "status": _mass_ref_status(snapshot.get("proposal_curb_mass")), "notes": "curb/base mass"},
-        {"field": "epa_default_test_mass", "value": _display_quantity_text(base_state.get("test_mass_kg"), "mass"), "unit": unit_label("mass"), "source": "resolved", "status": _mass_ref_status(base_state.get("test_mass_kg")), "notes": "EPA default"},
-        {"field": "twc_mass", "value": _display_quantity_text(snapshot.get("proposal_twc_mass"), "mass"), "unit": unit_label("mass"), "source": "calculated", "status": _mass_ref_status(snapshot.get("proposal_twc_mass")), "notes": "test weight for consumption"},
-        {"field": "tml_mass", "value": _display_quantity_text(base_state.get("test_mass_low_kg"), "mass"), "unit": unit_label("mass"), "source": "resolved" if snapshot.get("regulatory_mode") == "WLTP" else "not set", "status": _mass_ref_status(base_state.get("test_mass_low_kg")), "notes": "WLTP traceability"},
-        {"field": "tmh_mass", "value": _display_quantity_text(base_state.get("test_mass_high_kg"), "mass"), "unit": unit_label("mass"), "source": "resolved" if snapshot.get("regulatory_mode") == "WLTP" else "not set", "status": _mass_ref_status(base_state.get("test_mass_high_kg")), "notes": "WLTP traceability"},
-        {"field": "gvwr", "value": _display_quantity_text(snapshot.get("gvwr_mass"), "mass"), "unit": unit_label("mass"), "source": "scenario", "status": _mass_ref_status(snapshot.get("gvwr_mass")), "notes": "gross vehicle weight rating"},
-        {"field": "gcwr", "value": _display_quantity_text(snapshot.get("gcwr_mass"), "mass"), "unit": unit_label("mass"), "source": "scenario", "status": _mass_ref_status(snapshot.get("gcwr_mass")), "notes": "gross combined weight rating"},
-        {"field": "trailer_mass", "value": _display_quantity_text(snapshot.get("trailer_mass"), "mass"), "unit": unit_label("mass"), "source": "scenario", "status": _mass_ref_status(snapshot.get("trailer_mass")), "notes": "trailer what-if mass"},
-        {"field": "payload_mass", "value": _display_quantity_text(snapshot.get("proposal_payload"), "mass"), "unit": unit_label("mass"), "source": "scenario", "status": _mass_ref_status(snapshot.get("proposal_payload")), "notes": "payload mass"},
-        {"field": "optional_equipment_mass", "value": _display_quantity_text(snapshot.get("proposal_options"), "mass"), "unit": unit_label("mass"), "source": "scenario", "status": _mass_ref_status(snapshot.get("proposal_options")), "notes": "optional equipment"},
+        {
+            "field": "baseline_curb_mass",
+            "value": _display_quantity_text(snapshot.get("proposal_curb_mass"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "baseline" if snapshot.get("baseline_curb_mass") is not None else "scenario",
+            "status": _mass_ref_status(snapshot.get("proposal_curb_mass")),
+            "notes": "curb/base mass",
+        },
+        {
+            "field": "epa_default_test_mass",
+            "value": _display_quantity_text(base_state.get("test_mass_kg"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "resolved",
+            "status": _mass_ref_status(base_state.get("test_mass_kg")),
+            "notes": "EPA default",
+        },
+        {
+            "field": "twc_mass",
+            "value": _display_quantity_text(snapshot.get("proposal_twc_mass"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "calculated",
+            "status": _mass_ref_status(snapshot.get("proposal_twc_mass")),
+            "notes": "test weight for consumption",
+        },
+        {
+            "field": "tml_mass",
+            "value": _display_quantity_text(base_state.get("test_mass_low_kg"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "resolved" if snapshot.get("regulatory_mode") == "WLTP" else "not set",
+            "status": _mass_ref_status(base_state.get("test_mass_low_kg")),
+            "notes": "WLTP traceability",
+        },
+        {
+            "field": "tmh_mass",
+            "value": _display_quantity_text(base_state.get("test_mass_high_kg"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "resolved" if snapshot.get("regulatory_mode") == "WLTP" else "not set",
+            "status": _mass_ref_status(base_state.get("test_mass_high_kg")),
+            "notes": "WLTP traceability",
+        },
+        {
+            "field": "gvwr",
+            "value": _display_quantity_text(snapshot.get("gvwr_mass"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "scenario",
+            "status": _mass_ref_status(snapshot.get("gvwr_mass")),
+            "notes": "gross vehicle weight rating",
+        },
+        {
+            "field": "gcwr",
+            "value": _display_quantity_text(snapshot.get("gcwr_mass"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "scenario",
+            "status": _mass_ref_status(snapshot.get("gcwr_mass")),
+            "notes": "gross combined weight rating",
+        },
+        {
+            "field": "trailer_mass",
+            "value": _display_quantity_text(snapshot.get("trailer_mass"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "scenario",
+            "status": _mass_ref_status(snapshot.get("trailer_mass")),
+            "notes": "trailer what-if mass",
+        },
+        {
+            "field": "payload_mass",
+            "value": _display_quantity_text(snapshot.get("proposal_payload"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "scenario",
+            "status": _mass_ref_status(snapshot.get("proposal_payload")),
+            "notes": "payload mass",
+        },
+        {
+            "field": "optional_equipment_mass",
+            "value": _display_quantity_text(snapshot.get("proposal_options"), "mass"),
+            "unit": unit_label("mass"),
+            "source": "scenario",
+            "status": _mass_ref_status(snapshot.get("proposal_options")),
+            "notes": "optional equipment",
+        },
     ]
     if snapshot.get("regulatory_mode") == "WLTP":
         rows.append(
-            {"field": "wltp_category", "value": str(snapshot.get("proposal_wltp_category") or ""), "unit": "-", "source": "scenario", "status": "OK" if snapshot.get("proposal_wltp_category") else "Missing", "notes": "WLTP category"}
+            {
+                "field": "wltp_category",
+                "value": str(snapshot.get("proposal_wltp_category") or ""),
+                "unit": "-",
+                "source": "scenario",
+                "status": "OK" if snapshot.get("proposal_wltp_category") else "Missing",
+                "notes": "WLTP category",
+            }
         )
     return pd.DataFrame(rows)
 
@@ -1056,7 +1275,16 @@ def _build_mass_profiles_df(snapshot: dict, selected_profile: str) -> pd.DataFra
     gcwr_mass = snapshot.get("gcwr_mass")
     trailer_mass = snapshot.get("trailer_mass")
 
-    def _profile_row(profile: str, rule: str, vde_mass, fuelcons_basis: str, fuelcons_mass, required_inputs: str, status: str, notes: str) -> dict:
+    def _profile_row(
+        profile: str,
+        rule: str,
+        vde_mass,
+        fuelcons_basis: str,
+        fuelcons_mass,
+        required_inputs: str,
+        status: str,
+        notes: str,
+    ) -> dict:
         return {
             "profile": profile,
             "enabled": profile == selected_profile,
@@ -1078,9 +1306,13 @@ def _build_mass_profiles_df(snapshot: dict, selected_profile: str) -> pd.DataFra
     )
 
     perf_100_mass = float(proposal_curb_mass) + 100.0 if proposal_curb_mass is not None else None
-    perf_100_status, perf_100_note = _mass_profile_status(["curb_mass" if proposal_curb_mass is None else ""], perf_100_mass)
+    perf_100_status, perf_100_note = _mass_profile_status(
+        ["curb_mass" if proposal_curb_mass is None else ""], perf_100_mass
+    )
     perf_300_mass = float(proposal_curb_mass) + 136.1 if proposal_curb_mass is not None else None
-    perf_300_status, perf_300_note = _mass_profile_status(["curb_mass" if proposal_curb_mass is None else ""], perf_300_mass)
+    perf_300_status, perf_300_note = _mass_profile_status(
+        ["curb_mass" if proposal_curb_mass is None else ""], perf_300_mass
+    )
     tml_mass = proposal_default_state.get("test_mass_low_kg")
     tml_status, tml_note = _mass_profile_status(["TML" if tml_mass is None else ""], tml_mass)
     tmh_mass = proposal_default_state.get("test_mass_high_kg")
@@ -1092,17 +1324,82 @@ def _build_mass_profiles_df(snapshot: dict, selected_profile: str) -> pd.DataFra
     if trailer_mass is None:
         gcwr_required.append("trailer_mass")
     gcwr_status, gcwr_note = _mass_profile_status(gcwr_required, gcwr_mass)
-    custom_status, custom_note = _mass_profile_status(["manual_test_mass_kg" if custom_mass is None else ""], custom_mass)
+    custom_status, custom_note = _mass_profile_status(
+        ["manual_test_mass_kg" if custom_mass is None else ""], custom_mass
+    )
 
     rows = [
-        _profile_row("EPA Status", "EPA default test mass or curb +300 lb fallback", epa_status_mass, "TWC", proposal_twc_mass, "curb_mass + TWC", epa_status, epa_note),
-        _profile_row("Performance Curb +100 kg", "curb_mass + 100 kg", perf_100_mass, "TEST_MASS", perf_100_mass, "curb_mass", perf_100_status, perf_100_note),
-        _profile_row("Performance Curb +300 lb", "curb_mass + 136.1 kg", perf_300_mass, "TEST_MASS", perf_300_mass, "curb_mass", perf_300_status, perf_300_note),
-        _profile_row("WLTP TML", "Resolved WLTP TML traceability line", tml_mass, "TEST_MASS", tml_mass, "TML", tml_status, tml_note),
-        _profile_row("WLTP TMH", "Resolved WLTP TMH traceability line", tmh_mass, "TEST_MASS", tmh_mass, "TMH", tmh_status, tmh_note),
+        _profile_row(
+            "EPA Status",
+            "EPA default test mass or curb +300 lb fallback",
+            epa_status_mass,
+            "TWC",
+            proposal_twc_mass,
+            "curb_mass + TWC",
+            epa_status,
+            epa_note,
+        ),
+        _profile_row(
+            "Performance Curb +100 kg",
+            "curb_mass + 100 kg",
+            perf_100_mass,
+            "TEST_MASS",
+            perf_100_mass,
+            "curb_mass",
+            perf_100_status,
+            perf_100_note,
+        ),
+        _profile_row(
+            "Performance Curb +300 lb",
+            "curb_mass + 136.1 kg",
+            perf_300_mass,
+            "TEST_MASS",
+            perf_300_mass,
+            "curb_mass",
+            perf_300_status,
+            perf_300_note,
+        ),
+        _profile_row(
+            "WLTP TML",
+            "Resolved WLTP TML traceability line",
+            tml_mass,
+            "TEST_MASS",
+            tml_mass,
+            "TML",
+            tml_status,
+            tml_note,
+        ),
+        _profile_row(
+            "WLTP TMH",
+            "Resolved WLTP TMH traceability line",
+            tmh_mass,
+            "TEST_MASS",
+            tmh_mass,
+            "TMH",
+            tmh_status,
+            tmh_note,
+        ),
         _profile_row("GVWR", "GVWR scenario line", gvwr_mass, "TEST_MASS", gvwr_mass, "GVWR", gvwr_status, gvwr_note),
-        _profile_row("GCWR", "GCWR / trailer what-if line", gcwr_mass, "TEST_MASS", gcwr_mass, "GCWR + trailer_mass + payload", gcwr_status, "Engineering what-if" if gcwr_status != "OK" else gcwr_note),
-        _profile_row("Custom", "Manual/custom test mass scenario", custom_mass, custom_fuel_basis, proposal_twc_mass if custom_fuel_basis == "TWC" else custom_mass, "manual_test_mass_kg", custom_status, custom_note),
+        _profile_row(
+            "GCWR",
+            "GCWR / trailer what-if line",
+            gcwr_mass,
+            "TEST_MASS",
+            gcwr_mass,
+            "GCWR + trailer_mass + payload",
+            gcwr_status,
+            "Engineering what-if" if gcwr_status != "OK" else gcwr_note,
+        ),
+        _profile_row(
+            "Custom",
+            "Manual/custom test mass scenario",
+            custom_mass,
+            custom_fuel_basis,
+            proposal_twc_mass if custom_fuel_basis == "TWC" else custom_mass,
+            "manual_test_mass_kg",
+            custom_status,
+            custom_note,
+        ),
     ]
     return pd.DataFrame(rows)
 
@@ -1183,7 +1480,9 @@ def _apply_mass_profile_selection(ctx: dict, snapshot: dict, selected_profile: s
         if fuelcons_basis == "TWC":
             fuelcons_mass = snapshot.get("proposal_twc_mass")
             calc_status = "Review"
-            notes = "Fuelcons mass basis changes require VDE recalculation at the selected mass before fuel/CO2 conversion."
+            notes = (
+                "Fuelcons mass basis changes require VDE recalculation at the selected mass before fuel/CO2 conversion."
+            )
 
     return {
         "selected_profile": selected_profile,
@@ -1199,12 +1498,48 @@ def _apply_mass_profile_selection(ctx: dict, snapshot: dict, selected_profile: s
 def _build_selected_mass_calculation_df(calc: dict) -> pd.DataFrame:
     return pd.DataFrame(
         [
-            {"output": "selected_profile", "value": str(calc.get("selected_profile") or "-"), "basis": "preset", "status": "OK", "notes": "-"},
-            {"output": "resolved_vde_mass_kg", "value": _display_quantity_text(calc.get("resolved_vde_mass_kg"), "mass"), "basis": str(calc.get("roadload_mass_basis") or "-"), "status": "OK" if calc.get("resolved_vde_mass_kg") is not None else "Missing", "notes": "used by VDE/roadload"},
-            {"output": "roadload_mass_basis", "value": str(calc.get("roadload_mass_basis") or "-"), "basis": "selected profile", "status": "OK", "notes": "-"},
-            {"output": "fuelcons_mass_basis", "value": str(calc.get("fuelcons_mass_basis") or "-"), "basis": "selected profile", "status": calc.get("calculation_status") or "Review", "notes": calc.get("notes") or "-"},
-            {"output": "fuelcons_mass_kg", "value": _display_quantity_text(calc.get("fuelcons_mass_kg"), "mass"), "basis": str(calc.get("fuelcons_mass_basis") or "-"), "status": "OK" if calc.get("fuelcons_mass_kg") is not None else "Review", "notes": "-"},
-            {"output": "calculation_status", "value": str(calc.get("calculation_status") or "Review"), "basis": "selected profile", "status": str(calc.get("calculation_status") or "Review"), "notes": calc.get("notes") or "-"},
+            {
+                "output": "selected_profile",
+                "value": str(calc.get("selected_profile") or "-"),
+                "basis": "preset",
+                "status": "OK",
+                "notes": "-",
+            },
+            {
+                "output": "resolved_vde_mass_kg",
+                "value": _display_quantity_text(calc.get("resolved_vde_mass_kg"), "mass"),
+                "basis": str(calc.get("roadload_mass_basis") or "-"),
+                "status": "OK" if calc.get("resolved_vde_mass_kg") is not None else "Missing",
+                "notes": "used by VDE/roadload",
+            },
+            {
+                "output": "roadload_mass_basis",
+                "value": str(calc.get("roadload_mass_basis") or "-"),
+                "basis": "selected profile",
+                "status": "OK",
+                "notes": "-",
+            },
+            {
+                "output": "fuelcons_mass_basis",
+                "value": str(calc.get("fuelcons_mass_basis") or "-"),
+                "basis": "selected profile",
+                "status": calc.get("calculation_status") or "Review",
+                "notes": calc.get("notes") or "-",
+            },
+            {
+                "output": "fuelcons_mass_kg",
+                "value": _display_quantity_text(calc.get("fuelcons_mass_kg"), "mass"),
+                "basis": str(calc.get("fuelcons_mass_basis") or "-"),
+                "status": "OK" if calc.get("fuelcons_mass_kg") is not None else "Review",
+                "notes": "-",
+            },
+            {
+                "output": "calculation_status",
+                "value": str(calc.get("calculation_status") or "Review"),
+                "basis": "selected profile",
+                "status": str(calc.get("calculation_status") or "Review"),
+                "notes": calc.get("notes") or "-",
+            },
         ]
     )
 
@@ -1216,10 +1551,7 @@ def _apply_mass_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
         return ["Mass spreadsheet is empty."]
 
     st.session_state["vde_mass_cycle_table"] = editor_df.copy()
-    rows = {
-        str(row.get("parameter") or "").strip(): row
-        for row in editor_df.to_dict(orient="records")
-    }
+    rows = {str(row.get("parameter") or "").strip(): row for row in editor_df.to_dict(orient="records")}
 
     mass_kg = _editor_canonical_or_none((rows.get("mass_kg") or {}).get("value"), "mass")
     if mass_kg is None or mass_kg <= 0.0:
@@ -1250,7 +1582,17 @@ def _apply_mass_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
     elif tire_load_mass_basis:
         errors.append("tire_load_mass_basis must be TEST_MASS or TWC.")
 
-    allowed_test_mass_basis = {"WLTP_TMH", "WLTP_TML", "CURB_PLUS_DRIVER", "CURB", "EPA_INERTIA_CLASS", "PHYSICAL_TEST_MASS", "CUSTOM", "GVWR", "GCWR_TRAILER"}
+    allowed_test_mass_basis = {
+        "WLTP_TMH",
+        "WLTP_TML",
+        "CURB_PLUS_DRIVER",
+        "CURB",
+        "EPA_INERTIA_CLASS",
+        "PHYSICAL_TEST_MASS",
+        "CUSTOM",
+        "GVWR",
+        "GCWR_TRAILER",
+    }
     selected_test_mass_basis = str((rows.get("test_mass_basis") or {}).get("value") or "").strip().upper()
     if selected_test_mass_basis:
         if selected_test_mass_basis not in allowed_test_mass_basis:
@@ -1403,9 +1745,7 @@ def _scenario_workbook_label(column_id: str) -> str:
 
 
 def _sync_scenario_workbook_unit_system() -> None:
-    st.session_state["unit_system"] = normalize_unit_system(
-        st.session_state.get("scenario_workbook_display_units")
-    )
+    st.session_state["unit_system"] = normalize_unit_system(st.session_state.get("scenario_workbook_display_units"))
 
 
 def _reset_scenario_workbook_widget_state(ctx: dict) -> None:
@@ -1568,7 +1908,10 @@ def _apply_scenario_workbook_state_to_ctx(ctx: dict, column_id: str) -> None:
 def _scenario_workbook_column_status(ctx: dict, column_id: str) -> tuple[str, str]:
     effective = _resolve_scenario_workbook_state(ctx, column_id)
     if column_id == "baseline":
-        return ("Saved" if effective.get("selected_baseline_vde_id") else "Pending", str(effective.get("selected_baseline_vde_id") or "Select baseline"))
+        return (
+            "Saved" if effective.get("selected_baseline_vde_id") else "Pending",
+            str(effective.get("selected_baseline_vde_id") or "Select baseline"),
+        )
     source_id = str(effective.get("walk_from") or "baseline")
     if source_id not in _scenario_workbook_source_options(column_id):
         return ("Blocked", "Walk From invalid")
@@ -1598,8 +1941,12 @@ def _capture_active_scenario_workbook_direct(ctx: dict) -> bool:
         current_value = ctx.get(key)
         source_value = source_state.get(key)
         if key == "year":
-            current_value = int(to_float(current_value, ctx.get("year", 2024)) or 2024) if current_value not in (None, "") else None
-            source_value = int(to_float(source_value, ctx.get("year", 2024)) or 2024) if source_value not in (None, "") else None
+            current_value = (
+                int(to_float(current_value, ctx.get("year", 2024)) or 2024) if current_value not in (None, "") else None
+            )
+            source_value = (
+                int(to_float(source_value, ctx.get("year", 2024)) or 2024) if source_value not in (None, "") else None
+            )
         if current_value != source_value:
             direct[key] = current_value
     existing = dict((columns.get(active_column) or {}).get("direct") or {})
@@ -1618,15 +1965,30 @@ def _build_scenario_workbook_matrix_df(ctx: dict) -> pd.DataFrame:
         "walked_2": _resolve_scenario_workbook_state(ctx, "walked_2"),
     }
     matrix_rows = [
-        ("VDE-ID", lambda col_id: effective_states[col_id].get("selected_baseline_vde_id") if col_id == "baseline" else "New / Insert"),
+        (
+            "VDE-ID",
+            lambda col_id: effective_states[col_id].get("selected_baseline_vde_id")
+            if col_id == "baseline"
+            else "New / Insert",
+        ),
         ("Legislation", lambda col_id: effective_states[col_id].get("legislation") or "-"),
         ("Model Year", lambda col_id: effective_states[col_id].get("year") or "-"),
         ("Make", lambda col_id: effective_states[col_id].get("make") or "-"),
         ("Model", lambda col_id: effective_states[col_id].get("model") or "-"),
         ("Description", lambda col_id: effective_states[col_id].get("notes") or "-"),
         ("Status", lambda col_id: _scenario_workbook_column_status(ctx, col_id)[0]),
-        ("Walk From", lambda col_id: "-" if col_id == "baseline" else _scenario_workbook_label(str((columns.get(col_id) or {}).get("walk_from") or "baseline"))),
-        ("Proposal Direct", lambda col_id: "-" if col_id == "baseline" else str(dict((columns.get(col_id) or {}).get("direct") or {}).get("notes") or "-")),
+        (
+            "Walk From",
+            lambda col_id: "-"
+            if col_id == "baseline"
+            else _scenario_workbook_label(str((columns.get(col_id) or {}).get("walk_from") or "baseline")),
+        ),
+        (
+            "Proposal Direct",
+            lambda col_id: "-"
+            if col_id == "baseline"
+            else str(dict((columns.get(col_id) or {}).get("direct") or {}).get("notes") or "-"),
+        ),
         ("Proposal Effective", lambda col_id: effective_states[col_id].get("notes") or "-"),
     ]
     rows = []
@@ -1656,7 +2018,9 @@ def _render_scenario_workbook_matrix(ctx: dict) -> None:
         "Active walked column",
         ["Walked #1", "Walked #2"],
         horizontal=True,
-        index=["Walked #1", "Walked #2"].index(active_label if active_label in {"Walked #1", "Walked #2"} else "Walked #1"),
+        index=["Walked #1", "Walked #2"].index(
+            active_label if active_label in {"Walked #1", "Walked #2"} else "Walked #1"
+        ),
         key="scenario_workbook_active_column_radio",
     )
     selected_column = "walked_1" if selected_label == "Walked #1" else "walked_2"
@@ -1687,7 +2051,9 @@ def _render_scenario_workbook_matrix(ctx: dict) -> None:
     status_label, status_detail = _scenario_workbook_column_status(ctx, selected_column)
     c3.metric("Selected column status", status_label)
     c4.button("+ Add Column", disabled=True, help="Future expansion after Baseline / Walked #1 / Walked #2 settles.")
-    st.caption(f"{_scenario_workbook_label(selected_column)} inherits from {_scenario_workbook_label(chosen_source)}. Preview & Save always uses the effective accumulated state.")
+    st.caption(
+        f"{_scenario_workbook_label(selected_column)} inherits from {_scenario_workbook_label(chosen_source)}. Preview & Save always uses the effective accumulated state."
+    )
     if status_detail:
         st.caption(status_detail)
 
@@ -1708,18 +2074,45 @@ def _render_scenario_origin_metadata_menu(*, reset_ctx) -> None:
         key="scenario_workbook_display_units",
         on_change=_sync_scenario_workbook_unit_system,
     )
-    selector_cols[1].metric("Reference line", _scenario_workbook_label(str(ctx.get("selected_reference_line") or "baseline")))
+    selector_cols[1].metric(
+        "Reference line", _scenario_workbook_label(str(ctx.get("selected_reference_line") or "baseline"))
+    )
     selector_cols[2].metric("Saved baseline lines", len(ctx.get("available_saved_vde_lines") or []))
     render_vehicle_metadata_spreadsheet_section()
     st.divider()
     _render_workbook_field_editor(
         title="Cycle",
         specs=[
-            {"label": "selected_vehicle_id", "ctx_key": "selected_vehicle_id", "kind": "int", "notes": "Optional vehicle link"},
-            {"label": "selected_baseline_vde_id", "ctx_key": "selected_baseline_vde_id", "kind": "int", "notes": "Loaded baseline VDE id"},
-            {"label": "cycle", "ctx_key": "cycle_name", "kind": "text", "notes": "Cycle selection is temporary text here; legacy footer still hosts upload/manage flow"},
-            {"label": "cycle_source", "ctx_key": "cycle_source", "kind": "text", "notes": "standard / uploaded / pending"},
-            {"label": "selected_reference_line", "ctx_key": "selected_reference_line", "kind": "text", "notes": "Current Walk From source"},
+            {
+                "label": "selected_vehicle_id",
+                "ctx_key": "selected_vehicle_id",
+                "kind": "int",
+                "notes": "Optional vehicle link",
+            },
+            {
+                "label": "selected_baseline_vde_id",
+                "ctx_key": "selected_baseline_vde_id",
+                "kind": "int",
+                "notes": "Loaded baseline VDE id",
+            },
+            {
+                "label": "cycle",
+                "ctx_key": "cycle_name",
+                "kind": "text",
+                "notes": "Cycle selection is temporary text here; legacy footer still hosts upload/manage flow",
+            },
+            {
+                "label": "cycle_source",
+                "ctx_key": "cycle_source",
+                "kind": "text",
+                "notes": "standard / uploaded / pending",
+            },
+            {
+                "label": "selected_reference_line",
+                "ctx_key": "selected_reference_line",
+                "kind": "text",
+                "notes": "Current Walk From source",
+            },
         ],
         key="scenario_workbook_cycle_editor",
         caption="Cycle-related fields stay in spreadsheet form here. The old cycle uploader remains in the Legacy footer until this menu fully replaces it.",
@@ -1743,17 +2136,26 @@ def _render_mass_aero_workbook_menu(*, prefill=None) -> None:
     if current_intention not in mass_options:
         current_intention = "EPA_STATUS"
     top_cols = st.columns([1.0, 1.0, 1.0])
-    ctx["mass_intention"] = top_cols[0].selectbox("Mass intention", mass_options, index=mass_options.index(current_intention), key="scenario_workbook_mass_intention")
+    ctx["mass_intention"] = top_cols[0].selectbox(
+        "Mass intention",
+        mass_options,
+        index=mass_options.index(current_intention),
+        key="scenario_workbook_mass_intention",
+    )
     current_aero_mode = str(ctx.get("aero_calculation_mode") or "Inherited")
     aero_modes = ["Inherited", "Absolute", "Delta"]
     if current_aero_mode not in aero_modes:
         current_aero_mode = "Inherited"
-    ctx["aero_calculation_mode"] = top_cols[1].selectbox("Aero mode", aero_modes, index=aero_modes.index(current_aero_mode), key="scenario_workbook_aero_mode")
+    ctx["aero_calculation_mode"] = top_cols[1].selectbox(
+        "Aero mode", aero_modes, index=aero_modes.index(current_aero_mode), key="scenario_workbook_aero_mode"
+    )
     trailer_options = ["MANUAL"] + list(SCENARIO_WORKBOOK_TRAILER_PRESETS.keys())
     trailer_code = str(ctx.get("trailer_code") or "MANUAL")
     if trailer_code not in trailer_options:
         trailer_code = "MANUAL"
-    ctx["trailer_code"] = top_cols[2].selectbox("Trailer code", trailer_options, index=trailer_options.index(trailer_code), key="scenario_workbook_trailer_code")
+    ctx["trailer_code"] = top_cols[2].selectbox(
+        "Trailer code", trailer_options, index=trailer_options.index(trailer_code), key="scenario_workbook_trailer_code"
+    )
     preset = SCENARIO_WORKBOOK_TRAILER_PRESETS.get(ctx["trailer_code"])
     if preset:
         ctx["mass_profile_trailer_mass_kg"] = float(preset["weight_kg"])
@@ -1765,15 +2167,30 @@ def _render_mass_aero_workbook_menu(*, prefill=None) -> None:
     _render_workbook_field_editor(
         title="Aero / Trailer",
         specs=[
-            {"label": "aero_mode", "ctx_key": "aero_calculation_mode", "kind": "text", "notes": "Inherit / Absolute / Delta"},
+            {
+                "label": "aero_mode",
+                "ctx_key": "aero_calculation_mode",
+                "kind": "text",
+                "notes": "Inherit / Absolute / Delta",
+            },
             {"label": "Cd", "ctx_key": "cd", "kind": "float", "notes": "Aerodynamic coefficient"},
             {"label": "frontal_area_m2", "ctx_key": "frontal_area_m2", "kind": "float", "notes": "Frontal area"},
             {"label": "CdA", "ctx_key": "cda_m2", "kind": "float", "notes": "Explicit CdA overrides derived Cd * area"},
             {"label": "trailer_code", "ctx_key": "trailer_code", "kind": "text", "notes": "Use preset code or MANUAL"},
-            {"label": "trailer_weight_kg", "ctx_key": "mass_profile_trailer_mass_kg", "kind": "mass", "notes": "Required for trailer / GCWR scenarios"},
+            {
+                "label": "trailer_weight_kg",
+                "ctx_key": "mass_profile_trailer_mass_kg",
+                "kind": "mass",
+                "notes": "Required for trailer / GCWR scenarios",
+            },
             {"label": "trailer_A", "ctx_key": "trailer_A", "kind": "force", "notes": "Trailer drag A"},
             {"label": "trailer_B", "ctx_key": "trailer_B", "kind": "force_per_speed", "notes": "Trailer drag B"},
-            {"label": "trailer_C", "ctx_key": "trailer_C", "kind": "force_per_speed_squared", "notes": "Trailer drag C"},
+            {
+                "label": "trailer_C",
+                "ctx_key": "trailer_C",
+                "kind": "force_per_speed_squared",
+                "notes": "Trailer drag C",
+            },
         ],
         key="scenario_workbook_mass_aero_editor",
         caption="Mass & Aero stays in spreadsheet form. The old aero widgets are now footer-only legacy.",
@@ -1788,7 +2205,9 @@ def _render_mass_aero_workbook_menu(*, prefill=None) -> None:
     if cda_value is not None:
         ctx["aero_C_coef_Npkph2"] = 0.5 * 1.2 * float(cda_value) * (1 / 3.6) ** 2
     if ctx.get("trailer_code") != "MANUAL":
-        st.caption(f"Mock trailer preset `{ctx.get('trailer_code')}` filled the trailer row. You can still override A/B/C manually here.")
+        st.caption(
+            f"Mock trailer preset `{ctx.get('trailer_code')}` filled the trailer row. You can still override A/B/C manually here."
+        )
 
 
 def _render_tire_workbook_menu(*, base_row: dict | None = None, saved_vde_id: int | None = None) -> None:
@@ -1802,16 +2221,36 @@ def _render_tire_workbook_menu(*, base_row: dict | None = None, saved_vde_id: in
     _render_workbook_field_editor(
         title="Tire workbook",
         specs=[
-            {"label": "tire_mode", "ctx_key": "component_mode_tires", "kind": "text", "notes": "Spreadsheet-controlled tire mode"},
+            {
+                "label": "tire_mode",
+                "ctx_key": "component_mode_tires",
+                "kind": "text",
+                "notes": "Spreadsheet-controlled tire mode",
+            },
             {"label": "tire_code", "ctx_key": "tire_code", "kind": "text", "notes": "Optional tire code"},
             {"label": "tire_db_id", "ctx_key": "tire_db_id", "kind": "int", "notes": "Optional Tire DB id"},
             {"label": "tire_size", "ctx_key": "tire_size", "kind": "text", "notes": "Scenario tire size"},
             {"label": "psi_front", "ctx_key": "front_pressure_psi", "kind": "float", "notes": "Front pressure"},
             {"label": "psi_rear", "ctx_key": "rear_pressure_psi", "kind": "float", "notes": "Rear pressure"},
             {"label": "SMERF", "ctx_key": "smerf", "kind": "float", "notes": "Optional audit field"},
-            {"label": "rrc_N_per_kN", "ctx_key": "rrc_N_per_kN", "kind": "rrc", "notes": "Final rolling resistance coefficient"},
-            {"label": "improvement_pct", "ctx_key": "tire_improvement_pct", "kind": "float", "notes": "Improvement scenario"},
-            {"label": "notes", "ctx_key": "tire_manual_delta_rr_notes", "kind": "text", "notes": "Tire provenance / notes"},
+            {
+                "label": "rrc_N_per_kN",
+                "ctx_key": "rrc_N_per_kN",
+                "kind": "rrc",
+                "notes": "Final rolling resistance coefficient",
+            },
+            {
+                "label": "improvement_pct",
+                "ctx_key": "tire_improvement_pct",
+                "kind": "float",
+                "notes": "Improvement scenario",
+            },
+            {
+                "label": "notes",
+                "ctx_key": "tire_manual_delta_rr_notes",
+                "kind": "text",
+                "notes": "Tire provenance / notes",
+            },
         ],
         key="scenario_workbook_tire_fields",
         caption="Tire menu now stays in spreadsheet format. The older tire scenario wizard is footer-only legacy.",
@@ -1828,17 +2267,62 @@ def _render_brake_workbook_menu(*, base_row: dict | None = None) -> None:
     _render_workbook_field_editor(
         title="Brake workbook",
         specs=[
-            {"label": "brake_mode", "ctx_key": "component_mode_brakes", "kind": "text", "notes": "Inherit / Absolute / Delta / Not used"},
-            {"label": "residual_torque_front_Nm", "ctx_key": "residual_torque_front_Nm", "kind": "float", "notes": "Residual torque front"},
-            {"label": "residual_torque_rear_Nm", "ctx_key": "residual_torque_rear_Nm", "kind": "float", "notes": "Residual torque rear"},
-            {"label": "residual_torque_total_Nm", "ctx_key": "residual_torque_total_Nm", "kind": "float", "notes": "Audit / future calc"},
+            {
+                "label": "brake_mode",
+                "ctx_key": "component_mode_brakes",
+                "kind": "text",
+                "notes": "Inherit / Absolute / Delta / Not used",
+            },
+            {
+                "label": "residual_torque_front_Nm",
+                "ctx_key": "residual_torque_front_Nm",
+                "kind": "float",
+                "notes": "Residual torque front",
+            },
+            {
+                "label": "residual_torque_rear_Nm",
+                "ctx_key": "residual_torque_rear_Nm",
+                "kind": "float",
+                "notes": "Residual torque rear",
+            },
+            {
+                "label": "residual_torque_total_Nm",
+                "ctx_key": "residual_torque_total_Nm",
+                "kind": "float",
+                "notes": "Audit / future calc",
+            },
             {"label": "wheel_radius_m", "ctx_key": "wheel_radius_m", "kind": "float", "notes": "Wheel radius"},
-            {"label": "brake_drag_force_N", "ctx_key": "brake_drag_force_N", "kind": "float", "notes": "Brake drag force"},
-            {"label": "brake_temp_condition", "ctx_key": "brake_temp_condition", "kind": "text", "notes": "Brake temperature condition"},
-            {"label": "brake_release_condition", "ctx_key": "brake_release_condition", "kind": "text", "notes": "Brake release condition"},
-            {"label": "caliper_drag_status", "ctx_key": "caliper_drag_status", "kind": "text", "notes": "Caliper drag status"},
+            {
+                "label": "brake_drag_force_N",
+                "ctx_key": "brake_drag_force_N",
+                "kind": "float",
+                "notes": "Brake drag force",
+            },
+            {
+                "label": "brake_temp_condition",
+                "ctx_key": "brake_temp_condition",
+                "kind": "text",
+                "notes": "Brake temperature condition",
+            },
+            {
+                "label": "brake_release_condition",
+                "ctx_key": "brake_release_condition",
+                "kind": "text",
+                "notes": "Brake release condition",
+            },
+            {
+                "label": "caliper_drag_status",
+                "ctx_key": "caliper_drag_status",
+                "kind": "text",
+                "notes": "Caliper drag status",
+            },
             {"label": "pad_drag_status", "ctx_key": "pad_drag_status", "kind": "text", "notes": "Pad drag status"},
-            {"label": "parking_brake_drag_flag", "ctx_key": "parking_brake_drag_flag", "kind": "text", "notes": "true / false"},
+            {
+                "label": "parking_brake_drag_flag",
+                "ctx_key": "parking_brake_drag_flag",
+                "kind": "text",
+                "notes": "true / false",
+            },
         ],
         key="scenario_workbook_brake_fields",
         caption="Brake menu stays in spreadsheet form. The old brake wizard is now legacy-only.",
@@ -1849,7 +2333,12 @@ def _render_axle_hub_workbook_menu() -> None:
     _render_workbook_field_editor(
         title="Axle & Hubs workbook",
         specs=[
-            {"label": "axle_hub_mode", "ctx_key": "axle_hub_mode", "kind": "text", "notes": "Inherit / Absolute / Delta ABC / Not used"},
+            {
+                "label": "axle_hub_mode",
+                "ctx_key": "axle_hub_mode",
+                "kind": "text",
+                "notes": "Inherit / Absolute / Delta ABC / Not used",
+            },
             {"label": "axle_hub_A", "ctx_key": "axle_hub_A", "kind": "force", "notes": "Absolute A"},
             {"label": "axle_hub_B", "ctx_key": "axle_hub_B", "kind": "force_per_speed", "notes": "Absolute B"},
             {"label": "axle_hub_C", "ctx_key": "axle_hub_C", "kind": "force_per_speed_squared", "notes": "Absolute C"},
@@ -1872,10 +2361,25 @@ def _render_parasitic_workbook_menu(*, base_row: dict | None = None) -> None:
     _render_workbook_field_editor(
         title="Parasitic workbook",
         specs=[
-            {"label": "parasitic_mode", "ctx_key": "parasitic_mode", "kind": "text", "notes": "Inherit / Absolute / Delta ABC / Not used"},
+            {
+                "label": "parasitic_mode",
+                "ctx_key": "parasitic_mode",
+                "kind": "text",
+                "notes": "Inherit / Absolute / Delta ABC / Not used",
+            },
             {"label": "delta_A", "ctx_key": "parasitic_delta_A", "kind": "force", "notes": "Future explicit delta A"},
-            {"label": "delta_B", "ctx_key": "parasitic_delta_B", "kind": "force_per_speed", "notes": "Future explicit delta B"},
-            {"label": "delta_C", "ctx_key": "parasitic_delta_C", "kind": "force_per_speed_squared", "notes": "Future explicit delta C"},
+            {
+                "label": "delta_B",
+                "ctx_key": "parasitic_delta_B",
+                "kind": "force_per_speed",
+                "notes": "Future explicit delta B",
+            },
+            {
+                "label": "delta_C",
+                "ctx_key": "parasitic_delta_C",
+                "kind": "force_per_speed_squared",
+                "notes": "Future explicit delta C",
+            },
         ],
         key="scenario_workbook_parasitic_fields",
         caption="Parasitic Losses stay in spreadsheet form here. The old parasitic wizard is now footer-only legacy.",
@@ -1894,24 +2398,58 @@ def _build_scenario_preview_matrix_df(ctx: dict) -> pd.DataFrame:
     vde_total = dict(preview.get("vde_total") or {})
     vde_net = dict(preview.get("vde_net") or {})
     rows = [
-        {"field": "Walk From", "value": _scenario_workbook_label(str(ctx.get("selected_reference_line") or "baseline"))},
+        {
+            "field": "Walk From",
+            "value": _scenario_workbook_label(str(ctx.get("selected_reference_line") or "baseline")),
+        },
         {"field": "Proposal Direct", "value": str(active_direct.get("notes") or "-")},
         {"field": "Proposal Effective", "value": str(ctx.get("notes") or "-")},
         {"field": "ABC_TOTAL_A", "value": _display_quantity_text(abc_total.get("A"), "force")},
         {"field": "ABC_TOTAL_B", "value": _display_quantity_text(abc_total.get("B"), "force_per_speed")},
         {"field": "ABC_TOTAL_C", "value": _display_quantity_text(abc_total.get("C"), "force_per_speed_squared")},
         {"field": "Transmission_A_loss", "value": _display_quantity_text(ctx.get("trans_A_coef_N"), "force")},
-        {"field": "Transmission_B_loss", "value": _display_quantity_text(ctx.get("trans_B_coef_Npkph"), "force_per_speed")},
-        {"field": "Transmission_C_loss", "value": _display_quantity_text(ctx.get("trans_C_coef_Npkph2"), "force_per_speed_squared")},
+        {
+            "field": "Transmission_B_loss",
+            "value": _display_quantity_text(ctx.get("trans_B_coef_Npkph"), "force_per_speed"),
+        },
+        {
+            "field": "Transmission_C_loss",
+            "value": _display_quantity_text(ctx.get("trans_C_coef_Npkph2"), "force_per_speed_squared"),
+        },
         {"field": "ABC_NET_A", "value": _display_quantity_text(abc_net.get("A"), "force")},
         {"field": "ABC_NET_B", "value": _display_quantity_text(abc_net.get("B"), "force_per_speed")},
         {"field": "ABC_NET_C", "value": _display_quantity_text(abc_net.get("C"), "force_per_speed_squared")},
-        {"field": "VDE_TOTAL", "value": format_quantity(vde_total.get("mj_per_km"), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f")},
-        {"field": "VDE_NET", "value": format_quantity(vde_net.get("mj_per_km"), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f")},
-        {"field": "Delta vs Baseline", "value": format_quantity((to_float(vde_total.get("mj_per_km")) or 0.0) - (to_float(baseline.get("vde_total_mj_per_km")) or 0.0), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f")},
+        {
+            "field": "VDE_TOTAL",
+            "value": format_quantity(
+                vde_total.get("mj_per_km"), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f"
+            ),
+        },
+        {
+            "field": "VDE_NET",
+            "value": format_quantity(
+                vde_net.get("mj_per_km"), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f"
+            ),
+        },
+        {
+            "field": "Delta vs Baseline",
+            "value": format_quantity(
+                (to_float(vde_total.get("mj_per_km")) or 0.0) - (to_float(baseline.get("vde_total_mj_per_km")) or 0.0),
+                "energy_per_distance",
+                include_unit=True,
+                unavailable="-",
+                format_str="%.3f",
+            ),
+        },
         {"field": "Mass & Aero Status", "value": _scenario_workbook_column_status(ctx, active_column)[0]},
-        {"field": "Transmission Status", "value": "OK" if str(transmission.get("status") or "").lower() == "available" else "Review"},
-        {"field": "Save Status", "value": "Ready" if preview.get("ok") and vde_total.get("mj_per_km") is not None else "Pending"},
+        {
+            "field": "Transmission Status",
+            "value": "OK" if str(transmission.get("status") or "").lower() == "available" else "Review",
+        },
+        {
+            "field": "Save Status",
+            "value": "Ready" if preview.get("ok") and vde_total.get("mj_per_km") is not None else "Pending",
+        },
     ]
     return pd.DataFrame(rows)
 
@@ -1990,7 +2528,9 @@ def _format_workbook_scalar(value, kind: str) -> str:
     if kind == "force_per_speed_squared":
         return _display_quantity_text(value, "force_per_speed_squared", unavailable="")
     if kind == "rrc":
-        return format_quantity(value, "rrc", _current_unit_system(), include_unit=False, unavailable="", format_str="%.3f")
+        return format_quantity(
+            value, "rrc", _current_unit_system(), include_unit=False, unavailable="", format_str="%.3f"
+        )
     if kind == "int":
         numeric = to_float(value)
         return "" if numeric is None else str(int(numeric))
@@ -2079,7 +2619,9 @@ def _render_workbook_field_editor(*, title: str, specs: list[dict], key: str, ca
         st.warning(error)
 
 
-def _render_workbook_component_row(*, component_label: str, key: str, base_row: dict | None = None, saved_vde_id: int | None = None, tires_df=None) -> None:
+def _render_workbook_component_row(
+    *, component_label: str, key: str, base_row: dict | None = None, saved_vde_id: int | None = None, tires_df=None
+) -> None:
     ctx = st.session_state.ctx
     full_df = _build_component_spreadsheet_df(ctx)
     filtered_df = full_df.loc[full_df["component"] == component_label].copy()
@@ -2121,9 +2663,15 @@ def _component_spreadsheet_apply_value(ctx: dict, component: str) -> bool:
             return bool(ctx.get("include_tire_component")) and bool(ctx.get("tire_preview_result"))
         return any(abs(float(to_float(ctx.get(name), 0.0) or 0.0)) > 0.0 for name in ("rr_alpha_N", "rr_beta_Npkph"))
     if component == "brakes":
-        return any(abs(float(to_float(ctx.get(name), 0.0) or 0.0)) > 0.0 for name in ("brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2"))
+        return any(
+            abs(float(to_float(ctx.get(name), 0.0) or 0.0)) > 0.0
+            for name in ("brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2")
+        )
     if component == "parasitics":
-        return any(abs(float(to_float(ctx.get(name), 0.0) or 0.0)) > 0.0 for name in ("parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2"))
+        return any(
+            abs(float(to_float(ctx.get(name), 0.0) or 0.0)) > 0.0
+            for name in ("parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2")
+        )
     return False
 
 
@@ -2163,7 +2711,9 @@ def _build_component_spreadsheet_df(ctx: dict) -> pd.DataFrame:
                 "source": "Manual",
                 "A": to_display(to_float(ctx.get("brake_A_coef_N")), "force", _current_unit_system()),
                 "B": to_display(to_float(ctx.get("brake_B_Npkph")), "force_per_speed", _current_unit_system()),
-                "C": to_display(to_float(ctx.get("brake_C_coef_Npkph2")), "force_per_speed_squared", _current_unit_system()),
+                "C": to_display(
+                    to_float(ctx.get("brake_C_coef_Npkph2")), "force_per_speed_squared", _current_unit_system()
+                ),
                 "apply": _component_spreadsheet_apply_value(ctx, "brakes"),
                 "status": "OK" if _component_spreadsheet_apply_value(ctx, "brakes") else "Not used",
                 "notes": "Brake drag contribution",
@@ -2173,7 +2723,9 @@ def _build_component_spreadsheet_df(ctx: dict) -> pd.DataFrame:
                 "source": "Manual",
                 "A": to_display(to_float(ctx.get("parasitic_A_coef_N")), "force", _current_unit_system()),
                 "B": to_display(to_float(ctx.get("parasitic_B_Npkph")), "force_per_speed", _current_unit_system()),
-                "C": to_display(to_float(ctx.get("parasitic_C_coef_Npkph2")), "force_per_speed_squared", _current_unit_system()),
+                "C": to_display(
+                    to_float(ctx.get("parasitic_C_coef_Npkph2")), "force_per_speed_squared", _current_unit_system()
+                ),
                 "apply": _component_spreadsheet_apply_value(ctx, "parasitics"),
                 "status": "OK" if _component_spreadsheet_apply_value(ctx, "parasitics") else "Not used",
                 "notes": "Accessory, hub and axle losses",
@@ -2210,10 +2762,7 @@ def _apply_component_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
         ctx["spreadsheet_component_errors"] = errors
         return errors
 
-    rows = {
-        str(row.get("component") or "").strip(): row
-        for row in editor_df.to_dict(orient="records")
-    }
+    rows = {str(row.get("component") or "").strip(): row for row in editor_df.to_dict(orient="records")}
 
     tire_row = dict(rows.get("Tires") or {})
     tire_source = str(tire_row.get("source") or "Manual RR").strip()
@@ -2253,7 +2802,12 @@ def _apply_component_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
 
     component_specs = [
         ("Brakes", "brakes", ("brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2"), "component_mode_brakes"),
-        ("Parasitics / Hubs / Axle", "parasitics", ("parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2"), "component_mode_parasitics_hubs_axle"),
+        (
+            "Parasitics / Hubs / Axle",
+            "parasitics",
+            ("parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2"),
+            "component_mode_parasitics_hubs_axle",
+        ),
     ]
     for label, slug, field_names, mode_key in component_specs:
         row = dict(rows.get(label) or {})
@@ -2283,12 +2837,16 @@ def _apply_component_spreadsheet_changes(editor_df: pd.DataFrame) -> list[str]:
     return errors
 
 
-def _render_component_spreadsheet_tire_db_block(*, base_row: dict | None = None, saved_vde_id: int | None = None, tires_df=None) -> None:
+def _render_component_spreadsheet_tire_db_block(
+    *, base_row: dict | None = None, saved_vde_id: int | None = None, tires_df=None
+) -> None:
     ctx = st.session_state.ctx
     if str(ctx.get("tire_component_source") or "Manual RR").strip() != "Tire DB":
         return
     with st.expander("Tire DB selector / preview", expanded=False):
-        st.caption("Use the existing tire preview flow to resolve the tire component, then the spreadsheet row will consume that preview as the active Tires source.")
+        st.caption(
+            "Use the existing tire preview flow to resolve the tire component, then the spreadsheet row will consume that preview as the active Tires source."
+        )
         render_tire_component_section(
             base_row=base_row,
             saved_vde_id=saved_vde_id,
@@ -2296,7 +2854,6 @@ def _render_component_spreadsheet_tire_db_block(*, base_row: dict | None = None,
             source_mode_override="Tire DB",
             show_source_selector=False,
         )
-
 
 
 def _mm_display(value) -> str:
@@ -2395,7 +2952,9 @@ def _render_tire_size_selector(*, field_key: str, label: str = "Tire size") -> s
     if size_options:
         select_options = [""] + size_options
         selected_option = current_value if current_value in size_options else ""
-        custom_default = current_value if current_value and current_value not in size_options else str(ctx.get(custom_key) or "")
+        custom_default = (
+            current_value if current_value and current_value not in size_options else str(ctx.get(custom_key) or "")
+        )
         c1, c2 = st.columns([1.3, 1.0])
         chosen = c1.selectbox(
             label,
@@ -2554,8 +3113,8 @@ def _manual_tire_reference_from_ctx(prefix: str, *, source_label: str) -> dict |
             else:
                 derived_note = f"Equivalent RRC derived from direct ABC using load={load_kN:.3f} kN"
         tire_calc_notes = (
-            derived_note if not user_notes else f"{derived_note} | {user_notes}"
-        ) if derived_note else user_notes
+            (derived_note if not user_notes else f"{derived_note} | {user_notes}") if derived_note else user_notes
+        )
     else:
         if rr_n_per_kn is None or rr_n_per_kn <= 0.0:
             return None
@@ -2573,9 +3132,7 @@ def _manual_tire_reference_from_ctx(prefix: str, *, source_label: str) -> dict |
                 f"load={load_kN:.3f} kN and crr1@120={crr_frac:.5f}"
             )
         else:
-            derived_note = (
-                f"Derived from manual RRC using load={load_kN:.3f} kN and crr1@120={crr_frac:.5f}"
-            )
+            derived_note = f"Derived from manual RRC using load={load_kN:.3f} kN and crr1@120={crr_frac:.5f}"
         tire_calc_notes = derived_note if not user_notes else f"{derived_note} | {user_notes}"
 
     extra = {
@@ -2621,6 +3178,7 @@ def _tire_provenance_note(reference: dict | None) -> str:
         parts.append(str(data.get("tire_calc_notes")))
     return "; ".join(parts)
 
+
 def _compact_abc(values: dict | None) -> str:
     data = dict(values or {})
     return (
@@ -2655,12 +3213,7 @@ def _roadload_basis_value(ctx: dict | None = None) -> str:
 
 
 def _component_mode_key(component_label: str) -> str:
-    slug = (
-        component_label.lower()
-        .replace(" / ", "_")
-        .replace(" ", "_")
-        .replace("-", "_")
-    )
+    slug = component_label.lower().replace(" / ", "_").replace(" ", "_").replace("-", "_")
     return f"component_mode_{slug}"
 
 
@@ -2687,7 +3240,10 @@ def _component_mode_default(component_label: str, basis: str, ctx: dict) -> str:
             return "Apply delta"
         if component_label == "Brakes" and abs(float(to_float(ctx.get("delta_brake_N"), 0.0) or 0.0)) > 0.0:
             return "Apply delta"
-        if component_label == "Parasitics / Hubs / Axle" and abs(float(to_float(ctx.get("delta_parasitics_N"), 0.0) or 0.0)) > 0.0:
+        if (
+            component_label == "Parasitics / Hubs / Axle"
+            and abs(float(to_float(ctx.get("delta_parasitics_N"), 0.0) or 0.0)) > 0.0
+        ):
             return "Apply delta"
     elif component_label == "Tires" and str(ctx.get("tire_component_source") or "").strip() == "Tire DB":
         return "Lookup from DB"
@@ -2729,15 +3285,24 @@ def _component_overview_rows(ctx: dict) -> list[dict]:
 
     if basis == "Component Build-up":
         tire_reference = "Absolute source"
-        tire_active_change = "Absolute tire source" if (
-            (str(ctx.get("tire_component_source") or "").strip() == "Tire DB" and ctx.get("tire_preview_result"))
-            or any(abs(float(to_float(ctx.get(key), 0.0) or 0.0)) > 0.0 for key in ("rr_alpha_N", "rr_beta_Npkph"))
-        ) else "Excluded"
+        tire_active_change = (
+            "Absolute tire source"
+            if (
+                (str(ctx.get("tire_component_source") or "").strip() == "Tire DB" and ctx.get("tire_preview_result"))
+                or any(abs(float(to_float(ctx.get(key), 0.0) or 0.0)) > 0.0 for key in ("rr_alpha_N", "rr_beta_Npkph"))
+            )
+            else "Excluded"
+        )
         tire_status = "Applied" if tire_active_change == "Absolute tire source" else "Pending"
     else:
         if current_tire_reference:
-            if baseline_tire_reference and not scenario_current_reference and not any(
-                ctx.get(key) not in (None, "", 0, 0.0) for key in ("tire_current_reference_A", "tire_current_reference_B", "tire_current_reference_C")
+            if (
+                baseline_tire_reference
+                and not scenario_current_reference
+                and not any(
+                    ctx.get(key) not in (None, "", 0, 0.0)
+                    for key in ("tire_current_reference_A", "tire_current_reference_B", "tire_current_reference_C")
+                )
             ):
                 tire_reference = "Inherited current"
             else:
@@ -2752,7 +3317,9 @@ def _component_overview_rows(ctx: dict) -> list[dict]:
             tire_status = "OK"
         elif tire_application == "Manual Delta RR":
             manual_delta_rr = float(to_float(ctx.get("tire_manual_delta_rr_n_per_kn"), 0.0) or 0.0)
-            tire_active_change = f"Manual delta final RRC ({format_quantity(manual_delta_rr, 'rrc', format_str='%.2f')})"
+            tire_active_change = (
+                f"Manual delta final RRC ({format_quantity(manual_delta_rr, 'rrc', format_str='%.2f')})"
+            )
             tire_status = "Applied" if abs(float(to_float(ctx.get("delta_rr_N"), 0.0) or 0.0)) > 0.0 else "Pending"
         elif tire_application == "Tire Improvement %":
             improvement_pct = float(to_float(ctx.get("tire_improvement_pct"), 0.0) or 0.0)
@@ -2765,7 +3332,11 @@ def _component_overview_rows(ctx: dict) -> list[dict]:
                 tire_status = "Pending current"
         else:
             tire_active_change = "Walked comparison"
-            if walked_tire_reference and current_tire_reference and abs(float(to_float(ctx.get("delta_rr_N"), 0.0) or 0.0)) > 0.0:
+            if (
+                walked_tire_reference
+                and current_tire_reference
+                and abs(float(to_float(ctx.get("delta_rr_N"), 0.0) or 0.0)) > 0.0
+            ):
                 tire_status = "Applied"
             elif walked_tire_reference and not current_tire_reference:
                 tire_status = "Pending current"
@@ -2792,17 +3363,35 @@ def _component_overview_rows(ctx: dict) -> list[dict]:
         if basis == "Component Build-up":
             reference = "Absolute source"
             if label == "Brakes":
-                configured = any(abs(float(to_float(ctx.get(key), 0.0) or 0.0)) > 0.0 for key in ("brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2"))
+                configured = any(
+                    abs(float(to_float(ctx.get(key), 0.0) or 0.0)) > 0.0
+                    for key in ("brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2")
+                )
             else:
-                configured = any(abs(float(to_float(ctx.get(key), 0.0) or 0.0)) > 0.0 for key in ("parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2"))
+                configured = any(
+                    abs(float(to_float(ctx.get(key), 0.0) or 0.0)) > 0.0
+                    for key in ("parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2")
+                )
             active_change = "Absolute value" if configured else "Excluded"
             status = "Applied" if configured else "Pending"
         else:
             if label == "Brakes":
-                has_reference = any(to_float(selected_baseline_row.get(key)) is not None for key in ("brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2")) or not baseline_mode
+                has_reference = (
+                    any(
+                        to_float(selected_baseline_row.get(key)) is not None
+                        for key in ("brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2")
+                    )
+                    or not baseline_mode
+                )
                 calc_mode = str(ctx.get("brake_calculation_mode") or "Inherited")
             else:
-                has_reference = any(to_float(selected_baseline_row.get(key)) is not None for key in ("parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2")) or not baseline_mode
+                has_reference = (
+                    any(
+                        to_float(selected_baseline_row.get(key)) is not None
+                        for key in ("parasitic_A_coef_N", "parasitic_B_Npkph", "parasitic_C_coef_Npkph2")
+                    )
+                    or not baseline_mode
+                )
                 calc_mode = str(ctx.get("parasitic_calculation_mode") or "Inherited")
             reference = "Inherited" if has_reference else "Missing"
             if calc_mode == "Use candidate vs reference":
@@ -2870,7 +3459,9 @@ def _render_component_overview_table(ctx: dict):
         c4.caption("Status")
         c4.write(str(row.get("Status") or "-"))
     st.caption("Reference = current/base state. Active change = what is actually affecting the scenario now.")
-    st.caption("Transmission stays outside this grid because it acts on the TOTAL -> NET bridge, but it should be read with the same discipline: clear reference, explicit application, and no silent effect on calculation.")
+    st.caption(
+        "Transmission stays outside this grid because it acts on the TOTAL -> NET bridge, but it should be read with the same discipline: clear reference, explicit application, and no silent effect on calculation."
+    )
 
 
 def _render_tire_editor_block_header(title: str, caption: str):
@@ -2878,7 +3469,9 @@ def _render_tire_editor_block_header(title: str, caption: str):
     st.caption(caption)
 
 
-def _render_applied_effect_block(*, title: str, caption: str, inherited_message: str, metrics: list[tuple[str, str]] | None = None):
+def _render_applied_effect_block(
+    *, title: str, caption: str, inherited_message: str, metrics: list[tuple[str, str]] | None = None
+):
     with st.container(border=True):
         _render_tire_editor_block_header(title, caption)
         if not metrics:
@@ -2965,7 +3558,14 @@ def _render_candidate_abc_inputs(*, key_prefix: str, title: str) -> dict | None:
 
 def _transmission_component_row(ctx: dict, prefill: dict | None = None) -> dict:
     base = dict(prefill or {})
-    source = str(ctx.get("transmission_losses_source") or ("Baseline" if base.get("trans_A_coef_N") is not None else "Missing")).strip().title()
+    source = (
+        str(
+            ctx.get("transmission_losses_source")
+            or ("Baseline" if base.get("trans_A_coef_N") is not None else "Missing")
+        )
+        .strip()
+        .title()
+    )
     if source == "Baseline":
         reference = "Inherited"
         calc_now = "Applied to NET"
@@ -2973,7 +3573,14 @@ def _transmission_component_row(ctx: dict, prefill: dict | None = None) -> dict:
     elif source == "Manual":
         reference = "Manual"
         calc_now = "Applied to NET"
-        status = "Applied" if any(abs(float(to_float(ctx.get(key), 0.0) or 0.0)) > 0.0 for key in ("trans_A_coef_N", "trans_B_coef_Npkph", "trans_C_coef_Npkph2")) else "Pending"
+        status = (
+            "Applied"
+            if any(
+                abs(float(to_float(ctx.get(key), 0.0) or 0.0)) > 0.0
+                for key in ("trans_A_coef_N", "trans_B_coef_Npkph", "trans_C_coef_Npkph2")
+            )
+            else "Pending"
+        )
     else:
         reference = "Missing"
         calc_now = "Excluded"
@@ -3133,11 +3740,7 @@ def _mass_setup_summary(preview: dict | None = None, ctx: dict | None = None) ->
 
 
 def _abc_unit_triplet_label() -> str:
-    return (
-        f"{unit_label('force')} / "
-        f"{unit_label('force_per_speed')} / "
-        f"{unit_label('force_per_speed_squared')}"
-    )
+    return f"{unit_label('force')} / {unit_label('force_per_speed')} / {unit_label('force_per_speed_squared')}"
 
 
 def _transmission_summary(preview: dict | None = None, ctx: dict | None = None) -> str:
@@ -3254,12 +3857,18 @@ def _display_data_role(value: str | None) -> str:
 
 def _tire_reference_brief(reference: dict | None) -> str:
     data = dict(reference or {})
-    identity = " ".join(
-        part for part in (
-            _string_or_none(data.get("manufacturer")),
-            _string_or_none(data.get("model")),
-        ) if part
-    ) or _string_or_none(data.get("tire_test_code")) or "Scenario reference"
+    identity = (
+        " ".join(
+            part
+            for part in (
+                _string_or_none(data.get("manufacturer")),
+                _string_or_none(data.get("model")),
+            )
+            if part
+        )
+        or _string_or_none(data.get("tire_test_code"))
+        or "Scenario reference"
+    )
     size_code = _string_or_none(data.get("size_code"))
     rr_text = format_quantity(data.get("rr_n_per_kn"), "rrc", unavailable="Pending", format_str="%.3f")
     if size_code:
@@ -3321,9 +3930,21 @@ def _ensure_vehicle_metadata_defaults(ctx: dict):
         ctx["legislation"] = "WLTP"
 
     epa_classes = [
-        "Unknown", "Two Seaters", "Minicompact Cars", "Subcompact Cars", "Compact Cars",
-        "Midsize Cars", "Large Cars", "Small Station Wagons", "Midsize Station Wagons",
-        "Small SUVs", "Standard SUVs", "Minivans", "Vans", "Small Pickup Trucks", "Standard Pickup Trucks",
+        "Unknown",
+        "Two Seaters",
+        "Minicompact Cars",
+        "Subcompact Cars",
+        "Compact Cars",
+        "Midsize Cars",
+        "Large Cars",
+        "Small Station Wagons",
+        "Midsize Station Wagons",
+        "Small SUVs",
+        "Standard SUVs",
+        "Minivans",
+        "Vans",
+        "Small Pickup Trucks",
+        "Standard Pickup Trucks",
     ]
     wltp_classes = ["Class 1 (<850 kg)", "Class 2 (850-1220 kg)", "Class 3 (>1220 kg)"]
     category_list = epa_classes if ctx["legislation"] == "EPA" else wltp_classes
@@ -3459,7 +4080,14 @@ def apply_summary_navigation_from_query_params():
     if not target_view:
         return
 
-    valid_views = {"Scenario Setup", "Vehicle Parameters", "Roadload Build-up", "Cycle & Preview", "Results", "Save / Edit"}
+    valid_views = {
+        "Scenario Setup",
+        "Vehicle Parameters",
+        "Roadload Build-up",
+        "Cycle & Preview",
+        "Results",
+        "Save / Edit",
+    }
     valid_technical = {"Tires", "Brakes", "Parasitics / Hubs / Axle", "Trailer", "Transmission"}
 
     ctx = st.session_state.ctx
@@ -3498,12 +4126,12 @@ def _render_summary_chip(
     st.markdown(
         f"""
         {open_link}
-        <div class="vde-summary-chip {status_payload['class_name']}">
+        <div class="vde-summary-chip {status_payload["class_name"]}">
             <div class="vde-summary-chip-top">
                 <strong><span class="vde-summary-status-icon">{overview_icon}</span> {label}</strong>
-                <span class="vde-summary-status {status_payload['class_name']}">
-                    <span class="vde-summary-status-icon">{status_payload['icon_html']}</span>
-                    <span>{status_payload['label']}</span>
+                <span class="vde-summary-status {status_payload["class_name"]}">
+                    <span class="vde-summary-status-icon">{status_payload["icon_html"]}</span>
+                    <span>{status_payload["label"]}</span>
                 </span>
             </div>
             <span>{value}</span>
@@ -3605,7 +4233,9 @@ def render_initial_abc_total_source_section(*, defaults_df_getter=None):
         ctx["from_delta"] = "Deltas"
         baseline_id = ctx.get("vde_id_parent") or ctx.get("baseline_id")
         if not baseline_id:
-            st.warning("Select a baseline scenario in Scenario Setup before using the inherited baseline ABC_TOTAL basis.")
+            st.warning(
+                "Select a baseline scenario in Scenario Setup before using the inherited baseline ABC_TOTAL basis."
+            )
     elif selected == "From test coastdown":
         ctx["from_delta"] = "From test"
         render_from_test_section()
@@ -3657,7 +4287,9 @@ def render_mass_setup_section(*, prefill=None):
         quantity_metric(base2, "Baseline test mass", baseline_test_mass, "mass", format_str="%.1f")
         quantity_metric(base3, "Baseline TWC", baseline_twc, "mass", format_str="%.1f")
 
-        st.caption("Baseline mass snapshot is read-only here. Choose how this scenario changes mass relative to the inherited baseline.")
+        st.caption(
+            "Baseline mass snapshot is read-only here. Choose how this scenario changes mass relative to the inherited baseline."
+        )
 
         mass_change_mode_options = ["Input new Curb / Test Mass", "Delta"]
         selected_mass_change_mode = str(ctx.get("mass_change_mode") or mass_change_mode_options[0])
@@ -3694,7 +4326,11 @@ def render_mass_setup_section(*, prefill=None):
                     "test_mass_kg": None,
                 }
             )
-            use_default = tm1.checkbox("Use default test mass", value=bool(ctx.get("test_mass_use_default", True)), key="mass_setup_inherited_use_default_test_mass")
+            use_default = tm1.checkbox(
+                "Use default test mass",
+                value=bool(ctx.get("test_mass_use_default", True)),
+                key="mass_setup_inherited_use_default_test_mass",
+            )
             ctx["test_mass_use_default"] = use_default
             if use_default:
                 ctx["test_mass_kg"] = None
@@ -3703,7 +4339,10 @@ def render_mass_setup_section(*, prefill=None):
                 scenario_test_mass = quantity_input(
                     tm2,
                     "New test mass",
-                    max(to_float(ctx.get("test_mass_kg"), default_new_test_mass or scenario_mass_for_calcs), scenario_mass_for_calcs),
+                    max(
+                        to_float(ctx.get("test_mass_kg"), default_new_test_mass or scenario_mass_for_calcs),
+                        scenario_mass_for_calcs,
+                    ),
                     "mass",
                     key="mass_setup_new_test_mass",
                     min_canonical=float(scenario_mass_for_calcs),
@@ -3771,10 +4410,16 @@ def render_mass_setup_section(*, prefill=None):
                             }
                         )
                         adopted1, adopted2, adopted3 = st.columns(3)
-                        quantity_metric(adopted1, "Target TWC", selected_target.get("twc_kg"), "mass", format_str="%.1f")
-                        quantity_metric(adopted2, "Adopted curb mass", scenario_mass_for_calcs, "mass", format_str="%.1f")
+                        quantity_metric(
+                            adopted1, "Target TWC", selected_target.get("twc_kg"), "mass", format_str="%.1f"
+                        )
+                        quantity_metric(
+                            adopted2, "Adopted curb mass", scenario_mass_for_calcs, "mass", format_str="%.1f"
+                        )
                         quantity_metric(adopted3, "Adopted test mass", adopted_test_mass, "mass", format_str="%.1f")
-                        st.caption("This delta-class path auto-adopts the selected TWC target and keeps the VDE calculation mass basis on TWC.")
+                        st.caption(
+                            "This delta-class path auto-adopts the selected TWC target and keeps the VDE calculation mass basis on TWC."
+                        )
                     else:
                         st.warning("Could not resolve the selected TWC class target.")
                 else:
@@ -3845,7 +4490,9 @@ def render_mass_setup_section(*, prefill=None):
         ctx["wltp_category"] = input_cols[2].selectbox(
             "WLTP category",
             wltp_category_options,
-            index=wltp_category_options.index(wltp_category_default if wltp_category_default in wltp_category_options else ""),
+            index=wltp_category_options.index(
+                wltp_category_default if wltp_category_default in wltp_category_options else ""
+            ),
             key="mass_setup_wltp_category",
         )
 
@@ -3891,32 +4538,61 @@ def render_mass_setup_section(*, prefill=None):
     if regulatory_mode == "WLTP":
         row2c1, row2c2, row2c3 = st.columns(3)
         quantity_metric(row2c1, "Derived laden mass", derived_laden_mass, "mass", format_str="%.1f")
-        quantity_metric(row2c2, "WLTP Test Mass Low", initial_test_mass_state.get("test_mass_low_kg"), "mass", format_str="%.1f")
-        quantity_metric(row2c3, "WLTP Test Mass High", initial_test_mass_state.get("test_mass_high_kg"), "mass", format_str="%.1f")
+        quantity_metric(
+            row2c2, "WLTP Test Mass Low", initial_test_mass_state.get("test_mass_low_kg"), "mass", format_str="%.1f"
+        )
+        quantity_metric(
+            row2c3, "WLTP Test Mass High", initial_test_mass_state.get("test_mass_high_kg"), "mass", format_str="%.1f"
+        )
     elif regulatory_mode == "EPA":
         row2c1, row2c2, row2c3 = st.columns(3)
-        quantity_metric(row2c1, "Resolved test mass", initial_test_mass_state.get("test_mass_kg"), "mass", format_str="%.1f")
-        quantity_metric(row2c2, "EPA inertia / TWC mass", initial_test_mass_state.get("test_mass_kg") if ctx.get("tire_load_mass_basis") == "TWC" else None, "mass", format_str="%.1f")
+        quantity_metric(
+            row2c1, "Resolved test mass", initial_test_mass_state.get("test_mass_kg"), "mass", format_str="%.1f"
+        )
+        quantity_metric(
+            row2c2,
+            "EPA inertia / TWC mass",
+            initial_test_mass_state.get("test_mass_kg") if ctx.get("tire_load_mass_basis") == "TWC" else None,
+            "mass",
+            format_str="%.1f",
+        )
         quantity_metric(row2c3, "Baseline test mass", test_mass_prefill, "mass", format_str="%.1f")
     else:
         row2c1, row2c2 = st.columns(2)
-        quantity_metric(row2c1, "Resolved test mass", initial_test_mass_state.get("test_mass_kg"), "mass", format_str="%.1f")
+        quantity_metric(
+            row2c1, "Resolved test mass", initial_test_mass_state.get("test_mass_kg"), "mass", format_str="%.1f"
+        )
         quantity_metric(row2c2, "Derived laden mass", derived_laden_mass, "mass", format_str="%.1f")
     scope_warning = initial_test_mass_state.get("light_duty_scope_warning")
     if scope_warning:
         st.warning(scope_warning, icon=":material/warning:")
 
     if regulatory_mode == "WLTP":
-        test_mass_basis_options = ["WLTP_TMH", "WLTP_TML", "GVWR", "GCWR_TRAILER", "CURB_PLUS_DRIVER", "CURB", "PHYSICAL_TEST_MASS", "CUSTOM"]
+        test_mass_basis_options = [
+            "WLTP_TMH",
+            "WLTP_TML",
+            "GVWR",
+            "GCWR_TRAILER",
+            "CURB_PLUS_DRIVER",
+            "CURB",
+            "PHYSICAL_TEST_MASS",
+            "CUSTOM",
+        ]
     elif regulatory_mode == "EPA":
-        test_mass_basis_options = ["EPA_INERTIA_CLASS", "GVWR", "GCWR_TRAILER", "CURB_PLUS_DRIVER", "CURB", "PHYSICAL_TEST_MASS", "CUSTOM"]
+        test_mass_basis_options = [
+            "EPA_INERTIA_CLASS",
+            "GVWR",
+            "GCWR_TRAILER",
+            "CURB_PLUS_DRIVER",
+            "CURB",
+            "PHYSICAL_TEST_MASS",
+            "CUSTOM",
+        ]
     else:
         test_mass_basis_options = ["GVWR", "GCWR_TRAILER", "CUSTOM", "PHYSICAL_TEST_MASS", "CURB"]
-    selected_test_mass_basis = str(
-        ctx.get("test_mass_basis")
-        or initial_test_mass_state.get("test_mass_basis")
-        or ""
-    ).strip().upper()
+    selected_test_mass_basis = (
+        str(ctx.get("test_mass_basis") or initial_test_mass_state.get("test_mass_basis") or "").strip().upper()
+    )
     if selected_test_mass_basis not in test_mass_basis_options:
         if regulatory_mode == "WLTP" and initial_test_mass_state.get("test_mass_high_kg") is not None:
             selected_test_mass_basis = "WLTP_TMH"
@@ -3938,7 +4614,9 @@ def render_mass_setup_section(*, prefill=None):
     manual_test_mass_input = None
     if ctx["test_mass_basis"] in {"CUSTOM", "PHYSICAL_TEST_MASS"}:
         manual_default = max(
-            to_float(ctx.get("test_mass_kg"), initial_test_mass_state.get("test_mass_kg") or scenario_mass_for_calcs or 0.0),
+            to_float(
+                ctx.get("test_mass_kg"), initial_test_mass_state.get("test_mass_kg") or scenario_mass_for_calcs or 0.0
+            ),
             scenario_mass_for_calcs or 0.0,
         )
         manual_test_mass_input = quantity_input(
@@ -3994,7 +4672,9 @@ def render_mass_setup_section(*, prefill=None):
     row3c2.metric("Roadload basis", str(ctx.get("tire_load_mass_basis") or "TEST_MASS"))
     row3c3.metric("Test mass basis", str(ctx.get("test_mass_basis") or "-"))
     row3c4.metric("Weight distribution", f"{float(ctx.get('weight_dist_fr_pct') or 50.0):.1f}%")
-    st.caption("Mass setup is centralized here so tire, preview, and transmission sections can reuse the same resolved vehicle state.")
+    st.caption(
+        "Mass setup is centralized here so tire, preview, and transmission sections can reuse the same resolved vehicle state."
+    )
 
 
 def render_executive_summary_panel():
@@ -4006,7 +4686,11 @@ def render_executive_summary_panel():
     metadata = _metadata_status(ctx)
     transmission_status = str(dict(preview.get("transmission_losses") or {}).get("status") or "").strip().lower()
     component_active = _component_build_up_enabled(ctx)
-    save_status = "ready" if preview.get("ok") and vde_total.get("mj_per_km") is not None and not _spreadsheet_validation_errors(ctx) else "pending"
+    save_status = (
+        "ready"
+        if preview.get("ok") and vde_total.get("mj_per_km") is not None and not _spreadsheet_validation_errors(ctx)
+        else "pending"
+    )
 
     items = [
         {
@@ -4042,7 +4726,9 @@ def render_executive_summary_panel():
         },
         {
             "label": "ABC_NET",
-            "detail": format_quantity(vde_net.get("mj_per_km"), "energy_per_distance", unavailable="Pending", format_str="%.3f"),
+            "detail": format_quantity(
+                vde_net.get("mj_per_km"), "energy_per_distance", unavailable="Pending", format_str="%.3f"
+            ),
             "status": "derived" if vde_net.get("mj_per_km") is not None else "pending",
             "action_view": "Results",
         },
@@ -4054,7 +4740,9 @@ def render_executive_summary_panel():
         },
         {
             "label": "Save",
-            "detail": format_quantity(vde_total.get("mj_per_km"), "energy_per_distance", unavailable="Preview pending", format_str="%.3f"),
+            "detail": format_quantity(
+                vde_total.get("mj_per_km"), "energy_per_distance", unavailable="Preview pending", format_str="%.3f"
+            ),
             "status": save_status,
             "action_view": "Save / Edit",
         },
@@ -4087,7 +4775,11 @@ def render_vde_calculation_context_header() -> None:
     vde_total = dict(preview.get("vde_total") or {})
     vde_net = dict(preview.get("vde_net") or {})
     net_text = "available" if vde_net.get("mj_per_km") is not None else "unavailable"
-    save_text = "ready" if preview.get("ok") and vde_total.get("mj_per_km") is not None and not _spreadsheet_validation_errors(ctx) else "pending"
+    save_text = (
+        "ready"
+        if preview.get("ok") and vde_total.get("mj_per_km") is not None and not _spreadsheet_validation_errors(ctx)
+        else "pending"
+    )
     items = [
         ("Vehicle", metadata["value"]),
         ("Cycle", str(ctx.get("cycle_name") or "standard / pending")),
@@ -4159,13 +4851,17 @@ def render_executive_summary_panel_legacy():
         },
         {
             "label": "VDE_TOTAL",
-            "value": format_quantity(vde_total.get("mj_per_km"), "energy_per_distance", unavailable="Pending", format_str="%.3f"),
+            "value": format_quantity(
+                vde_total.get("mj_per_km"), "energy_per_distance", unavailable="Pending", format_str="%.3f"
+            ),
             "status": _energy_status(vde_total.get("mj_per_km")),
             "action_view": "Results",
         },
         {
             "label": "VDE_NET",
-            "value": format_quantity(vde_net.get("mj_per_km"), "energy_per_distance", unavailable="Pending", format_str="%.3f"),
+            "value": format_quantity(
+                vde_net.get("mj_per_km"), "energy_per_distance", unavailable="Pending", format_str="%.3f"
+            ),
             "status": _energy_status(vde_net.get("mj_per_km")),
             "action_view": "Results",
         },
@@ -4282,15 +4978,25 @@ def _reference_from_preview_result(preview_result: dict | None, *, source_label:
 
 def _render_tire_reference_metrics(reference: dict, *, title: str):
     st.caption(title)
-    identity = " | ".join(
-        part
-        for part in (
-            _string_or_none(reference.get("tire_test_code")),
-            " ".join(part for part in (_string_or_none(reference.get("manufacturer")), _string_or_none(reference.get("model"))) if part),
-            _string_or_none(reference.get("size_code")),
+    identity = (
+        " | ".join(
+            part
+            for part in (
+                _string_or_none(reference.get("tire_test_code")),
+                " ".join(
+                    part
+                    for part in (
+                        _string_or_none(reference.get("manufacturer")),
+                        _string_or_none(reference.get("model")),
+                    )
+                    if part
+                ),
+                _string_or_none(reference.get("size_code")),
+            )
+            if part
         )
-        if part
-    ) or "Scenario-only tire reference"
+        or "Scenario-only tire reference"
+    )
     i1, i2, i3, i4 = st.columns(4)
     i1.metric("Identity", identity)
     i2.metric("Standard", _string_or_none(reference.get("standard_family")) or "Scenario-only")
@@ -4307,8 +5013,7 @@ def _render_tire_reference_metrics(reference: dict, *, title: str):
         detail_parts.append(f"basis={reference.get('tire_load_mass_basis')}")
     if reference.get("tire_load_mass_used_kg") is not None:
         detail_parts.append(
-            "mass="
-            + format_quantity(reference.get("tire_load_mass_used_kg"), "mass", format_str="%.1f")
+            "mass=" + format_quantity(reference.get("tire_load_mass_used_kg"), "mass", format_str="%.1f")
         )
     if reference.get("test_method"):
         detail_parts.append(f"method={reference.get('test_method')}")
@@ -4399,7 +5104,9 @@ def _render_manual_tire_reference_inputs(*, prefix: str, title: str) -> dict | N
     display_circumference = to_float(ctx.get(f"{prefix}_effective_circumference_override_mm"))
     if display_circumference is None:
         display_circumference = default_circumference_mm
-    display_circumference = float((display_circumference or 0.0) / (25.4 if _current_unit_system() == "US customary" else 1.0))
+    display_circumference = float(
+        (display_circumference or 0.0) / (25.4 if _current_unit_system() == "US customary" else 1.0)
+    )
     ctx[f"{prefix}_effective_circumference_override_mm"] = p1.number_input(
         f"Circumference [{('mm' if _current_unit_system() == 'Metric' else 'in')}]",
         value=display_circumference,
@@ -4408,7 +5115,9 @@ def _render_manual_tire_reference_inputs(*, prefix: str, title: str) -> dict | N
         key=f"{prefix}_effective_circumference_input",
     )
     if _current_unit_system() == "US customary":
-        ctx[f"{prefix}_effective_circumference_override_mm"] = float(ctx[f"{prefix}_effective_circumference_override_mm"]) * 25.4
+        ctx[f"{prefix}_effective_circumference_override_mm"] = (
+            float(ctx[f"{prefix}_effective_circumference_override_mm"]) * 25.4
+        )
     ctx[f"{prefix}_test_mileage_km"] = 0.0
     ctx[f"{prefix}_test_method"] = ""
     ctx[f"{prefix}_is_tested_value"] = False
@@ -4418,11 +5127,31 @@ def _render_manual_tire_reference_inputs(*, prefix: str, title: str) -> dict | N
     p4.caption("Notes + tire size are enough here")
 
     if ctx[f"{prefix}_manual_basis"] == "Direct ABC override":
-        st.caption("Use this only when you want to override the reference roadload directly instead of deriving it from RRC.")
+        st.caption(
+            "Use this only when you want to override the reference roadload directly instead of deriving it from RRC."
+        )
         c1, c2, c3 = st.columns(3)
-        a_val = quantity_input(c1, "A", to_float(ctx.get(f"{prefix}_A"), 0.0), "force", key=f"{prefix}_A_input", step_canonical=0.1)
-        b_val = quantity_input(c2, "B", to_float(ctx.get(f"{prefix}_B"), 0.0), "force_per_speed", key=f"{prefix}_B_input", step_canonical=0.0001, format_str="%.6f")
-        c_val = quantity_input(c3, "C", to_float(ctx.get(f"{prefix}_C"), 0.0), "force_per_speed_squared", key=f"{prefix}_C_input", step_canonical=0.000001, format_str="%.8f")
+        a_val = quantity_input(
+            c1, "A", to_float(ctx.get(f"{prefix}_A"), 0.0), "force", key=f"{prefix}_A_input", step_canonical=0.1
+        )
+        b_val = quantity_input(
+            c2,
+            "B",
+            to_float(ctx.get(f"{prefix}_B"), 0.0),
+            "force_per_speed",
+            key=f"{prefix}_B_input",
+            step_canonical=0.0001,
+            format_str="%.6f",
+        )
+        c_val = quantity_input(
+            c3,
+            "C",
+            to_float(ctx.get(f"{prefix}_C"), 0.0),
+            "force_per_speed_squared",
+            key=f"{prefix}_C_input",
+            step_canonical=0.000001,
+            format_str="%.8f",
+        )
         ctx[f"{prefix}_A"] = a_val
         ctx[f"{prefix}_B"] = b_val
         ctx[f"{prefix}_C"] = c_val
@@ -4436,7 +5165,11 @@ def _render_manual_tire_reference_inputs(*, prefix: str, title: str) -> dict | N
             c_val,
             load_kN=load_kN,
         )
-        expected_b = ((float(to_float(ctx.get("crr1_frac_at_120kph"), 0.0) or 0.0) * float(a_val)) / 120.0) if abs(float(a_val)) > 0.0 else 0.0
+        expected_b = (
+            ((float(to_float(ctx.get("crr1_frac_at_120kph"), 0.0) or 0.0) * float(a_val)) / 120.0)
+            if abs(float(a_val)) > 0.0
+            else 0.0
+        )
         d1, d2, d3, d4 = st.columns(4)
         quantity_metric(d1, "Equivalent RRC", equivalent_rr, "rrc", format_str="%.3f")
         quantity_metric(d2, "B expected from A", expected_b, "force_per_speed", format_str="%.6f")
@@ -4470,7 +5203,9 @@ def _render_manual_tire_reference_inputs(*, prefix: str, title: str) -> dict | N
         ctx[f"{prefix}_A"] = derived_a
         ctx[f"{prefix}_B"] = derived_b
         ctx[f"{prefix}_C"] = derived_c
-        st.caption("Reference roadload is derived automatically from final RRC and crr1@120 so the resolved A/B matches the EPA-equivalent target.")
+        st.caption(
+            "Reference roadload is derived automatically from final RRC and crr1@120 so the resolved A/B matches the EPA-equivalent target."
+        )
         d1, d2, d3, d4 = st.columns(4)
         quantity_metric(d1, "Derived A", derived_a, "force", format_str="%.3f")
         quantity_metric(d2, "Derived B", derived_b, "force_per_speed", format_str="%.6f")
@@ -4636,7 +5371,10 @@ def _quick_add_tire_payload_from_ctx(form_prefix: str) -> tuple[dict, list[str],
         )
 
     summary = summarize_tire_rr(payload)
-    rr_valid = to_float(summary.get("rr_n_per_kn")) is not None and float(to_float(summary.get("rr_n_per_kn"), 0.0) or 0.0) > 0.0
+    rr_valid = (
+        to_float(summary.get("rr_n_per_kn")) is not None
+        and float(to_float(summary.get("rr_n_per_kn"), 0.0) or 0.0) > 0.0
+    )
     errors = []
     if not payload["tire_test_code"]:
         errors.append("Tire test code is required.")
@@ -4669,7 +5407,11 @@ def _render_characterization_preview(summary: dict, *, basis: str):
     quality = str(summary.get("rr_quality") or "").strip()
     source = str(summary.get("rr_source") or "").strip()
     if quality or source:
-        st.caption(" | ".join(part for part in (f"quality={quality}" if quality else "", f"source={source}" if source else "") if part))
+        st.caption(
+            " | ".join(
+                part for part in (f"quality={quality}" if quality else "", f"source={source}" if source else "") if part
+            )
+        )
 
 
 def _render_quick_add_characterization_fields(form_prefix: str):
@@ -4690,22 +5432,96 @@ def _render_quick_add_characterization_fields(form_prefix: str):
     if basis == "ISO 28580":
         st.caption("Use ISO fields to resolve the canonical RR through the existing backend normalization path.")
         i1, i2, i3, i4 = st.columns(4)
-        ctx[f"{form_prefix}_iso_rrc_n_per_kn"] = quantity_input(i1, "ISO RRC", to_float(ctx.get(f"{form_prefix}_iso_rrc_n_per_kn"), 0.0), "rrc", key=f"{form_prefix}_iso_rrc_input", step_canonical=0.05, format_str="%.3f")
-        ctx[f"{form_prefix}_iso_corrected_rrc_n_per_kn"] = quantity_input(i2, "Corrected ISO RRC", to_float(ctx.get(f"{form_prefix}_iso_corrected_rrc_n_per_kn"), 0.0), "rrc", key=f"{form_prefix}_iso_corrected_rrc_input", step_canonical=0.05, format_str="%.3f")
-        ctx[f"{form_prefix}_iso_test_pressure_kpa"] = i3.number_input("ISO pressure [kPa]", value=float(to_float(ctx.get(f"{form_prefix}_iso_test_pressure_kpa"), 0.0) or 0.0), step=5.0, format="%.1f", key=f"{form_prefix}_iso_pressure_input")
-        ctx[f"{form_prefix}_iso_test_load_n"] = i4.number_input("ISO load [N]", value=float(to_float(ctx.get(f"{form_prefix}_iso_test_load_n"), 0.0) or 0.0), step=50.0, format="%.1f", key=f"{form_prefix}_iso_load_input")
+        ctx[f"{form_prefix}_iso_rrc_n_per_kn"] = quantity_input(
+            i1,
+            "ISO RRC",
+            to_float(ctx.get(f"{form_prefix}_iso_rrc_n_per_kn"), 0.0),
+            "rrc",
+            key=f"{form_prefix}_iso_rrc_input",
+            step_canonical=0.05,
+            format_str="%.3f",
+        )
+        ctx[f"{form_prefix}_iso_corrected_rrc_n_per_kn"] = quantity_input(
+            i2,
+            "Corrected ISO RRC",
+            to_float(ctx.get(f"{form_prefix}_iso_corrected_rrc_n_per_kn"), 0.0),
+            "rrc",
+            key=f"{form_prefix}_iso_corrected_rrc_input",
+            step_canonical=0.05,
+            format_str="%.3f",
+        )
+        ctx[f"{form_prefix}_iso_test_pressure_kpa"] = i3.number_input(
+            "ISO pressure [kPa]",
+            value=float(to_float(ctx.get(f"{form_prefix}_iso_test_pressure_kpa"), 0.0) or 0.0),
+            step=5.0,
+            format="%.1f",
+            key=f"{form_prefix}_iso_pressure_input",
+        )
+        ctx[f"{form_prefix}_iso_test_load_n"] = i4.number_input(
+            "ISO load [N]",
+            value=float(to_float(ctx.get(f"{form_prefix}_iso_test_load_n"), 0.0) or 0.0),
+            step=50.0,
+            format="%.1f",
+            key=f"{form_prefix}_iso_load_input",
+        )
         i5, i6 = st.columns(2)
-        ctx[f"{form_prefix}_iso_test_speed_kph"] = i5.number_input("ISO speed [km/h]", value=float(to_float(ctx.get(f"{form_prefix}_iso_test_speed_kph"), 0.0) or 0.0), step=1.0, format="%.1f", key=f"{form_prefix}_iso_speed_input")
-        ctx[f"{form_prefix}_iso_rolling_resistance_force_n"] = i6.number_input("ISO rolling resistance force [N]", value=float(to_float(ctx.get(f"{form_prefix}_iso_rolling_resistance_force_n"), 0.0) or 0.0), step=1.0, format="%.2f", key=f"{form_prefix}_iso_force_input")
-        ctx[f"{form_prefix}_iso_condition_notes"] = st.text_input("ISO condition notes", value=str(ctx.get(f"{form_prefix}_iso_condition_notes") or ""), key=f"{form_prefix}_iso_condition_notes_input")
+        ctx[f"{form_prefix}_iso_test_speed_kph"] = i5.number_input(
+            "ISO speed [km/h]",
+            value=float(to_float(ctx.get(f"{form_prefix}_iso_test_speed_kph"), 0.0) or 0.0),
+            step=1.0,
+            format="%.1f",
+            key=f"{form_prefix}_iso_speed_input",
+        )
+        ctx[f"{form_prefix}_iso_rolling_resistance_force_n"] = i6.number_input(
+            "ISO rolling resistance force [N]",
+            value=float(to_float(ctx.get(f"{form_prefix}_iso_rolling_resistance_force_n"), 0.0) or 0.0),
+            step=1.0,
+            format="%.2f",
+            key=f"{form_prefix}_iso_force_input",
+        )
+        ctx[f"{form_prefix}_iso_condition_notes"] = st.text_input(
+            "ISO condition notes",
+            value=str(ctx.get(f"{form_prefix}_iso_condition_notes") or ""),
+            key=f"{form_prefix}_iso_condition_notes_input",
+        )
     elif basis == "SAE J2452 / SMERF":
         st.caption("Use official SAE/J2452 characterization inputs to calculate SMERF and reference RRC.")
         s1, s2, s3, s4, s5 = st.columns(5)
-        ctx[f"{form_prefix}_sae_alpha"] = s1.number_input("alpha", value=float(to_float(ctx.get(f"{form_prefix}_sae_alpha"), 0.0) or 0.0), step=0.01, format="%.6f", key=f"{form_prefix}_sae_alpha_input")
-        ctx[f"{form_prefix}_sae_beta"] = s2.number_input("beta", value=float(to_float(ctx.get(f"{form_prefix}_sae_beta"), 0.0) or 0.0), step=0.01, format="%.6f", key=f"{form_prefix}_sae_beta_input")
-        ctx[f"{form_prefix}_sae_a"] = s3.number_input("a", value=float(to_float(ctx.get(f"{form_prefix}_sae_a"), 0.0) or 0.0), step=0.0001, format="%.6f", key=f"{form_prefix}_sae_a_input")
-        ctx[f"{form_prefix}_sae_b"] = s4.number_input("b", value=float(to_float(ctx.get(f"{form_prefix}_sae_b"), 0.0) or 0.0), step=0.0001, format="%.6f", key=f"{form_prefix}_sae_b_input")
-        ctx[f"{form_prefix}_sae_c"] = s5.number_input("c", value=float(to_float(ctx.get(f"{form_prefix}_sae_c"), 0.0) or 0.0), step=0.0001, format="%.6f", key=f"{form_prefix}_sae_c_input")
+        ctx[f"{form_prefix}_sae_alpha"] = s1.number_input(
+            "alpha",
+            value=float(to_float(ctx.get(f"{form_prefix}_sae_alpha"), 0.0) or 0.0),
+            step=0.01,
+            format="%.6f",
+            key=f"{form_prefix}_sae_alpha_input",
+        )
+        ctx[f"{form_prefix}_sae_beta"] = s2.number_input(
+            "beta",
+            value=float(to_float(ctx.get(f"{form_prefix}_sae_beta"), 0.0) or 0.0),
+            step=0.01,
+            format="%.6f",
+            key=f"{form_prefix}_sae_beta_input",
+        )
+        ctx[f"{form_prefix}_sae_a"] = s3.number_input(
+            "a",
+            value=float(to_float(ctx.get(f"{form_prefix}_sae_a"), 0.0) or 0.0),
+            step=0.0001,
+            format="%.6f",
+            key=f"{form_prefix}_sae_a_input",
+        )
+        ctx[f"{form_prefix}_sae_b"] = s4.number_input(
+            "b",
+            value=float(to_float(ctx.get(f"{form_prefix}_sae_b"), 0.0) or 0.0),
+            step=0.0001,
+            format="%.6f",
+            key=f"{form_prefix}_sae_b_input",
+        )
+        ctx[f"{form_prefix}_sae_c"] = s5.number_input(
+            "c",
+            value=float(to_float(ctx.get(f"{form_prefix}_sae_c"), 0.0) or 0.0),
+            step=0.0001,
+            format="%.6f",
+            key=f"{form_prefix}_sae_c_input",
+        )
         s6, s7, s8, s9 = st.columns(4)
         pressure_units = ["kPa", "psi"]
         load_units = ["N", "kg", "lbf"]
@@ -4715,16 +5531,53 @@ def _render_quick_add_characterization_fields(form_prefix: str):
             pressure_unit = "kPa"
         if load_unit not in load_units:
             load_unit = "N"
-        ctx[f"{form_prefix}_sae_pressure_unit"] = s6.selectbox("Pressure unit", pressure_units, index=pressure_units.index(pressure_unit), key=f"{form_prefix}_sae_pressure_unit_input")
-        ctx[f"{form_prefix}_sae_test_pressure_value"] = s7.number_input(f"SAE pressure [{ctx[f'{form_prefix}_sae_pressure_unit']}]", value=float(to_float(ctx.get(f"{form_prefix}_sae_test_pressure_value"), 0.0) or 0.0), step=1.0, format="%.2f", key=f"{form_prefix}_sae_pressure_value_input")
-        ctx[f"{form_prefix}_sae_load_unit"] = s8.selectbox("Load unit", load_units, index=load_units.index(load_unit), key=f"{form_prefix}_sae_load_unit_input")
-        ctx[f"{form_prefix}_sae_test_load_value"] = s9.number_input(f"SAE load [{ctx[f'{form_prefix}_sae_load_unit']}]", value=float(to_float(ctx.get(f"{form_prefix}_sae_test_load_value"), 0.0) or 0.0), step=1.0, format="%.2f", key=f"{form_prefix}_sae_load_value_input")
-        ctx[f"{form_prefix}_smerf"] = st.number_input("Optional SMERF override", value=float(to_float(ctx.get(f"{form_prefix}_smerf"), 0.0) or 0.0), step=0.1, format="%.4f", key=f"{form_prefix}_smerf_input")
+        ctx[f"{form_prefix}_sae_pressure_unit"] = s6.selectbox(
+            "Pressure unit",
+            pressure_units,
+            index=pressure_units.index(pressure_unit),
+            key=f"{form_prefix}_sae_pressure_unit_input",
+        )
+        ctx[f"{form_prefix}_sae_test_pressure_value"] = s7.number_input(
+            f"SAE pressure [{ctx[f'{form_prefix}_sae_pressure_unit']}]",
+            value=float(to_float(ctx.get(f"{form_prefix}_sae_test_pressure_value"), 0.0) or 0.0),
+            step=1.0,
+            format="%.2f",
+            key=f"{form_prefix}_sae_pressure_value_input",
+        )
+        ctx[f"{form_prefix}_sae_load_unit"] = s8.selectbox(
+            "Load unit", load_units, index=load_units.index(load_unit), key=f"{form_prefix}_sae_load_unit_input"
+        )
+        ctx[f"{form_prefix}_sae_test_load_value"] = s9.number_input(
+            f"SAE load [{ctx[f'{form_prefix}_sae_load_unit']}]",
+            value=float(to_float(ctx.get(f"{form_prefix}_sae_test_load_value"), 0.0) or 0.0),
+            step=1.0,
+            format="%.2f",
+            key=f"{form_prefix}_sae_load_value_input",
+        )
+        ctx[f"{form_prefix}_smerf"] = st.number_input(
+            "Optional SMERF override",
+            value=float(to_float(ctx.get(f"{form_prefix}_smerf"), 0.0) or 0.0),
+            step=0.1,
+            format="%.4f",
+            key=f"{form_prefix}_smerf_input",
+        )
     else:
         st.caption("Custom data stores a measured or engineering RR directly without claiming SAE / ISO methodology.")
-        st.caption("Use this path when you have a final / equivalent RRC from manual measurement, estimate, or external engineering input.")
-        ctx[f"{form_prefix}_rr_n_per_kn"] = quantity_input(st, "Final / equivalent RRC", to_float(ctx.get(f"{form_prefix}_rr_n_per_kn"), 0.0), "rrc", key=f"{form_prefix}_rr_input", step_canonical=0.05, format_str="%.3f")
-        st.info("For custom data, source / provenance and notes are required before creating a physical Tire DB record.")
+        st.caption(
+            "Use this path when you have a final / equivalent RRC from manual measurement, estimate, or external engineering input."
+        )
+        ctx[f"{form_prefix}_rr_n_per_kn"] = quantity_input(
+            st,
+            "Final / equivalent RRC",
+            to_float(ctx.get(f"{form_prefix}_rr_n_per_kn"), 0.0),
+            "rrc",
+            key=f"{form_prefix}_rr_input",
+            step_canonical=0.05,
+            format_str="%.3f",
+        )
+        st.info(
+            "For custom data, source / provenance and notes are required before creating a physical Tire DB record."
+        )
 
 
 def _render_quick_add_tire_reference_builder(
@@ -4737,13 +5590,27 @@ def _render_quick_add_tire_reference_builder(
     form_prefix = f"{widget_prefix}_quick_add"
     ctx.setdefault(f"{form_prefix}_test_date", pd.Timestamp.today().strftime("%Y-%m-%d"))
     ctx.setdefault(f"{form_prefix}_characterization_basis", "Custom / Manual measured RR")
-    st.caption("Create a compact tire record in Tire DB without leaving VDE Setup. After save, it becomes the selected reference here.")
+    st.caption(
+        "Create a compact tire record in Tire DB without leaving VDE Setup. After save, it becomes the selected reference here."
+    )
 
     q1, q2, q3, q4 = st.columns(4)
-    ctx[f"{form_prefix}_tire_test_code"] = q1.text_input("Tire test code *", value=str(ctx.get(f"{form_prefix}_tire_test_code") or ""), key=f"{form_prefix}_tire_test_code_input")
-    ctx[f"{form_prefix}_manufacturer"] = q2.text_input("Manufacturer *", value=str(ctx.get(f"{form_prefix}_manufacturer") or ""), key=f"{form_prefix}_manufacturer_input")
-    ctx[f"{form_prefix}_model"] = q3.text_input("Model *", value=str(ctx.get(f"{form_prefix}_model") or ""), key=f"{form_prefix}_model_input")
-    ctx[f"{form_prefix}_test_date"] = q4.text_input("Test date *", value=str(ctx.get(f"{form_prefix}_test_date") or ""), key=f"{form_prefix}_test_date_input")
+    ctx[f"{form_prefix}_tire_test_code"] = q1.text_input(
+        "Tire test code *",
+        value=str(ctx.get(f"{form_prefix}_tire_test_code") or ""),
+        key=f"{form_prefix}_tire_test_code_input",
+    )
+    ctx[f"{form_prefix}_manufacturer"] = q2.text_input(
+        "Manufacturer *",
+        value=str(ctx.get(f"{form_prefix}_manufacturer") or ""),
+        key=f"{form_prefix}_manufacturer_input",
+    )
+    ctx[f"{form_prefix}_model"] = q3.text_input(
+        "Model *", value=str(ctx.get(f"{form_prefix}_model") or ""), key=f"{form_prefix}_model_input"
+    )
+    ctx[f"{form_prefix}_test_date"] = q4.text_input(
+        "Test date *", value=str(ctx.get(f"{form_prefix}_test_date") or ""), key=f"{form_prefix}_test_date_input"
+    )
 
     q5, q6, q7, q8 = st.columns(4)
     with q5:
@@ -4755,9 +5622,15 @@ def _render_quick_add_tire_reference_builder(
         size_field_key=f"{form_prefix}_size_code",
         circumference_field_key=f"{form_prefix}_effective_circumference_override_mm",
     )
-    ctx[f"{form_prefix}_load_index"] = q6.text_input("Load index", value=str(ctx.get(f"{form_prefix}_load_index") or ""), key=f"{form_prefix}_load_index_input")
-    ctx[f"{form_prefix}_speed_rating"] = q7.text_input("Speed rating", value=str(ctx.get(f"{form_prefix}_speed_rating") or ""), key=f"{form_prefix}_speed_rating_input")
-    ctx[f"{form_prefix}_test_method"] = q8.text_input("Test type", value=str(ctx.get(f"{form_prefix}_test_method") or ""), key=f"{form_prefix}_test_method_input")
+    ctx[f"{form_prefix}_load_index"] = q6.text_input(
+        "Load index", value=str(ctx.get(f"{form_prefix}_load_index") or ""), key=f"{form_prefix}_load_index_input"
+    )
+    ctx[f"{form_prefix}_speed_rating"] = q7.text_input(
+        "Speed rating", value=str(ctx.get(f"{form_prefix}_speed_rating") or ""), key=f"{form_prefix}_speed_rating_input"
+    )
+    ctx[f"{form_prefix}_test_method"] = q8.text_input(
+        "Test type", value=str(ctx.get(f"{form_prefix}_test_method") or ""), key=f"{form_prefix}_test_method_input"
+    )
 
     q9, q10, q11, q12 = st.columns(4)
     ctx[f"{form_prefix}_front_pressure_psi"] = _render_tire_pressure_input(
@@ -4769,12 +5642,17 @@ def _render_quick_add_tire_reference_builder(
     ctx[f"{form_prefix}_rear_pressure_psi"] = _render_tire_pressure_input(
         q10,
         "Rear pressure",
-        to_float(ctx.get(f"{form_prefix}_rear_pressure_psi"), to_float(ctx.get(f"{form_prefix}_front_pressure_psi"), 32.0)),
+        to_float(
+            ctx.get(f"{form_prefix}_rear_pressure_psi"), to_float(ctx.get(f"{form_prefix}_front_pressure_psi"), 32.0)
+        ),
         key_base=f"{form_prefix}_rear_pressure_input",
     )
     ctx[f"{form_prefix}_test_mileage_km"] = q11.number_input(
         f"Mileage [{'km' if _current_unit_system() == 'Metric' else 'mi'}]",
-        value=float((to_float(ctx.get(f"{form_prefix}_test_mileage_km"), 0.0) or 0.0) * (0.621371192237 if _current_unit_system() == "US customary" else 1.0)),
+        value=float(
+            (to_float(ctx.get(f"{form_prefix}_test_mileage_km"), 0.0) or 0.0)
+            * (0.621371192237 if _current_unit_system() == "US customary" else 1.0)
+        ),
         step=100.0,
         format="%.0f",
         key=f"{form_prefix}_test_mileage_input",
@@ -4782,8 +5660,12 @@ def _render_quick_add_tire_reference_builder(
     if _current_unit_system() == "US customary":
         ctx[f"{form_prefix}_test_mileage_km"] = float(ctx[f"{form_prefix}_test_mileage_km"]) / 0.621371192237
     circumference_default_mm = _tire_circumference_mm({"size_code": ctx.get(f"{form_prefix}_size_code")})
-    circumference_value = to_float(ctx.get(f"{form_prefix}_effective_circumference_override_mm"), circumference_default_mm)
-    display_circumference = float((circumference_value or 0.0) / (25.4 if _current_unit_system() == "US customary" else 1.0))
+    circumference_value = to_float(
+        ctx.get(f"{form_prefix}_effective_circumference_override_mm"), circumference_default_mm
+    )
+    display_circumference = float(
+        (circumference_value or 0.0) / (25.4 if _current_unit_system() == "US customary" else 1.0)
+    )
     ctx[f"{form_prefix}_effective_circumference_override_mm"] = q12.number_input(
         f"Circumference [{'mm' if _current_unit_system() == 'Metric' else 'in'}]",
         value=display_circumference,
@@ -4792,11 +5674,23 @@ def _render_quick_add_tire_reference_builder(
         key=f"{form_prefix}_circumference_input",
     )
     if _current_unit_system() == "US customary":
-        ctx[f"{form_prefix}_effective_circumference_override_mm"] = float(ctx[f"{form_prefix}_effective_circumference_override_mm"]) * 25.4
+        ctx[f"{form_prefix}_effective_circumference_override_mm"] = (
+            float(ctx[f"{form_prefix}_effective_circumference_override_mm"]) * 25.4
+        )
 
-    ctx[f"{form_prefix}_is_tested_value"] = st.checkbox("Tested value", value=bool(ctx.get(f"{form_prefix}_is_tested_value", False)), key=f"{form_prefix}_is_tested_value_input")
-    ctx[f"{form_prefix}_test_source"] = st.text_input("Source / provenance", value=str(ctx.get(f"{form_prefix}_test_source") or ""), key=f"{form_prefix}_test_source_input")
-    ctx[f"{form_prefix}_notes"] = st.text_area("Notes", value=str(ctx.get(f"{form_prefix}_notes") or ""), key=f"{form_prefix}_notes_input", height=80)
+    ctx[f"{form_prefix}_is_tested_value"] = st.checkbox(
+        "Tested value",
+        value=bool(ctx.get(f"{form_prefix}_is_tested_value", False)),
+        key=f"{form_prefix}_is_tested_value_input",
+    )
+    ctx[f"{form_prefix}_test_source"] = st.text_input(
+        "Source / provenance",
+        value=str(ctx.get(f"{form_prefix}_test_source") or ""),
+        key=f"{form_prefix}_test_source_input",
+    )
+    ctx[f"{form_prefix}_notes"] = st.text_area(
+        "Notes", value=str(ctx.get(f"{form_prefix}_notes") or ""), key=f"{form_prefix}_notes_input", height=80
+    )
     _render_quick_add_characterization_fields(form_prefix)
 
     preview_summary = ctx.get(f"{form_prefix}_characterization_preview")
@@ -4812,7 +5706,9 @@ def _render_quick_add_tire_reference_builder(
         rr_preview = to_float(summary.get("rr_n_per_kn"))
         if rr_preview is None or rr_preview <= 0:
             create_hint_col.caption("Characterization preview is still missing a valid RR result.")
-            st.warning("Preview characterization did not resolve a valid RR yet. Complete the required characterization inputs first.")
+            st.warning(
+                "Preview characterization did not resolve a valid RR yet. Complete the required characterization inputs first."
+            )
     else:
         create_hint_col.caption("Run Preview characterization before creating a Tire DB record from this compact form.")
 
@@ -4860,7 +5756,9 @@ def _render_quick_add_tire_reference_builder(
         preview_rr_ready = preview_rr is not None and preview_rr > 0
 
     create_col, _ = st.columns([1, 4])
-    if create_col.button("Create and select tire", key=f"{form_prefix}_create_button", disabled=bool(existing) or not preview_rr_ready):
+    if create_col.button(
+        "Create and select tire", key=f"{form_prefix}_create_button", disabled=bool(existing) or not preview_rr_ready
+    ):
         payload, errors, summary = _quick_add_tire_payload_from_ctx(form_prefix)
         if errors:
             for error in errors:
@@ -5036,7 +5934,8 @@ def _sync_tire_scenario_snapshot_fields(
 
     note_payload = {
         "applied_method": applied_method,
-        "change_intent": _string_or_none(ctx.get("tire_manual_change_intent")) or "Scenario-only engineering adjustment",
+        "change_intent": _string_or_none(ctx.get("tire_manual_change_intent"))
+        or "Scenario-only engineering adjustment",
         "data_role": (
             "engineering_target"
             if str(ctx.get("tire_manual_change_intent") or "").strip() == "Engineering target / supplier request"
@@ -5054,7 +5953,9 @@ def _sync_tire_scenario_snapshot_fields(
             "B": equivalent_b,
             "C": equivalent_c,
         },
-        "reference_rrc_n_per_kn": to_float((current_reference or {}).get("rr_n_per_kn"), to_float(ctx.get("rrc_N_per_kN"))),
+        "reference_rrc_n_per_kn": to_float(
+            (current_reference or {}).get("rr_n_per_kn"), to_float(ctx.get("rrc_N_per_kN"))
+        ),
         "target_rrc_n_per_kn": to_float(ctx.get("tire_manual_target_rr_n_per_kn")),
         "manual_delta_rr_n_per_kn": to_float(ctx.get("tire_manual_delta_rr_n_per_kn")),
         "tire_improvement_pct": to_float(ctx.get("tire_improvement_pct")),
@@ -5067,9 +5968,10 @@ def _sync_tire_scenario_snapshot_fields(
     ctx["tire_calc_source"] = (
         "engineering_target"
         if str(ctx.get("tire_manual_change_intent") or "").strip() == "Engineering target / supplier request"
-        else
-        "tire_walked_comparison" if applied_method == "Walked tire comparison"
-        else "tire_improvement_pct" if applied_method == "Tire Improvement %"
+        else "tire_walked_comparison"
+        if applied_method == "Walked tire comparison"
+        else "tire_improvement_pct"
+        if applied_method == "Tire Improvement %"
         else "manual_delta_rr"
     )
     ctx["tire_calc_notes"] = json.dumps(note_payload, ensure_ascii=True)
@@ -5099,9 +6001,7 @@ def _render_tire_db_reference_builder(
 
     tire_by_id = {int(r["id"]): r for r in tires if r.get("id") is not None}
     tire_by_code = {
-        str(r.get("tire_test_code") or "").strip(): r
-        for r in tires
-        if str(r.get("tire_test_code") or "").strip()
+        str(r.get("tire_test_code") or "").strip(): r for r in tires if str(r.get("tire_test_code") or "").strip()
     }
     tire_codes = sorted(tire_by_code.keys())
     if not tire_codes:
@@ -5123,12 +6023,18 @@ def _render_tire_db_reference_builder(
     if rear_default not in tire_codes:
         rear_default = front_default
 
-    same_default = bool(ctx.get(f"{widget_prefix}_same_tire_front_rear", True) if ctx.get(f"{widget_prefix}_same_tire_front_rear") is not None else (front_default == rear_default))
+    same_default = bool(
+        ctx.get(f"{widget_prefix}_same_tire_front_rear", True)
+        if ctx.get(f"{widget_prefix}_same_tire_front_rear") is not None
+        else (front_default == rear_default)
+    )
     legislation = str(base.get("legislation") or ctx.get("legislation") or "").strip().upper()
     basis_default = resolve_tire_load_mass_basis(
         {
             "legislation": legislation,
-            "tire_load_mass_basis": ctx.get(f"{widget_prefix}_tire_load_mass_basis") or ctx.get("tire_load_mass_basis") or base.get("tire_load_mass_basis"),
+            "tire_load_mass_basis": ctx.get(f"{widget_prefix}_tire_load_mass_basis")
+            or ctx.get("tire_load_mass_basis")
+            or base.get("tire_load_mass_basis"),
         }
     )
 
@@ -5165,18 +6071,35 @@ def _render_tire_db_reference_builder(
     front_pressure_psi = _render_tire_pressure_input(
         p1,
         "Front pressure",
-        to_float(ctx.get(f"{widget_prefix}_front_pressure_psi", ctx.get("front_pressure_psi", base.get("front_pressure_psi", 32.0))), 32.0),
+        to_float(
+            ctx.get(
+                f"{widget_prefix}_front_pressure_psi",
+                ctx.get("front_pressure_psi", base.get("front_pressure_psi", 32.0)),
+            ),
+            32.0,
+        ),
         key_base=f"{widget_prefix}_front_pressure_input",
     )
     rear_pressure_psi = _render_tire_pressure_input(
         p2,
         "Rear pressure",
-        to_float(ctx.get(f"{widget_prefix}_rear_pressure_psi", ctx.get("rear_pressure_psi", base.get("rear_pressure_psi", 32.0))), 32.0),
+        to_float(
+            ctx.get(
+                f"{widget_prefix}_rear_pressure_psi", ctx.get("rear_pressure_psi", base.get("rear_pressure_psi", 32.0))
+            ),
+            32.0,
+        ),
         key_base=f"{widget_prefix}_rear_pressure_input",
     )
     front_weight_distribution_pct = p3.number_input(
         "Front weight distribution [%]",
-        value=float(ctx.get(f"{widget_prefix}_weight_dist_fr_pct", ctx.get("weight_dist_fr_pct", base.get("weight_dist_fr_pct", 50.0))) or 50.0),
+        value=float(
+            ctx.get(
+                f"{widget_prefix}_weight_dist_fr_pct",
+                ctx.get("weight_dist_fr_pct", base.get("weight_dist_fr_pct", 50.0)),
+            )
+            or 50.0
+        ),
         min_value=0.0,
         max_value=100.0,
         step=0.5,
@@ -5185,7 +6108,13 @@ def _render_tire_db_reference_builder(
     )
     tire_improvement_pct = p4.number_input(
         "Tire improvement [%]",
-        value=float(ctx.get(f"{widget_prefix}_tire_improvement_pct", ctx.get("tire_improvement_pct", base.get("tire_improvement_pct", 0.0))) or 0.0),
+        value=float(
+            ctx.get(
+                f"{widget_prefix}_tire_improvement_pct",
+                ctx.get("tire_improvement_pct", base.get("tire_improvement_pct", 0.0)),
+            )
+            or 0.0
+        ),
         step=0.5,
         format="%.1f",
         key=f"{widget_prefix}_improvement_input",
@@ -5349,7 +6278,9 @@ def render_tire_component_section(
 
     if ctx["tire_component_source"] == "Manual RR":
         ctx["include_tire_component"] = False
-        st.caption("Manual RR stays inside the Tires component as a fallback path when no tire DB component is selected.")
+        st.caption(
+            "Manual RR stays inside the Tires component as a fallback path when no tire DB component is selected."
+        )
         render_rr_section(prefill=base_row, tires_df=tires_df)
         return
 
@@ -5367,9 +6298,7 @@ def render_tire_component_section(
 
     tire_by_id = {int(r["id"]): r for r in tires if r.get("id") is not None}
     tire_by_code = {
-        str(r.get("tire_test_code") or "").strip(): r
-        for r in tires
-        if str(r.get("tire_test_code") or "").strip()
+        str(r.get("tire_test_code") or "").strip(): r for r in tires if str(r.get("tire_test_code") or "").strip()
     }
     tire_codes = sorted(tire_by_code.keys())
     if not tire_codes:
@@ -5402,7 +6331,9 @@ def render_tire_component_section(
     )
 
     c1, c2 = st.columns(2)
-    front_tire_code = c1.selectbox("Front tire", tire_codes, index=tire_codes.index(front_default), key="tire_component_front_code")
+    front_tire_code = c1.selectbox(
+        "Front tire", tire_codes, index=tire_codes.index(front_default), key="tire_component_front_code"
+    )
     front_tire_id = int(tire_by_code[front_tire_code]["id"])
     c1.caption(_tire_label(tire_by_code[front_tire_code]))
     same_tire = c2.checkbox("Same tire front/rear", value=same_default, key="tire_component_same_checkbox")
@@ -5412,7 +6343,9 @@ def render_tire_component_section(
         st.caption(f"Rear tire mirrors front tire: {_tire_label(tire_by_id[front_tire_id])}")
         rear_tire_code = front_tire_code
     else:
-        rear_tire_code = st.selectbox("Rear tire", tire_codes, index=tire_codes.index(rear_default), key="tire_component_rear_code")
+        rear_tire_code = st.selectbox(
+            "Rear tire", tire_codes, index=tire_codes.index(rear_default), key="tire_component_rear_code"
+        )
         rear_tire_id = int(tire_by_code[rear_tire_code]["id"])
         st.caption(_tire_label(tire_by_code[rear_tire_code]))
 
@@ -5503,7 +6436,9 @@ def render_tire_component_section(
 def render_vehicle_basics_sidebar(*, reset_ctx):
     with st.sidebar:
         st.header("VDE Setup")
-        st.caption("Scenario origin, roadload basis, mass setup, and technical configuration now live inside the main workflow.")
+        st.caption(
+            "Scenario origin, roadload basis, mass setup, and technical configuration now live inside the main workflow."
+        )
         st.radio(
             "Display units",
             ["Metric", "US customary"],
@@ -5590,9 +6525,21 @@ def render_vehicle_meta_header():
     leg_opts = ["WLTP", "EPA", "ABNT (Brazil)"]
 
     epa_classes = [
-        "Unknown", "Two Seaters", "Minicompact Cars", "Subcompact Cars", "Compact Cars",
-        "Midsize Cars", "Large Cars", "Small Station Wagons", "Midsize Station Wagons",
-        "Small SUVs", "Standard SUVs", "Minivans", "Vans", "Small Pickup Trucks", "Standard Pickup Trucks",
+        "Unknown",
+        "Two Seaters",
+        "Minicompact Cars",
+        "Subcompact Cars",
+        "Compact Cars",
+        "Midsize Cars",
+        "Large Cars",
+        "Small Station Wagons",
+        "Midsize Station Wagons",
+        "Small SUVs",
+        "Standard SUVs",
+        "Minivans",
+        "Vans",
+        "Small Pickup Trucks",
+        "Standard Pickup Trucks",
     ]
     wltp_classes = ["Class 1 (<850 kg)", "Class 2 (850-1220 kg)", "Class 3 (>1220 kg)"]
     category_list = epa_classes if ctx["legislation"] == "EPA" else wltp_classes
@@ -5623,11 +6570,47 @@ def render_vehicle_meta_header():
     )
 
     default_makes = [
-        "Toyota", "Honda", "Nissan", "Mitsubishi", "Mazda", "Subaru", "Hyundai", "Kia",
-        "Volkswagen", "Audi", "BMW", "Mercedes-Benz", "Porsche", "Peugeot", "Renault", "Citroen",
-        "Fiat", "Alfa Romeo", "Volvo", "Jaguar", "Land Rover", "Skoda", "Seat", "Opel",
-        "Ford", "Chevrolet", "Dodge", "Chrysler", "Jeep", "Ram", "Cadillac", "Buick", "GMC",
-        "Lincoln", "Tesla", "Suzuki", "Mini", "Smart", "Lexus", "Infiniti", "Acura",
+        "Toyota",
+        "Honda",
+        "Nissan",
+        "Mitsubishi",
+        "Mazda",
+        "Subaru",
+        "Hyundai",
+        "Kia",
+        "Volkswagen",
+        "Audi",
+        "BMW",
+        "Mercedes-Benz",
+        "Porsche",
+        "Peugeot",
+        "Renault",
+        "Citroen",
+        "Fiat",
+        "Alfa Romeo",
+        "Volvo",
+        "Jaguar",
+        "Land Rover",
+        "Skoda",
+        "Seat",
+        "Opel",
+        "Ford",
+        "Chevrolet",
+        "Dodge",
+        "Chrysler",
+        "Jeep",
+        "Ram",
+        "Cadillac",
+        "Buick",
+        "GMC",
+        "Lincoln",
+        "Tesla",
+        "Suzuki",
+        "Mini",
+        "Smart",
+        "Lexus",
+        "Infiniti",
+        "Acura",
     ]
     default_makes_upper = [make.upper() for make in default_makes]
     try:
@@ -5670,12 +6653,16 @@ def render_vehicle_meta_header():
     )
     ctx["notes"] = r2c5.text_input("Proposal / Scenario", value=ctx.get("notes", ""), key="hdr_notes")
 
-    st.caption("Required for Vehicle Data = OK: legislation, category, make, model, year, electrification, and transmission.")
+    st.caption(
+        "Required for Vehicle Data = OK: legislation, category, make, model, year, electrification, and transmission."
+    )
 
 
 def render_vehicle_metadata_spreadsheet_section() -> None:
     ctx = st.session_state.ctx
-    st.caption("Vehicle Info workbook. Baseline values can stay inherited field-by-field while you tailor the scenario metadata.")
+    st.caption(
+        "Vehicle Info workbook. Baseline values can stay inherited field-by-field while you tailor the scenario metadata."
+    )
     proposal_cols = st.columns([1.6, 1.0])
     ctx["notes"] = proposal_cols[0].text_input(
         "Proposal / Scenario",
@@ -5774,7 +6761,11 @@ def render_vehicle_metadata_spreadsheet_section() -> None:
         c5.caption(str(row.get("notes") or ""))
 
         if field_name == "legislation":
-            active_legislation = str(baseline_value if inherit_value and can_inherit else resolved_value or active_legislation).strip().upper()
+            active_legislation = (
+                str(baseline_value if inherit_value and can_inherit else resolved_value or active_legislation)
+                .strip()
+                .upper()
+            )
 
         edited_row = dict(row)
         edited_row["inherit"] = inherit_value
@@ -5793,7 +6784,9 @@ def render_scenario_origin_spreadsheet_section(*, reset_ctx) -> None:
     if ctx["mode"] == "From baseline (editable)":
         render_baseline_picker_and_editor_panel()
     else:
-        st.info("Manual/test origin is active. This scenario will be built from the current workbook state without loading a baseline snapshot.")
+        st.info(
+            "Manual/test origin is active. This scenario will be built from the current workbook state without loading a baseline snapshot."
+        )
 
 
 def render_mass_spreadsheet_section(*, prefill=None) -> None:
@@ -5806,7 +6799,11 @@ def render_mass_spreadsheet_section(*, prefill=None) -> None:
     ctx["mass_profile_custom_fuelcons_basis"] = st.selectbox(
         "Custom fuelcons mass basis",
         ["TEST_MASS", "TWC"],
-        index=["TEST_MASS", "TWC"].index(str(ctx.get("mass_profile_custom_fuelcons_basis") or "TEST_MASS").upper() if str(ctx.get("mass_profile_custom_fuelcons_basis") or "TEST_MASS").upper() in {"TEST_MASS", "TWC"} else "TEST_MASS"),
+        index=["TEST_MASS", "TWC"].index(
+            str(ctx.get("mass_profile_custom_fuelcons_basis") or "TEST_MASS").upper()
+            if str(ctx.get("mass_profile_custom_fuelcons_basis") or "TEST_MASS").upper() in {"TEST_MASS", "TWC"}
+            else "TEST_MASS"
+        ),
         key="mass_profile_custom_fuelcons_basis_selector",
     )
 
@@ -5856,7 +6853,16 @@ def render_mass_spreadsheet_section(*, prefill=None) -> None:
             hide_index=True,
             use_container_width=True,
             height=min(460, 44 + (len(profiles_df) * 35)),
-            disabled=["profile", "rule", "vde_mass_kg", "fuelcons_mass_basis", "fuelcons_mass_kg", "required_inputs", "status", "notes"],
+            disabled=[
+                "profile",
+                "rule",
+                "vde_mass_kg",
+                "fuelcons_mass_basis",
+                "fuelcons_mass_kg",
+                "required_inputs",
+                "status",
+                "notes",
+            ],
             column_config={
                 "profile": st.column_config.TextColumn("profile"),
                 "enabled": st.column_config.CheckboxColumn("enabled"),
@@ -5870,9 +6876,15 @@ def render_mass_spreadsheet_section(*, prefill=None) -> None:
             },
         )
     selected_profile = _resolve_enabled_mass_profile(profiles_edit, default_profile=default_profile)
-    enabled_count = int(pd.to_numeric(profiles_edit["enabled"], errors="coerce").fillna(False).astype(bool).sum()) if profiles_edit is not None and not profiles_edit.empty else 0
+    enabled_count = (
+        int(pd.to_numeric(profiles_edit["enabled"], errors="coerce").fillna(False).astype(bool).sum())
+        if profiles_edit is not None and not profiles_edit.empty
+        else 0
+    )
     if enabled_count > 1:
-        st.warning("Only one mass scenario profile can stay active. The last enabled row was kept as the selected profile.")
+        st.warning(
+            "Only one mass scenario profile can stay active. The last enabled row was kept as the selected profile."
+        )
 
     selected_calc = _apply_mass_profile_selection(ctx, snapshot, selected_profile)
     render_vde_workbook_table(
@@ -5881,7 +6893,9 @@ def render_mass_spreadsheet_section(*, prefill=None) -> None:
         table_id="selected-scenario-calculation",
     )
     if str(selected_calc.get("fuelcons_mass_basis") or "").upper() == "TWC":
-        st.info("Fuelcons mass basis changes require VDE recalculation at the selected mass before fuel/CO2 conversion.")
+        st.info(
+            "Fuelcons mass basis changes require VDE recalculation at the selected mass before fuel/CO2 conversion."
+        )
 
     with st.expander("Advanced Mass Audit", expanded=False):
         audit_df = _build_mass_audit_df(ctx)
@@ -5900,10 +6914,14 @@ def render_cycle_spreadsheet_section() -> None:
     cycle_distance_km = _cycle_distance_km(ctx)
     s1, s2, s3 = st.columns(3)
     s1.metric("Cycle name", str(ctx.get("cycle_name") or "Pending"))
-    s2.metric("Cycle source", str(ctx.get("cycle_source") or ("loaded" if ctx.get("cycle_df") is not None else "Pending")))
+    s2.metric(
+        "Cycle source", str(ctx.get("cycle_source") or ("loaded" if ctx.get("cycle_df") is not None else "Pending"))
+    )
     s3.metric(
         f"Cycle distance [{'km' if _current_unit_system() == 'Metric' else 'mi'}]",
-        "-" if cycle_distance_km is None else f"{(cycle_distance_km if _current_unit_system() == 'Metric' else cycle_distance_km * 0.621371192237):.2f}",
+        "-"
+        if cycle_distance_km is None
+        else f"{(cycle_distance_km if _current_unit_system() == 'Metric' else cycle_distance_km * 0.621371192237):.2f}",
     )
     render_cycle_section(include_preview_snapshot=False)
 
@@ -5927,7 +6945,9 @@ def render_vde_setup_spreadsheet_workbook(
         st.info("Active VDE source changed. Spreadsheet inputs were refreshed from the selected source.")
 
     _apply_scenario_workbook_state_to_ctx(ctx, str(ctx.get("scenario_workbook_active_column") or "walked_1"))
-    st.caption("Scenario Workbook: compare Baseline with walked requests, inherit with Walk From, and preview the effective snapshot before save.")
+    st.caption(
+        "Scenario Workbook: compare Baseline with walked requests, inherit with Walk From, and preview the effective snapshot before save."
+    )
     _render_scenario_workbook_matrix(ctx)
 
     workbook_sections = [
@@ -5953,46 +6973,88 @@ def render_vde_setup_spreadsheet_workbook(
         label_visibility="collapsed",
     )
 
-    baseline_prefill = dict(ctx.get("selected_baseline_row") or ctx.get("baseline_dict") or {}) if ctx["mode"] == "From baseline (editable)" else None
+    baseline_prefill = (
+        dict(ctx.get("selected_baseline_row") or ctx.get("baseline_dict") or {})
+        if ctx["mode"] == "From baseline (editable)"
+        else None
+    )
 
     if ctx["vde_workbook_section"] == "Scenario Origin / Data & Metadata":
-        render_step_header(1, "Scenario Origin / Data & Metadata", "Pick the baseline, confirm the walked column inheritance path, then define the vehicle metadata and cycle for the selected walked request.")
+        render_step_header(
+            1,
+            "Scenario Origin / Data & Metadata",
+            "Pick the baseline, confirm the walked column inheritance path, then define the vehicle metadata and cycle for the selected walked request.",
+        )
         _render_scenario_origin_metadata_menu(reset_ctx=reset_ctx)
 
     elif ctx["vde_workbook_section"] == "Mass & Aero":
-        render_step_header(2, "Mass & Aero", "Resolve the active walked column mass intention, trailer context, and aero proposal in one place.")
+        render_step_header(
+            2,
+            "Mass & Aero",
+            "Resolve the active walked column mass intention, trailer context, and aero proposal in one place.",
+        )
         _render_mass_aero_workbook_menu(prefill=baseline_prefill)
 
     elif ctx["vde_workbook_section"] == "Tire":
-        render_step_header(3, "Tire", "Tire treatment stays scenario-aware: inherit, lookup, or apply a walked change and keep the preview explicit.")
+        render_step_header(
+            3,
+            "Tire",
+            "Tire treatment stays scenario-aware: inherit, lookup, or apply a walked change and keep the preview explicit.",
+        )
         _render_tire_workbook_menu(base_row=roadload_base_row, saved_vde_id=roadload_saved_vde_id)
 
     elif ctx["vde_workbook_section"] == "Transmission":
-        render_step_header(4, "Transmission", "Transmission Losses remain the explicit TOTAL -> NET bridge for the selected walked column.")
+        render_step_header(
+            4,
+            "Transmission",
+            "Transmission Losses remain the explicit TOTAL -> NET bridge for the selected walked column.",
+        )
         render_transmission_losses_section(prefill=roadload_transmission_prefill)
 
     elif ctx["vde_workbook_section"] == "Brake":
-        render_step_header(5, "Brake", "Brake drag stays separate from the other losses, and the workbook now tracks residual torque fields with it.")
+        render_step_header(
+            5,
+            "Brake",
+            "Brake drag stays separate from the other losses, and the workbook now tracks residual torque fields with it.",
+        )
         _render_brake_workbook_menu(base_row=roadload_base_row)
 
     elif ctx["vde_workbook_section"] == "Axle & Hubs":
-        render_step_header(6, "Axle & Hubs", "Track axle and hub losses with the same inherit / absolute / delta pattern used elsewhere in the workbook.")
+        render_step_header(
+            6,
+            "Axle & Hubs",
+            "Track axle and hub losses with the same inherit / absolute / delta pattern used elsewhere in the workbook.",
+        )
         _render_axle_hub_workbook_menu()
 
     elif ctx["vde_workbook_section"] == "Parasitic Losses":
-        render_step_header(7, "Parasitic Losses", "Parasitics stay independent from Transmission Losses so the build-up remains legible.")
+        render_step_header(
+            7,
+            "Parasitic Losses",
+            "Parasitics stay independent from Transmission Losses so the build-up remains legible.",
+        )
         _render_parasitic_workbook_menu(base_row=roadload_base_row)
 
     elif ctx["vde_workbook_section"] == "Preview & Save":
-        render_step_header(8, "Preview & Save", "Preview remains the source of truth. Save/update still uses the existing workflow payload and persistence path.")
+        render_step_header(
+            8,
+            "Preview & Save",
+            "Preview remains the source of truth. Save/update still uses the existing workflow payload and persistence path.",
+        )
         render_vde_workbook_table(
             _build_scenario_preview_matrix_df(ctx),
             title="Scenario Preview Matrix",
             table_id="scenario-preview-matrix-legacy",
         )
         action_cols = st.columns(3)
-        action_cols[0].button("Compute selected column", disabled=True, help="The live preview already computes the selected walked column continuously.")
-        action_cols[1].button("Save all ready columns", disabled=True, help="Future workflow once multi-column persistence is hardened.")
+        action_cols[0].button(
+            "Compute selected column",
+            disabled=True,
+            help="The live preview already computes the selected walked column continuously.",
+        )
+        action_cols[1].button(
+            "Save all ready columns", disabled=True, help="Future workflow once multi-column persistence is hardened."
+        )
         if action_cols[2].button("Open Technical Audit", key="open_scenario_workbook_audit"):
             ctx["vde_workbook_section"] = "Technical Audit"
             st.rerun()
@@ -6011,7 +7073,11 @@ def render_vde_setup_spreadsheet_workbook(
         )
 
     elif ctx["vde_workbook_section"] == "Technical Audit":
-        render_step_header(9, "Technical Audit", "Inspect raw vs effective workbook values, inheritance source, and workflow provenance before persisting the selected walked column.")
+        render_step_header(
+            9,
+            "Technical Audit",
+            "Inspect raw vs effective workbook values, inheritance source, and workflow provenance before persisting the selected walked column.",
+        )
         render_vde_setup_technical_audit()
 
     render_vde_setup_legacy_footer(
@@ -6099,25 +7165,39 @@ def render_vde_setup_legacy_footer(
         selected = st.selectbox(
             "Legacy panel",
             legacy_options,
-            index=legacy_options.index(str(st.session_state.get("vde_legacy_footer_panel") or "Hidden")) if str(st.session_state.get("vde_legacy_footer_panel") or "Hidden") in legacy_options else 0,
+            index=legacy_options.index(str(st.session_state.get("vde_legacy_footer_panel") or "Hidden"))
+            if str(st.session_state.get("vde_legacy_footer_panel") or "Hidden") in legacy_options
+            else 0,
             key="vde_legacy_footer_panel",
         )
         if selected == "Hidden":
-            st.caption("Legacy panels stay out of the main workflow and only remain here while the new workbook replaces them section by section.")
+            st.caption(
+                "Legacy panels stay out of the main workflow and only remain here while the new workbook replaces them section by section."
+            )
             return
 
         owner = legacy_owner.get(selected)
         if owner and str(ctx.get("vde_workbook_section") or "") == owner:
-            st.info("This legacy panel overlaps the active workbook section above. Switch the main workbook section first if you want to compare the legacy view.")
+            st.info(
+                "This legacy panel overlaps the active workbook section above. Switch the main workbook section first if you want to compare the legacy view."
+            )
             return
 
-        st.warning(f"Legacy panel: {selected}. This area is temporary and will be removed after the workbook fully replaces the original flow.")
+        st.warning(
+            f"Legacy panel: {selected}. This area is temporary and will be removed after the workbook fully replaces the original flow."
+        )
 
         if selected == "Scenario Origin":
-            render_step_header(0, "Legacy Scenario Origin", "Original baseline/manual scenario-origin block kept temporarily at the footer.")
+            render_step_header(
+                0,
+                "Legacy Scenario Origin",
+                "Original baseline/manual scenario-origin block kept temporarily at the footer.",
+            )
             render_scenario_origin_spreadsheet_section(reset_ctx=reset_ctx)
         elif selected == "Vehicle Info":
-            render_step_header(0, "Legacy Vehicle Info", "Original vehicle metadata spreadsheet kept temporarily at the footer.")
+            render_step_header(
+                0, "Legacy Vehicle Info", "Original vehicle metadata spreadsheet kept temporarily at the footer."
+            )
             render_vehicle_metadata_spreadsheet_section()
         elif selected == "Cycle & Preview":
             render_step_header(0, "Legacy Cycle & Preview", "Original cycle block kept temporarily at the footer.")
@@ -6125,7 +7205,9 @@ def render_vde_setup_legacy_footer(
         elif selected == "Mass Setup":
             render_step_header(0, "Legacy Mass Setup", "Original mass spreadsheet kept temporarily at the footer.")
             render_mass_spreadsheet_section(
-                prefill=dict(ctx.get("selected_baseline_row") or ctx.get("baseline_dict") or {}) if ctx["mode"] == "From baseline (editable)" else None
+                prefill=dict(ctx.get("selected_baseline_row") or ctx.get("baseline_dict") or {})
+                if ctx["mode"] == "From baseline (editable)"
+                else None
             )
         elif selected == "Roadload ABC":
             render_step_header(0, "Legacy Roadload ABC", "Original roadload block kept temporarily at the footer.")
@@ -6135,22 +7217,32 @@ def render_vde_setup_legacy_footer(
             with st.expander("Advanced NET auxiliary estimate", expanded=False):
                 render_auxiliaries_section(defaults_df_getter=defaults_df_getter)
         elif selected == "Transmission Losses":
-            render_step_header(0, "Legacy Transmission Losses", "Original transmission-loss editor kept temporarily at the footer.")
+            render_step_header(
+                0, "Legacy Transmission Losses", "Original transmission-loss editor kept temporarily at the footer."
+            )
             render_transmission_losses_section(prefill=roadload_transmission_prefill)
         elif selected == "Component Build-up":
-            render_step_header(0, "Legacy Component Build-up", "Original component build-up panel kept temporarily at the footer.")
+            render_step_header(
+                0, "Legacy Component Build-up", "Original component build-up panel kept temporarily at the footer."
+            )
             render_component_build_up_panel(
                 base_row=roadload_base_row,
                 saved_vde_id=roadload_saved_vde_id,
             )
         elif selected == "Brake Editor":
-            render_step_header(0, "Legacy Brake Editor", "Original brake component editor kept temporarily at the footer.")
+            render_step_header(
+                0, "Legacy Brake Editor", "Original brake component editor kept temporarily at the footer."
+            )
             _render_brake_component_editor(base_row=roadload_base_row)
         elif selected == "Parasitic Editor":
-            render_step_header(0, "Legacy Parasitic Editor", "Original parasitic component editor kept temporarily at the footer.")
+            render_step_header(
+                0, "Legacy Parasitic Editor", "Original parasitic component editor kept temporarily at the footer."
+            )
             _render_parasitic_component_editor(base_row=roadload_base_row)
         elif selected == "Results / Save":
-            render_step_header(0, "Legacy Results / Save", "Original preview/save blocks kept temporarily at the footer.")
+            render_step_header(
+                0, "Legacy Results / Save", "Original preview/save blocks kept temporarily at the footer."
+            )
             render_vde_results_review_panel()
             st.divider()
             render_compute_and_save_panel(
@@ -6210,114 +7302,657 @@ VDE_WORKBOOK_V2_MATRIX_SPECS = [
 
 VDE_WORKBOOK_V2_SECTION_SPECS = {
     "Mass & Aero": [
-        {"id": "mass_intention", "label": "mass_intention", "kind": "select", "options": ["INHERIT", "EPA_STATUS", "EPA_PLUS_1_TWC", "WLTP_TML", "WLTP_TMH", "GVWR", "GCWR", "PERF_CURB_100KG", "PERF_CURB_300LB", "CUSTOM", "FROM_BASELINE", "NEW_TEST_MASS", "MANUAL"], "ctx_key": "mass_intention", "notes": "Controls required mass inputs"},
-        {"id": "curb_mass_kg", "label": "Base / curb mass [kg]", "kind": "mass", "ctx_key": "mass_kg", "notes": "Base curb mass"},
-        {"id": "test_mass_kg", "label": "Resolved VDE test mass [kg]", "kind": "mass", "ctx_key": "test_mass_kg", "notes": "Resolved final test mass used in VDE"},
-        {"id": "inertia_class", "label": "EPA ETW / TWC [kg]", "kind": "mass", "ctx_key": "inertia_class", "notes": "Legacy EPA Equivalent Test Weight / TWC proxy"},
-        {"id": "prep_inertia_class", "label": "prep_inertia_class", "kind": "text", "ctx_key": "prep_inertia_class", "notes": "Free text audit field"},
-        {"id": "TWC_kg", "label": "TWC_kg", "kind": "mass", "ctx_key": "twc_kg", "notes": "EPA TWC / inertia reference"},
-        {"id": "TML_kg", "label": "WLTP TML [kg]", "kind": "mass", "ctx_key": "test_mass_low_kg", "notes": "WLTP test mass low"},
-        {"id": "TMH_kg", "label": "WLTP TMH [kg]", "kind": "mass", "ctx_key": "test_mass_high_kg", "notes": "WLTP test mass high"},
-        {"id": "fr_weight_pct", "label": "fr_weight_pct", "kind": "float", "ctx_key": "weight_dist_fr_pct", "notes": "Front weight distribution [%]"},
+        {
+            "id": "mass_intention",
+            "label": "mass_intention",
+            "kind": "select",
+            "options": [
+                "INHERIT",
+                "EPA_STATUS",
+                "EPA_PLUS_1_TWC",
+                "WLTP_TML",
+                "WLTP_TMH",
+                "GVWR",
+                "GCWR",
+                "PERF_CURB_100KG",
+                "PERF_CURB_300LB",
+                "CUSTOM",
+                "FROM_BASELINE",
+                "NEW_TEST_MASS",
+                "MANUAL",
+            ],
+            "ctx_key": "mass_intention",
+            "notes": "Controls required mass inputs",
+        },
+        {
+            "id": "curb_mass_kg",
+            "label": "Base / curb mass [kg]",
+            "kind": "mass",
+            "ctx_key": "mass_kg",
+            "notes": "Base curb mass",
+        },
+        {
+            "id": "test_mass_kg",
+            "label": "Resolved VDE test mass [kg]",
+            "kind": "mass",
+            "ctx_key": "test_mass_kg",
+            "notes": "Resolved final test mass used in VDE",
+        },
+        {
+            "id": "inertia_class",
+            "label": "EPA ETW / TWC [kg]",
+            "kind": "mass",
+            "ctx_key": "inertia_class",
+            "notes": "Legacy EPA Equivalent Test Weight / TWC proxy",
+        },
+        {
+            "id": "prep_inertia_class",
+            "label": "prep_inertia_class",
+            "kind": "text",
+            "ctx_key": "prep_inertia_class",
+            "notes": "Free text audit field",
+        },
+        {
+            "id": "TWC_kg",
+            "label": "TWC_kg",
+            "kind": "mass",
+            "ctx_key": "twc_kg",
+            "notes": "EPA TWC / inertia reference",
+        },
+        {
+            "id": "TML_kg",
+            "label": "WLTP TML [kg]",
+            "kind": "mass",
+            "ctx_key": "test_mass_low_kg",
+            "notes": "WLTP test mass low",
+        },
+        {
+            "id": "TMH_kg",
+            "label": "WLTP TMH [kg]",
+            "kind": "mass",
+            "ctx_key": "test_mass_high_kg",
+            "notes": "WLTP test mass high",
+        },
+        {
+            "id": "fr_weight_pct",
+            "label": "fr_weight_pct",
+            "kind": "float",
+            "ctx_key": "weight_dist_fr_pct",
+            "notes": "Front weight distribution [%]",
+        },
         {"id": "payload_kg", "label": "payload_kg", "kind": "mass", "ctx_key": "payload_kg", "notes": "Payload"},
-        {"id": "payload_display_kg", "label": "GVWR payload display [kg]", "kind": "mass", "readonly": True, "notes": "Calculated as GVWR - curb mass when applicable"},
-        {"id": "GVWR_kg", "label": "GVWR [kg]", "kind": "mass", "ctx_key": "mass_profile_gvwr_kg", "notes": "Required only for GVWR mode"},
-        {"id": "GCWR_kg", "label": "GCWR [kg]", "kind": "mass", "ctx_key": "mass_profile_gcwr_kg", "notes": "Required only for GCWR mode"},
-        {"id": "trailer_code", "label": "trailer_code", "kind": "select", "options": ["", "TRAILER_LIGHT", "TRAILER_BOX", "TRAILER_HEAVY", "MANUAL"], "ctx_key": "trailer_code", "notes": "Mock preset or manual"},
-        {"id": "trailer_weight_kg", "label": "Trailer mass [kg]", "kind": "mass", "ctx_key": "mass_profile_trailer_mass_kg", "notes": "Trailer mass for GCWR scenarios"},
-        {"id": "vehicle_mass_at_gcwr", "label": "Vehicle mass at GCWR [kg]", "kind": "mass", "readonly": True, "notes": "Calculated as GCWR - trailer mass"},
-        {"id": "trailer_roadload_source", "label": "trailer_roadload_source", "kind": "select", "options": ["None", "Trailer DB", "Manual ABC"], "ctx_key": "trailer_roadload_source", "notes": "Trailer roadload source"},
-        {"id": "trailer_roadload_status", "label": "trailer_roadload_status", "kind": "text", "readonly": True, "notes": "Trailer roadload completeness status"},
+        {
+            "id": "payload_display_kg",
+            "label": "GVWR payload display [kg]",
+            "kind": "mass",
+            "readonly": True,
+            "notes": "Calculated as GVWR - curb mass when applicable",
+        },
+        {
+            "id": "GVWR_kg",
+            "label": "GVWR [kg]",
+            "kind": "mass",
+            "ctx_key": "mass_profile_gvwr_kg",
+            "notes": "Required only for GVWR mode",
+        },
+        {
+            "id": "GCWR_kg",
+            "label": "GCWR [kg]",
+            "kind": "mass",
+            "ctx_key": "mass_profile_gcwr_kg",
+            "notes": "Required only for GCWR mode",
+        },
+        {
+            "id": "trailer_code",
+            "label": "trailer_code",
+            "kind": "select",
+            "options": ["", "TRAILER_LIGHT", "TRAILER_BOX", "TRAILER_HEAVY", "MANUAL"],
+            "ctx_key": "trailer_code",
+            "notes": "Mock preset or manual",
+        },
+        {
+            "id": "trailer_weight_kg",
+            "label": "Trailer mass [kg]",
+            "kind": "mass",
+            "ctx_key": "mass_profile_trailer_mass_kg",
+            "notes": "Trailer mass for GCWR scenarios",
+        },
+        {
+            "id": "vehicle_mass_at_gcwr",
+            "label": "Vehicle mass at GCWR [kg]",
+            "kind": "mass",
+            "readonly": True,
+            "notes": "Calculated as GCWR - trailer mass",
+        },
+        {
+            "id": "trailer_roadload_source",
+            "label": "trailer_roadload_source",
+            "kind": "select",
+            "options": ["None", "Trailer DB", "Manual ABC"],
+            "ctx_key": "trailer_roadload_source",
+            "notes": "Trailer roadload source",
+        },
+        {
+            "id": "trailer_roadload_status",
+            "label": "trailer_roadload_status",
+            "kind": "text",
+            "readonly": True,
+            "notes": "Trailer roadload completeness status",
+        },
         {"id": "trailer_A", "label": "trailer_A", "kind": "force", "ctx_key": "trailer_A", "notes": "Trailer A"},
-        {"id": "trailer_B", "label": "trailer_B", "kind": "force_per_speed", "ctx_key": "trailer_B", "notes": "Trailer B"},
-        {"id": "trailer_C", "label": "trailer_C", "kind": "force_per_speed_squared", "ctx_key": "trailer_C", "notes": "Trailer C"},
-        {"id": "aero_mode", "label": "aero_mode", "kind": "select", "options": ["Inherit", "Absolute", "Delta"], "ctx_key": "aero_calculation_mode", "notes": "Explicit aero mode"},
+        {
+            "id": "trailer_B",
+            "label": "trailer_B",
+            "kind": "force_per_speed",
+            "ctx_key": "trailer_B",
+            "notes": "Trailer B",
+        },
+        {
+            "id": "trailer_C",
+            "label": "trailer_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "trailer_C",
+            "notes": "Trailer C",
+        },
+        {
+            "id": "aero_mode",
+            "label": "aero_mode",
+            "kind": "select",
+            "options": ["Inherit", "Absolute", "Delta"],
+            "ctx_key": "aero_calculation_mode",
+            "notes": "Explicit aero mode",
+        },
         {"id": "Cd", "label": "Cd", "kind": "float", "ctx_key": "cd", "notes": "Aerodynamic coefficient"},
-        {"id": "frontal_area_m2", "label": "frontal_area_m2", "kind": "float", "ctx_key": "frontal_area_m2", "notes": "Frontal area"},
-        {"id": "CdA", "label": "CdA", "kind": "float", "ctx_key": "cda_m2", "notes": "Explicit CdA overrides Cd * area"},
+        {
+            "id": "frontal_area_m2",
+            "label": "frontal_area_m2",
+            "kind": "float",
+            "ctx_key": "frontal_area_m2",
+            "notes": "Frontal area",
+        },
+        {
+            "id": "CdA",
+            "label": "CdA",
+            "kind": "float",
+            "ctx_key": "cda_m2",
+            "notes": "Explicit CdA overrides Cd * area",
+        },
         {"id": "ABC_TOTAL_A", "label": "ABC_TOTAL_A", "kind": "force", "ctx_key": "A", "notes": "Primary roadload A"},
-        {"id": "ABC_TOTAL_B", "label": "ABC_TOTAL_B", "kind": "force_per_speed", "ctx_key": "B", "notes": "Primary roadload B"},
-        {"id": "ABC_TOTAL_C", "label": "ABC_TOTAL_C", "kind": "force_per_speed_squared", "ctx_key": "C", "notes": "Primary roadload C"},
-        {"id": "effective_test_mass_kg", "label": "effective_test_mass_kg", "kind": "mass", "ctx_key": "test_mass_kg", "readonly": True, "notes": "Calculated effective test mass"},
-        {"id": "vde_mass_basis", "label": "Test mass basis", "kind": "text", "ctx_key": "test_mass_basis", "readonly": True, "notes": "Resolved VDE mass basis"},
-        {"id": "fuelcons_mass_basis", "label": "fuelcons_mass_basis", "kind": "text", "readonly": True, "notes": "Resolved fuel/consumption mass basis"},
-        {"id": "mass_rule_status", "label": "Mass rule status", "kind": "text", "readonly": True, "notes": "Resolved mass rule status"},
-        {"id": "mass_rule_notes", "label": "Mass rule notes", "kind": "text", "readonly": True, "ctx_key": "mass_rule_notes", "notes": "Resolved mass rule notes"},
+        {
+            "id": "ABC_TOTAL_B",
+            "label": "ABC_TOTAL_B",
+            "kind": "force_per_speed",
+            "ctx_key": "B",
+            "notes": "Primary roadload B",
+        },
+        {
+            "id": "ABC_TOTAL_C",
+            "label": "ABC_TOTAL_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "C",
+            "notes": "Primary roadload C",
+        },
+        {
+            "id": "effective_test_mass_kg",
+            "label": "effective_test_mass_kg",
+            "kind": "mass",
+            "ctx_key": "test_mass_kg",
+            "readonly": True,
+            "notes": "Calculated effective test mass",
+        },
+        {
+            "id": "vde_mass_basis",
+            "label": "Test mass basis",
+            "kind": "text",
+            "ctx_key": "test_mass_basis",
+            "readonly": True,
+            "notes": "Resolved VDE mass basis",
+        },
+        {
+            "id": "fuelcons_mass_basis",
+            "label": "fuelcons_mass_basis",
+            "kind": "text",
+            "readonly": True,
+            "notes": "Resolved fuel/consumption mass basis",
+        },
+        {
+            "id": "mass_rule_status",
+            "label": "Mass rule status",
+            "kind": "text",
+            "readonly": True,
+            "notes": "Resolved mass rule status",
+        },
+        {
+            "id": "mass_rule_notes",
+            "label": "Mass rule notes",
+            "kind": "text",
+            "readonly": True,
+            "ctx_key": "mass_rule_notes",
+            "notes": "Resolved mass rule notes",
+        },
     ],
     "Tire": [
-        {"id": "tire_mode", "label": "tire_mode", "kind": "text", "ctx_key": "tire_mode_v2", "notes": "Inherit / Absolute / Delta / SMERF / Lookup"},
-        {"id": "tire_code", "label": "tire_code", "kind": "text", "ctx_key": "tire_code", "notes": "Optional tire code"},
-        {"id": "tire_db_id", "label": "tire_db_id", "kind": "int", "ctx_key": "tire_db_id", "notes": "Optional Tire DB id"},
+        {
+            "id": "tire_mode",
+            "label": "tire_mode",
+            "kind": "text",
+            "ctx_key": "tire_mode_v2",
+            "notes": "Inherit / Absolute / Delta / SMERF / Lookup",
+        },
+        {
+            "id": "tire_code",
+            "label": "tire_code",
+            "kind": "text",
+            "ctx_key": "tire_code",
+            "notes": "Optional tire code",
+        },
+        {
+            "id": "tire_db_id",
+            "label": "tire_db_id",
+            "kind": "int",
+            "ctx_key": "tire_db_id",
+            "notes": "Optional Tire DB id",
+        },
         {"id": "tire_size", "label": "tire_size", "kind": "text", "ctx_key": "tire_size", "notes": "Tire size"},
-        {"id": "psi_front", "label": "psi_front", "kind": "float", "ctx_key": "front_pressure_psi", "notes": "Front pressure"},
-        {"id": "psi_rear", "label": "psi_rear", "kind": "float", "ctx_key": "rear_pressure_psi", "notes": "Rear pressure"},
+        {
+            "id": "psi_front",
+            "label": "psi_front",
+            "kind": "float",
+            "ctx_key": "front_pressure_psi",
+            "notes": "Front pressure",
+        },
+        {
+            "id": "psi_rear",
+            "label": "psi_rear",
+            "kind": "float",
+            "ctx_key": "rear_pressure_psi",
+            "notes": "Rear pressure",
+        },
         {"id": "SMERF", "label": "SMERF", "kind": "float", "ctx_key": "smerf", "notes": "Optional audit value"},
-        {"id": "rrc_N_per_kN", "label": "rrc_N_per_kN", "kind": "rrc", "ctx_key": "rrc_N_per_kN", "notes": "Rolling resistance coefficient"},
+        {
+            "id": "rrc_N_per_kN",
+            "label": "rrc_N_per_kN",
+            "kind": "rrc",
+            "ctx_key": "rrc_N_per_kN",
+            "notes": "Rolling resistance coefficient",
+        },
         {"id": "tire_A", "label": "tire_A", "kind": "force", "ctx_key": "tire_A_final", "notes": "Effective tire A"},
-        {"id": "tire_B", "label": "tire_B", "kind": "force_per_speed", "ctx_key": "tire_B_final", "notes": "Effective tire B"},
-        {"id": "tire_C", "label": "tire_C", "kind": "force_per_speed_squared", "ctx_key": "tire_C_final", "notes": "Effective tire C"},
-        {"id": "tire_delta_A", "label": "delta_A", "kind": "force", "ctx_key": "tire_delta_A_v2", "notes": "Optional delta A"},
-        {"id": "tire_delta_B", "label": "delta_B", "kind": "force_per_speed", "ctx_key": "tire_delta_B_v2", "notes": "Optional delta B"},
-        {"id": "tire_delta_C", "label": "delta_C", "kind": "force_per_speed_squared", "ctx_key": "tire_delta_C_v2", "notes": "Optional delta C"},
-        {"id": "improvement_pct", "label": "improvement_pct", "kind": "float", "ctx_key": "tire_improvement_pct", "notes": "Improvement percentage"},
-        {"id": "tire_source", "label": "source", "kind": "text", "ctx_key": "tire_source_v2", "notes": "tire_db / manual / inherit"},
+        {
+            "id": "tire_B",
+            "label": "tire_B",
+            "kind": "force_per_speed",
+            "ctx_key": "tire_B_final",
+            "notes": "Effective tire B",
+        },
+        {
+            "id": "tire_C",
+            "label": "tire_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "tire_C_final",
+            "notes": "Effective tire C",
+        },
+        {
+            "id": "tire_delta_A",
+            "label": "delta_A",
+            "kind": "force",
+            "ctx_key": "tire_delta_A_v2",
+            "notes": "Optional delta A",
+        },
+        {
+            "id": "tire_delta_B",
+            "label": "delta_B",
+            "kind": "force_per_speed",
+            "ctx_key": "tire_delta_B_v2",
+            "notes": "Optional delta B",
+        },
+        {
+            "id": "tire_delta_C",
+            "label": "delta_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "tire_delta_C_v2",
+            "notes": "Optional delta C",
+        },
+        {
+            "id": "improvement_pct",
+            "label": "improvement_pct",
+            "kind": "float",
+            "ctx_key": "tire_improvement_pct",
+            "notes": "Improvement percentage",
+        },
+        {
+            "id": "tire_source",
+            "label": "source",
+            "kind": "text",
+            "ctx_key": "tire_source_v2",
+            "notes": "tire_db / manual / inherit",
+        },
         {"id": "tire_notes", "label": "notes", "kind": "text", "ctx_key": "tire_notes_v2", "notes": "Tire notes"},
     ],
     "Transmission": [
-        {"id": "trans_loss_mode", "label": "trans_loss_mode", "kind": "text", "ctx_key": "trans_loss_mode_v2", "notes": "Inherit / Absolute / Delta / Not available"},
-        {"id": "trans_A_loss", "label": "trans_A_loss", "kind": "force", "ctx_key": "trans_A_coef_N", "notes": "Transmission A loss"},
-        {"id": "trans_B_loss", "label": "trans_B_loss", "kind": "force_per_speed", "ctx_key": "trans_B_coef_Npkph", "notes": "Transmission B loss"},
-        {"id": "trans_C_loss", "label": "trans_C_loss", "kind": "force_per_speed_squared", "ctx_key": "trans_C_coef_Npkph2", "notes": "Transmission C loss"},
-        {"id": "trans_delta_A_loss", "label": "delta_A_loss", "kind": "force", "ctx_key": "trans_delta_A_v2", "notes": "Optional delta A"},
-        {"id": "trans_delta_B_loss", "label": "delta_B_loss", "kind": "force_per_speed", "ctx_key": "trans_delta_B_v2", "notes": "Optional delta B"},
-        {"id": "trans_delta_C_loss", "label": "delta_C_loss", "kind": "force_per_speed_squared", "ctx_key": "trans_delta_C_v2", "notes": "Optional delta C"},
-        {"id": "neutral_drag_source", "label": "neutral_drag_source", "kind": "text", "ctx_key": "neutral_drag_source", "notes": "Reference source"},
-        {"id": "trans_vde_source_id", "label": "vde_source_id", "kind": "int", "ctx_key": "trans_vde_source_id", "notes": "Optional linked VDE id"},
-        {"id": "trans_component_source_id", "label": "component_source_id", "kind": "int", "ctx_key": "trans_component_source_id", "notes": "Optional component id"},
-        {"id": "net_available", "label": "net_available", "kind": "text", "ctx_key": "trans_net_available_v2", "notes": "Computed / expected flag"},
-        {"id": "trans_source", "label": "source", "kind": "text", "ctx_key": "transmission_losses_source", "notes": "baseline / manual / missing"},
-        {"id": "trans_notes", "label": "notes", "kind": "text", "ctx_key": "trans_notes_v2", "notes": "Transmission notes"},
+        {
+            "id": "trans_loss_mode",
+            "label": "trans_loss_mode",
+            "kind": "text",
+            "ctx_key": "trans_loss_mode_v2",
+            "notes": "Inherit / Absolute / Delta / Not available",
+        },
+        {
+            "id": "trans_A_loss",
+            "label": "trans_A_loss",
+            "kind": "force",
+            "ctx_key": "trans_A_coef_N",
+            "notes": "Transmission A loss",
+        },
+        {
+            "id": "trans_B_loss",
+            "label": "trans_B_loss",
+            "kind": "force_per_speed",
+            "ctx_key": "trans_B_coef_Npkph",
+            "notes": "Transmission B loss",
+        },
+        {
+            "id": "trans_C_loss",
+            "label": "trans_C_loss",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "trans_C_coef_Npkph2",
+            "notes": "Transmission C loss",
+        },
+        {
+            "id": "trans_delta_A_loss",
+            "label": "delta_A_loss",
+            "kind": "force",
+            "ctx_key": "trans_delta_A_v2",
+            "notes": "Optional delta A",
+        },
+        {
+            "id": "trans_delta_B_loss",
+            "label": "delta_B_loss",
+            "kind": "force_per_speed",
+            "ctx_key": "trans_delta_B_v2",
+            "notes": "Optional delta B",
+        },
+        {
+            "id": "trans_delta_C_loss",
+            "label": "delta_C_loss",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "trans_delta_C_v2",
+            "notes": "Optional delta C",
+        },
+        {
+            "id": "neutral_drag_source",
+            "label": "neutral_drag_source",
+            "kind": "text",
+            "ctx_key": "neutral_drag_source",
+            "notes": "Reference source",
+        },
+        {
+            "id": "trans_vde_source_id",
+            "label": "vde_source_id",
+            "kind": "int",
+            "ctx_key": "trans_vde_source_id",
+            "notes": "Optional linked VDE id",
+        },
+        {
+            "id": "trans_component_source_id",
+            "label": "component_source_id",
+            "kind": "int",
+            "ctx_key": "trans_component_source_id",
+            "notes": "Optional component id",
+        },
+        {
+            "id": "net_available",
+            "label": "net_available",
+            "kind": "text",
+            "ctx_key": "trans_net_available_v2",
+            "notes": "Computed / expected flag",
+        },
+        {
+            "id": "trans_source",
+            "label": "source",
+            "kind": "text",
+            "ctx_key": "transmission_losses_source",
+            "notes": "baseline / manual / missing",
+        },
+        {
+            "id": "trans_notes",
+            "label": "notes",
+            "kind": "text",
+            "ctx_key": "trans_notes_v2",
+            "notes": "Transmission notes",
+        },
     ],
     "Brake": [
-        {"id": "brake_mode", "label": "brake_mode", "kind": "text", "ctx_key": "brake_mode_v2", "notes": "Inherit / Absolute / Delta / Not used"},
+        {
+            "id": "brake_mode",
+            "label": "brake_mode",
+            "kind": "text",
+            "ctx_key": "brake_mode_v2",
+            "notes": "Inherit / Absolute / Delta / Not used",
+        },
         {"id": "brake_A", "label": "brake_A", "kind": "force", "ctx_key": "brake_A_coef_N", "notes": "Brake A"},
-        {"id": "brake_B", "label": "brake_B", "kind": "force_per_speed", "ctx_key": "brake_B_Npkph", "notes": "Brake B"},
-        {"id": "brake_C", "label": "brake_C", "kind": "force_per_speed_squared", "ctx_key": "brake_C_coef_Npkph2", "notes": "Brake C"},
-        {"id": "brake_delta_A", "label": "delta_A", "kind": "force", "ctx_key": "brake_delta_A_v2", "notes": "Optional delta A"},
-        {"id": "brake_delta_B", "label": "delta_B", "kind": "force_per_speed", "ctx_key": "brake_delta_B_v2", "notes": "Optional delta B"},
-        {"id": "brake_delta_C", "label": "delta_C", "kind": "force_per_speed_squared", "ctx_key": "brake_delta_C_v2", "notes": "Optional delta C"},
-        {"id": "residual_torque_front_Nm", "label": "residual_torque_front_Nm", "kind": "float", "ctx_key": "residual_torque_front_Nm", "notes": "Residual torque front"},
-        {"id": "residual_torque_rear_Nm", "label": "residual_torque_rear_Nm", "kind": "float", "ctx_key": "residual_torque_rear_Nm", "notes": "Residual torque rear"},
-        {"id": "residual_torque_total_Nm", "label": "residual_torque_total_Nm", "kind": "float", "ctx_key": "residual_torque_total_Nm", "notes": "Residual torque total"},
-        {"id": "wheel_radius_m", "label": "wheel_radius_m", "kind": "float", "ctx_key": "wheel_radius_m", "notes": "Wheel radius"},
-        {"id": "brake_drag_force_N", "label": "brake_drag_force_N", "kind": "float", "ctx_key": "brake_drag_force_N", "notes": "Brake drag force"},
-        {"id": "brake_temp_condition", "label": "brake_temp_condition", "kind": "text", "ctx_key": "brake_temp_condition", "notes": "Brake temperature condition"},
-        {"id": "brake_release_condition", "label": "brake_release_condition", "kind": "text", "ctx_key": "brake_release_condition", "notes": "Brake release condition"},
-        {"id": "caliper_drag_status", "label": "caliper_drag_status", "kind": "text", "ctx_key": "caliper_drag_status", "notes": "Caliper drag status"},
-        {"id": "pad_drag_status", "label": "pad_drag_status", "kind": "text", "ctx_key": "pad_drag_status", "notes": "Pad drag status"},
-        {"id": "parking_brake_drag_flag", "label": "parking_brake_drag_flag", "kind": "text", "ctx_key": "parking_brake_drag_flag", "notes": "true / false"},
+        {
+            "id": "brake_B",
+            "label": "brake_B",
+            "kind": "force_per_speed",
+            "ctx_key": "brake_B_Npkph",
+            "notes": "Brake B",
+        },
+        {
+            "id": "brake_C",
+            "label": "brake_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "brake_C_coef_Npkph2",
+            "notes": "Brake C",
+        },
+        {
+            "id": "brake_delta_A",
+            "label": "delta_A",
+            "kind": "force",
+            "ctx_key": "brake_delta_A_v2",
+            "notes": "Optional delta A",
+        },
+        {
+            "id": "brake_delta_B",
+            "label": "delta_B",
+            "kind": "force_per_speed",
+            "ctx_key": "brake_delta_B_v2",
+            "notes": "Optional delta B",
+        },
+        {
+            "id": "brake_delta_C",
+            "label": "delta_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "brake_delta_C_v2",
+            "notes": "Optional delta C",
+        },
+        {
+            "id": "residual_torque_front_Nm",
+            "label": "residual_torque_front_Nm",
+            "kind": "float",
+            "ctx_key": "residual_torque_front_Nm",
+            "notes": "Residual torque front",
+        },
+        {
+            "id": "residual_torque_rear_Nm",
+            "label": "residual_torque_rear_Nm",
+            "kind": "float",
+            "ctx_key": "residual_torque_rear_Nm",
+            "notes": "Residual torque rear",
+        },
+        {
+            "id": "residual_torque_total_Nm",
+            "label": "residual_torque_total_Nm",
+            "kind": "float",
+            "ctx_key": "residual_torque_total_Nm",
+            "notes": "Residual torque total",
+        },
+        {
+            "id": "wheel_radius_m",
+            "label": "wheel_radius_m",
+            "kind": "float",
+            "ctx_key": "wheel_radius_m",
+            "notes": "Wheel radius",
+        },
+        {
+            "id": "brake_drag_force_N",
+            "label": "brake_drag_force_N",
+            "kind": "float",
+            "ctx_key": "brake_drag_force_N",
+            "notes": "Brake drag force",
+        },
+        {
+            "id": "brake_temp_condition",
+            "label": "brake_temp_condition",
+            "kind": "text",
+            "ctx_key": "brake_temp_condition",
+            "notes": "Brake temperature condition",
+        },
+        {
+            "id": "brake_release_condition",
+            "label": "brake_release_condition",
+            "kind": "text",
+            "ctx_key": "brake_release_condition",
+            "notes": "Brake release condition",
+        },
+        {
+            "id": "caliper_drag_status",
+            "label": "caliper_drag_status",
+            "kind": "text",
+            "ctx_key": "caliper_drag_status",
+            "notes": "Caliper drag status",
+        },
+        {
+            "id": "pad_drag_status",
+            "label": "pad_drag_status",
+            "kind": "text",
+            "ctx_key": "pad_drag_status",
+            "notes": "Pad drag status",
+        },
+        {
+            "id": "parking_brake_drag_flag",
+            "label": "parking_brake_drag_flag",
+            "kind": "text",
+            "ctx_key": "parking_brake_drag_flag",
+            "notes": "true / false",
+        },
     ],
     "Axle & Hubs": [
-        {"id": "axle_hub_mode", "label": "axle_hub_mode", "kind": "text", "ctx_key": "axle_hub_mode", "notes": "Inherit / Absolute / Delta / Not used"},
+        {
+            "id": "axle_hub_mode",
+            "label": "axle_hub_mode",
+            "kind": "text",
+            "ctx_key": "axle_hub_mode",
+            "notes": "Inherit / Absolute / Delta / Not used",
+        },
         {"id": "axle_hub_A", "label": "axle_hub_A", "kind": "force", "ctx_key": "axle_hub_A", "notes": "Axle & Hubs A"},
-        {"id": "axle_hub_B", "label": "axle_hub_B", "kind": "force_per_speed", "ctx_key": "axle_hub_B", "notes": "Axle & Hubs B"},
-        {"id": "axle_hub_C", "label": "axle_hub_C", "kind": "force_per_speed_squared", "ctx_key": "axle_hub_C", "notes": "Axle & Hubs C"},
+        {
+            "id": "axle_hub_B",
+            "label": "axle_hub_B",
+            "kind": "force_per_speed",
+            "ctx_key": "axle_hub_B",
+            "notes": "Axle & Hubs B",
+        },
+        {
+            "id": "axle_hub_C",
+            "label": "axle_hub_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "axle_hub_C",
+            "notes": "Axle & Hubs C",
+        },
         {"id": "axle_delta_A", "label": "delta_A", "kind": "force", "ctx_key": "axle_hub_delta_A", "notes": "Delta A"},
-        {"id": "axle_delta_B", "label": "delta_B", "kind": "force_per_speed", "ctx_key": "axle_hub_delta_B", "notes": "Delta B"},
-        {"id": "axle_delta_C", "label": "delta_C", "kind": "force_per_speed_squared", "ctx_key": "axle_hub_delta_C", "notes": "Delta C"},
-        {"id": "axle_source", "label": "source", "kind": "text", "ctx_key": "axle_hub_source_v2", "notes": "Reference source"},
-        {"id": "axle_notes", "label": "notes", "kind": "text", "ctx_key": "axle_hub_notes_v2", "notes": "Axle / hub notes"},
+        {
+            "id": "axle_delta_B",
+            "label": "delta_B",
+            "kind": "force_per_speed",
+            "ctx_key": "axle_hub_delta_B",
+            "notes": "Delta B",
+        },
+        {
+            "id": "axle_delta_C",
+            "label": "delta_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "axle_hub_delta_C",
+            "notes": "Delta C",
+        },
+        {
+            "id": "axle_source",
+            "label": "source",
+            "kind": "text",
+            "ctx_key": "axle_hub_source_v2",
+            "notes": "Reference source",
+        },
+        {
+            "id": "axle_notes",
+            "label": "notes",
+            "kind": "text",
+            "ctx_key": "axle_hub_notes_v2",
+            "notes": "Axle / hub notes",
+        },
     ],
     "Parasitic Losses": [
-        {"id": "parasitic_mode", "label": "parasitic_mode", "kind": "text", "ctx_key": "parasitic_mode", "notes": "Inherit / Absolute / Delta / Not used"},
-        {"id": "parasitic_A", "label": "parasitic_A", "kind": "force", "ctx_key": "parasitic_A_coef_N", "notes": "Parasitic A"},
-        {"id": "parasitic_B", "label": "parasitic_B", "kind": "force_per_speed", "ctx_key": "parasitic_B_Npkph", "notes": "Parasitic B"},
-        {"id": "parasitic_C", "label": "parasitic_C", "kind": "force_per_speed_squared", "ctx_key": "parasitic_C_coef_Npkph2", "notes": "Parasitic C"},
-        {"id": "parasitic_delta_A_row", "label": "delta_A", "kind": "force", "ctx_key": "parasitic_delta_A", "notes": "Delta A"},
-        {"id": "parasitic_delta_B_row", "label": "delta_B", "kind": "force_per_speed", "ctx_key": "parasitic_delta_B", "notes": "Delta B"},
-        {"id": "parasitic_delta_C_row", "label": "delta_C", "kind": "force_per_speed_squared", "ctx_key": "parasitic_delta_C", "notes": "Delta C"},
-        {"id": "parasitic_source", "label": "source", "kind": "text", "ctx_key": "parasitic_source_v2", "notes": "Reference source"},
-        {"id": "parasitic_notes", "label": "notes", "kind": "text", "ctx_key": "parasitic_notes_v2", "notes": "Parasitic notes"},
+        {
+            "id": "parasitic_mode",
+            "label": "parasitic_mode",
+            "kind": "text",
+            "ctx_key": "parasitic_mode",
+            "notes": "Inherit / Absolute / Delta / Not used",
+        },
+        {
+            "id": "parasitic_A",
+            "label": "parasitic_A",
+            "kind": "force",
+            "ctx_key": "parasitic_A_coef_N",
+            "notes": "Parasitic A",
+        },
+        {
+            "id": "parasitic_B",
+            "label": "parasitic_B",
+            "kind": "force_per_speed",
+            "ctx_key": "parasitic_B_Npkph",
+            "notes": "Parasitic B",
+        },
+        {
+            "id": "parasitic_C",
+            "label": "parasitic_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "parasitic_C_coef_Npkph2",
+            "notes": "Parasitic C",
+        },
+        {
+            "id": "parasitic_delta_A_row",
+            "label": "delta_A",
+            "kind": "force",
+            "ctx_key": "parasitic_delta_A",
+            "notes": "Delta A",
+        },
+        {
+            "id": "parasitic_delta_B_row",
+            "label": "delta_B",
+            "kind": "force_per_speed",
+            "ctx_key": "parasitic_delta_B",
+            "notes": "Delta B",
+        },
+        {
+            "id": "parasitic_delta_C_row",
+            "label": "delta_C",
+            "kind": "force_per_speed_squared",
+            "ctx_key": "parasitic_delta_C",
+            "notes": "Delta C",
+        },
+        {
+            "id": "parasitic_source",
+            "label": "source",
+            "kind": "text",
+            "ctx_key": "parasitic_source_v2",
+            "notes": "Reference source",
+        },
+        {
+            "id": "parasitic_notes",
+            "label": "notes",
+            "kind": "text",
+            "ctx_key": "parasitic_notes_v2",
+            "notes": "Parasitic notes",
+        },
     ],
 }
 
@@ -6369,7 +8004,9 @@ def _v2_normalize_scenarios(raw_scenarios) -> list[dict]:
             label = "Baseline"
         else:
             match = re.search(r"(\d+)$", key)
-            suffix = match.group(1) if match else str(len([item for item in normalized if item.get("role") == "walked"]) + 1)
+            suffix = (
+                match.group(1) if match else str(len([item for item in normalized if item.get("role") == "walked"]) + 1)
+            )
             label = str((raw or {}).get("label") or f"Walked #{suffix}").strip() or f"Walked #{suffix}"
         normalized.append({"key": key, "label": label, "role": role})
         seen.add(key)
@@ -6463,7 +8100,9 @@ def _v2_reindex_walked_columns(scenarios: list[dict], columns: dict[str, dict]) 
         new_key = scenario_map[old_key]
         column = dict(columns.get(old_key) or {})
         old_walk_from = str(column.get("walk_from") or previous_key or "baseline")
-        remapped_walk_from = scenario_map.get(old_walk_from, previous_key if previous_key in [item["key"] for item in new_scenarios] else "baseline")
+        remapped_walk_from = scenario_map.get(
+            old_walk_from, previous_key if previous_key in [item["key"] for item in new_scenarios] else "baseline"
+        )
         if remapped_walk_from == new_key:
             remapped_walk_from = previous_key
         column["walk_from"] = remapped_walk_from or "baseline"
@@ -6485,8 +8124,12 @@ def _v2_remove_walked_column(column_id: str) -> None:
     state["preview_cache"] = {key: value for key, value in preview_cache.items() if key in valid_keys}
     state["scenarios"] = scenarios
     state["columns"] = columns
-    state["save_target"] = state.get("save_target") if str(state.get("save_target") or "") in valid_keys else valid_keys[-1]
-    state["audit_target"] = state.get("audit_target") if str(state.get("audit_target") or "") in valid_keys else valid_keys[-1]
+    state["save_target"] = (
+        state.get("save_target") if str(state.get("save_target") or "") in valid_keys else valid_keys[-1]
+    )
+    state["audit_target"] = (
+        state.get("audit_target") if str(state.get("audit_target") or "") in valid_keys else valid_keys[-1]
+    )
     metadata = dict(state.get("metadata") or {})
     if str(metadata.get("save_target") or "") not in valid_keys:
         metadata["save_target"] = state["save_target"]
@@ -6634,19 +8277,36 @@ def _v2_metadata_effective(state: dict | None = None) -> dict:
     metadata = dict(state.get("metadata") or {})
     rows = list(state.get("rows") or [])
     line_source = str(metadata.get("line_source") or "Existing VDE DB")
-    selected_row = _v2_find_row_by_id(rows, metadata.get("selected_baseline_vde_id")) if line_source == "Existing VDE DB" else None
+    selected_row = (
+        _v2_find_row_by_id(rows, metadata.get("selected_baseline_vde_id")) if line_source == "Existing VDE DB" else None
+    )
     effective = _v2_row_metadata_defaults(selected_row)
     effective["line_source"] = line_source
     effective["selected_baseline_vde_id"] = metadata.get("selected_baseline_vde_id")
-    for field_id in ("legislation", "model_year", "make", "model", "cycle", "description", "roadload_source_type", "display_units"):
+    for field_id in (
+        "legislation",
+        "model_year",
+        "make",
+        "model",
+        "cycle",
+        "description",
+        "roadload_source_type",
+        "display_units",
+    ):
         value = metadata.get(field_id)
         if value not in (None, ""):
             effective[field_id] = value
     if not str(effective.get("cycle") or "").strip():
-        effective["cycle"] = str(default_cycle_for_legislation(str(effective.get("legislation") or "EPA")) or "").strip()
+        effective["cycle"] = str(
+            default_cycle_for_legislation(str(effective.get("legislation") or "EPA")) or ""
+        ).strip()
     if not str(effective.get("roadload_source_type") or "").strip():
-        effective["roadload_source_type"] = "Baseline ABC" if line_source == "Existing VDE DB" else "From test coastdown"
-    effective["display_units"] = str(effective.get("display_units") or normalize_unit_system(st.session_state.get("unit_system") or "Metric"))
+        effective["roadload_source_type"] = (
+            "Baseline ABC" if line_source == "Existing VDE DB" else "From test coastdown"
+        )
+    effective["display_units"] = str(
+        effective.get("display_units") or normalize_unit_system(st.session_state.get("unit_system") or "Metric")
+    )
     effective["selected_row"] = selected_row
     effective["selected_baseline_label"] = _v2_row_label(selected_row) if selected_row else ""
     return effective
@@ -6661,14 +8321,19 @@ def _v2_metadata_status() -> tuple[str, str]:
         effective.get("model"),
     ]
     filled = sum(1 for value in required if value not in (None, "", 0))
-    detail = " | ".join(
-        part for part in [
-            str(effective.get("make") or "").strip(),
-            str(effective.get("model") or "").strip(),
-            str(effective.get("model_year") or "").strip(),
-            str(effective.get("legislation") or "").strip(),
-        ] if part
-    ) or "Metadata pending"
+    detail = (
+        " | ".join(
+            part
+            for part in [
+                str(effective.get("make") or "").strip(),
+                str(effective.get("model") or "").strip(),
+                str(effective.get("model_year") or "").strip(),
+                str(effective.get("legislation") or "").strip(),
+            ]
+            if part
+        )
+        or "Metadata pending"
+    )
     if filled == 0:
         return "Pending", detail
     if filled < len(required):
@@ -6708,7 +8373,10 @@ def _v2_state() -> dict:
         normalized_columns[key] = column
         previous_key = key
     metadata = dict(state.get("metadata") or {})
-    metadata.setdefault("line_source", str(baseline.get("line_source") or ("Existing VDE DB" if default_baseline_id else "New test ABC_TOTAL")))
+    metadata.setdefault(
+        "line_source",
+        str(baseline.get("line_source") or ("Existing VDE DB" if default_baseline_id else "New test ABC_TOTAL")),
+    )
     if metadata["line_source"] == "New test / New ABC_TOTAL line":
         metadata["line_source"] = "New test ABC_TOTAL"
     if metadata.get("selected_baseline_vde_id") in (None, "") and default_baseline_id is not None:
@@ -6720,14 +8388,18 @@ def _v2_state() -> dict:
     metadata.setdefault("display_units", normalize_unit_system(st.session_state.get("unit_system") or "Metric"))
     metadata.setdefault("save_target", str(state.get("save_target") or _v2_last_column_id({"scenarios": scenarios})))
     baseline["line_source"] = str(metadata.get("line_source") or baseline.get("line_source") or "Existing VDE DB")
-    baseline["selected_vde_id"] = metadata.get("selected_baseline_vde_id") if baseline["line_source"] == "Existing VDE DB" else None
+    baseline["selected_vde_id"] = (
+        metadata.get("selected_baseline_vde_id") if baseline["line_source"] == "Existing VDE DB" else None
+    )
     state["columns"] = {key: normalized_columns.get(key, {"direct": {}}) for key in scenario_keys}
     state["metadata"] = metadata
     state["rows"] = rows
     state.setdefault("menu", VDE_WORKBOOK_V2_MENUS[0])
     if str(metadata.get("save_target") or "") not in scenario_keys:
         metadata["save_target"] = _v2_last_column_id({"scenarios": scenarios})
-    state["save_target"] = str(metadata.get("save_target") or state.get("save_target") or _v2_last_column_id({"scenarios": scenarios}))
+    state["save_target"] = str(
+        metadata.get("save_target") or state.get("save_target") or _v2_last_column_id({"scenarios": scenarios})
+    )
     audit_target = str(state.get("audit_target") or _v2_last_column_id({"scenarios": scenarios}))
     if audit_target not in scenario_keys:
         audit_target = _v2_last_column_id({"scenarios": scenarios})
@@ -6778,7 +8450,9 @@ def _v2_format_value(value, kind: str) -> str:
     if kind == "force_per_speed_squared":
         return _display_quantity_text(value, "force_per_speed_squared", unavailable="")
     if kind == "rrc":
-        return format_quantity(value, "rrc", _current_unit_system(), include_unit=False, unavailable="", format_str="%.3f")
+        return format_quantity(
+            value, "rrc", _current_unit_system(), include_unit=False, unavailable="", format_str="%.3f"
+        )
     if kind == "int":
         numeric = to_float(value)
         return "" if numeric is None else str(int(numeric))
@@ -6985,7 +8659,9 @@ def _v2_apply_mass_intention(effective: dict, *, inherited: dict | None = None) 
             vehicle_mass_at_gcwr = gcwr_mass - trailer_weight
             trailer_abc_complete = all(value is not None for value in (trailer_a, trailer_b, trailer_c))
             if trailer_source == "Trailer DB":
-                trailer_roadload_status = "OK" if str(effective.get("trailer_code") or "").strip() and trailer_abc_complete else "Review"
+                trailer_roadload_status = (
+                    "OK" if str(effective.get("trailer_code") or "").strip() and trailer_abc_complete else "Review"
+                )
             elif trailer_source == "Manual ABC":
                 trailer_roadload_status = "OK" if trailer_abc_complete else "Review"
             else:
@@ -7063,7 +8739,14 @@ def _v2_effective_state(column_id: str, *, _stack: tuple[str, ...] = ()) -> dict
     if column_id == "baseline":
         baseline = dict(columns.get("baseline") or {})
         if str(baseline.get("line_source") or "Existing VDE DB") == "Existing VDE DB":
-            row = next((item for item in state.get("rows") or [] if int(item.get("id")) == int(baseline.get("selected_vde_id") or 0)), None)
+            row = next(
+                (
+                    item
+                    for item in state.get("rows") or []
+                    if int(item.get("id")) == int(baseline.get("selected_vde_id") or 0)
+                ),
+                None,
+            )
             effective = _v2_row_to_effective_state(row or {})
         else:
             effective = {
@@ -7075,7 +8758,9 @@ def _v2_effective_state(column_id: str, *, _stack: tuple[str, ...] = ()) -> dict
                 "proposal_effective": "",
             }
         effective["line_source"] = str(metadata.get("line_source") or effective.get("line_source") or "Existing VDE DB")
-        effective["baseline_selector"] = str(metadata.get("selected_baseline_label") or effective.get("baseline_selector") or "")
+        effective["baseline_selector"] = str(
+            metadata.get("selected_baseline_label") or effective.get("baseline_selector") or ""
+        )
         for field_id in ("legislation", "model_year", "make", "model", "cycle"):
             if metadata.get(field_id) not in (None, "", 0):
                 effective[field_id] = metadata.get(field_id)
@@ -7085,7 +8770,9 @@ def _v2_effective_state(column_id: str, *, _stack: tuple[str, ...] = ()) -> dict
             parsed = _v2_parse_value(raw_value, str(spec.get("kind") or "text"))
             effective[field_id] = parsed if parsed is not None else ""
         effective["description"] = str(effective.get("description") or "")
-        effective["proposal_effective"] = str(effective.get("proposal_direct") or effective.get("proposal_effective") or "").strip()
+        effective["proposal_effective"] = str(
+            effective.get("proposal_direct") or effective.get("proposal_effective") or ""
+        ).strip()
         if str(metadata.get("description") or "").strip() and not str(effective.get("proposal_direct") or "").strip():
             effective["proposal_effective"] = str(metadata.get("description") or "").strip()
         effective["save_target"] = "Selected" if str(state.get("save_target") or "") == column_id else ""
@@ -7130,7 +8817,11 @@ def _v2_column_status(column_id: str) -> tuple[str, str]:
     effective = _v2_effective_state(column_id)
     if column_id == "baseline":
         metadata_status, metadata_detail = _v2_metadata_status()
-        if str(effective.get("line_source") or "").startswith("Existing") and effective.get("vde_id") not in (None, "", "New / Insert"):
+        if str(effective.get("line_source") or "").startswith("Existing") and effective.get("vde_id") not in (
+            None,
+            "",
+            "New / Insert",
+        ):
             return "OK", "Loaded from VDE DB"
         if metadata_status == "Defined":
             return "Ready", metadata_detail
@@ -7145,7 +8836,12 @@ def _v2_column_status(column_id: str) -> tuple[str, str]:
         return "Review", "Proposal missing"
     if str(effective.get("mass_rule_status") or "").strip() in {"Missing", "Review"}:
         return str(effective.get("mass_rule_status")), str(effective.get("mass_rule_notes") or "Mass rule needs review")
-    required = [effective.get("legislation"), effective.get("model_year"), effective.get("make"), effective.get("model")]
+    required = [
+        effective.get("legislation"),
+        effective.get("model_year"),
+        effective.get("make"),
+        effective.get("model"),
+    ]
     if any(value in (None, "", 0) for value in required):
         return "Missing", "Metadata incomplete"
     return "Ready", "Effective snapshot resolved"
@@ -7161,24 +8857,41 @@ def _v2_domain_statuses(column_id: str, preview: dict | None = None) -> dict[str
     state = _v2_state()
     workbook_detail = metadata_detail
     if column_id == "baseline":
-        walked_count = sum(1 for col_id in _v2_walked_column_ids(state) if dict((state.get("columns") or {}).get(col_id) or {}).get("direct"))
+        walked_count = sum(
+            1
+            for col_id in _v2_walked_column_ids(state)
+            if dict((state.get("columns") or {}).get(col_id) or {}).get("direct")
+        )
         selector_hint = str(_v2_metadata_effective(state).get("selected_baseline_label") or "Baseline pending")
         workbook_detail = f"{selector_hint} | {walked_count} requested proposal(s)"
-    mass_status = "OK" if str(effective.get("mass_rule_status") or "").strip() in {"Ready", "OK"} else str(effective.get("mass_rule_status") or "Pending")
+    mass_status = (
+        "OK"
+        if str(effective.get("mass_rule_status") or "").strip() in {"Ready", "OK"}
+        else str(effective.get("mass_rule_status") or "Pending")
+    )
     mass_detail = str(effective.get("mass_rule_notes") or effective.get("mass_intention") or "Pending")
 
     tire_status = "OK"
     tire_detail = str(effective.get("tire_mode") or "Inherited")
-    if str(effective.get("tire_code") or "").strip() and (effective.get("psi_front") in (None, "") or effective.get("psi_rear") in (None, "")):
+    if str(effective.get("tire_code") or "").strip() and (
+        effective.get("psi_front") in (None, "") or effective.get("psi_rear") in (None, "")
+    ):
         tire_status, tire_detail = "Review", "Tire changed with inherited pressure"
 
     transmission_status = "OK" if str(trans.get("status") or "").lower() == "available" else "Review"
     transmission_detail = "NET available" if transmission_status == "OK" else "NET pending / missing losses"
 
-    brake_status = "OK" if effective.get("brake_A") not in (None, "") or str(effective.get("brake_mode") or "").strip() in {"", "Inherit"} else "Pending"
+    brake_status = (
+        "OK"
+        if effective.get("brake_A") not in (None, "")
+        or str(effective.get("brake_mode") or "").strip() in {"", "Inherit"}
+        else "Pending"
+    )
     axle_status = "OK" if str(effective.get("axle_hub_mode") or "").strip() not in {"Blocked"} else "Blocked"
     parasitic_status = "OK" if str(effective.get("parasitic_mode") or "").strip() not in {"Blocked"} else "Blocked"
-    preview_status = "Ready" if preview_ok and vde_net.get("mj_per_km") is not None else ("Review" if preview_ok else "Pending")
+    preview_status = (
+        "Ready" if preview_ok and vde_net.get("mj_per_km") is not None else ("Review" if preview_ok else "Pending")
+    )
     preview_detail = "Preview resolved" if preview_ok else "Preview pending"
 
     return {
@@ -7245,13 +8958,19 @@ def _v2_state_to_ctx(column_id: str) -> dict:
         ctx["test_mass_kg"] = effective_test_mass
     ctx["tire_load_mass_basis"] = "TEST_MASS"
 
-    ctx["legislation"] = str(metadata.get("legislation") or effective.get("legislation") or ctx.get("legislation") or "EPA")
+    ctx["legislation"] = str(
+        metadata.get("legislation") or effective.get("legislation") or ctx.get("legislation") or "EPA"
+    )
     if metadata.get("model_year") not in (None, "", 0):
         ctx["year"] = int(to_float(metadata.get("model_year"), ctx.get("year", 2024)) or 2024)
     ctx["make"] = str(metadata.get("make") or effective.get("make") or ctx.get("make") or "")
     ctx["model"] = str(metadata.get("model") or effective.get("model") or ctx.get("model") or "")
-    ctx["cycle_name"] = str(metadata.get("cycle") or effective.get("cycle") or current_ctx.get("cycle_name") or "Pending")
-    ctx["notes"] = str(effective.get("proposal_effective") or metadata.get("description") or effective.get("description") or "")
+    ctx["cycle_name"] = str(
+        metadata.get("cycle") or effective.get("cycle") or current_ctx.get("cycle_name") or "Pending"
+    )
+    ctx["notes"] = str(
+        effective.get("proposal_effective") or metadata.get("description") or effective.get("description") or ""
+    )
     if effective.get("CdA") not in (None, ""):
         ctx["aero_C_coef_Npkph2"] = 0.5 * 1.2 * float(to_float(effective.get("CdA"), 0.0) or 0.0) * (1 / 3.6) ** 2
     return ctx
@@ -7306,25 +9025,96 @@ def _v2_render_context_header() -> None:
         baseline_legislation = str(baseline.get("legislation") or metadata.get("legislation") or "Pending")
         etw_label = "EPA ETW / TWC" if baseline_legislation.upper() == "EPA" else "Reference test mass"
         items = [
-            ("Vehicle", " | ".join(part for part in [str(baseline.get("make") or metadata.get("make") or ""), str(baseline.get("model") or metadata.get("model") or ""), str(baseline.get("model_year") or metadata.get("model_year") or "")] if part) or "Pending"),
+            (
+                "Vehicle",
+                " | ".join(
+                    part
+                    for part in [
+                        str(baseline.get("make") or metadata.get("make") or ""),
+                        str(baseline.get("model") or metadata.get("model") or ""),
+                        str(baseline.get("model_year") or metadata.get("model_year") or ""),
+                    ]
+                    if part
+                )
+                or "Pending",
+            ),
             ("Baseline VDE ID", str(baseline.get("vde_id") or metadata.get("selected_baseline_vde_id") or "Pending")),
             ("Legislation", baseline_legislation),
             ("Cycle", str(baseline.get("cycle") or metadata.get("cycle") or "Pending")),
-            ("Mass basis", str(baseline.get("vde_mass_basis") or baseline.get("test_mass_basis") or baseline.get("mass_intention") or "Pending")),
+            (
+                "Mass basis",
+                str(
+                    baseline.get("vde_mass_basis")
+                    or baseline.get("test_mass_basis")
+                    or baseline.get("mass_intention")
+                    or "Pending"
+                ),
+            ),
             ("Curb / base mass", _v2_format_value(baseline.get("curb_mass_kg"), "mass") or "-"),
-            (etw_label, _v2_format_value(baseline.get("inertia_class") if baseline_legislation.upper() == "EPA" else baseline.get("test_mass_kg"), "mass") or "-"),
-            ("Resolved VDE test mass", _v2_format_value(baseline.get("effective_test_mass_kg") or baseline.get("test_mass_kg"), "mass") or "-"),
-            ("Roadload / ABC source", str(baseline.get("roadload_source_type") or metadata.get("roadload_source_type") or ("Baseline ABC" if str(metadata.get("line_source") or "").startswith("Existing") else "New ABC_TOTAL line"))),
-            ("ABC_TOTAL A/B/C", " / ".join(_v2_format_value(baseline.get(field), "float") or "-" for field in ["ABC_TOTAL_A", "ABC_TOTAL_B", "ABC_TOTAL_C"])),
+            (
+                etw_label,
+                _v2_format_value(
+                    baseline.get("inertia_class")
+                    if baseline_legislation.upper() == "EPA"
+                    else baseline.get("test_mass_kg"),
+                    "mass",
+                )
+                or "-",
+            ),
+            (
+                "Resolved VDE test mass",
+                _v2_format_value(baseline.get("effective_test_mass_kg") or baseline.get("test_mass_kg"), "mass") or "-",
+            ),
+            (
+                "Roadload / ABC source",
+                str(
+                    baseline.get("roadload_source_type")
+                    or metadata.get("roadload_source_type")
+                    or (
+                        "Baseline ABC"
+                        if str(metadata.get("line_source") or "").startswith("Existing")
+                        else "New ABC_TOTAL line"
+                    )
+                ),
+            ),
+            (
+                "ABC_TOTAL A/B/C",
+                " / ".join(
+                    _v2_format_value(baseline.get(field), "float") or "-"
+                    for field in ["ABC_TOTAL_A", "ABC_TOTAL_B", "ABC_TOTAL_C"]
+                ),
+            ),
             ("NET status", "available" if baseline_net.get("mj_per_km") is not None else "unavailable"),
             ("Save status", save_status),
         ]
     else:
         items = [
-            ("Vehicle", " | ".join(part for part in [str(metadata.get("make") or ""), str(metadata.get("model") or ""), str(metadata.get("model_year") or "")] if part) or "Pending"),
+            (
+                "Vehicle",
+                " | ".join(
+                    part
+                    for part in [
+                        str(metadata.get("make") or ""),
+                        str(metadata.get("model") or ""),
+                        str(metadata.get("model_year") or ""),
+                    ]
+                    if part
+                )
+                or "Pending",
+            ),
             ("Cycle", str(metadata.get("cycle") or effective.get("cycle") or "standard / pending")),
             ("Mass basis", str(effective.get("mass_intention") or "Pending")),
-            ("Roadload / ABC Source", str(metadata.get("roadload_source_type") or ("Baseline ABC" if str(metadata.get("line_source") or "").startswith("Existing") else "New ABC_TOTAL line"))),
+            (
+                "Roadload / ABC Source",
+                str(
+                    metadata.get("roadload_source_type")
+                    or (
+                        "Baseline ABC"
+                        if str(metadata.get("line_source") or "").startswith("Existing")
+                        else "New ABC_TOTAL line"
+                    )
+                ),
+            ),
             ("NET", "available" if vde_net.get("mj_per_km") is not None else "unavailable"),
             ("Save", save_status),
         ]
@@ -7340,9 +9130,13 @@ def _v2_render_context_header() -> None:
     st.markdown(f"<div class='vde-context-strip'>{body}</div>", unsafe_allow_html=True)
     walked_count = len(_v2_walked_column_ids())
     if _v2_state_key() == VDE_WORKBOOK_V21_STATE_KEY:
-        st.caption(f"Scenario Workbook keeps Baseline plus {walked_count} requested proposal(s) side by side while the proposal matrix stays global.")
+        st.caption(
+            f"Scenario Workbook keeps Baseline plus {walked_count} requested proposal(s) side by side while the proposal matrix stays global."
+        )
     else:
-        st.caption(f"Workbook v2 keeps Baseline plus {walked_count} walked column(s) side by side while the active menu uses a lightweight grid.")
+        st.caption(
+            f"Workbook v2 keeps Baseline plus {walked_count} walked column(s) side by side while the active menu uses a lightweight grid."
+        )
 
 
 def _v2_render_status_bar() -> None:
@@ -7358,10 +9152,7 @@ def _v2_render_status_bar() -> None:
 def _v2_workbook_column_names(state: dict | None = None) -> dict[str, str]:
     state = state or st.session_state.get(_v2_state_key())
     scenarios = _v2_normalize_scenarios((state or {}).get("scenarios") or _v2_default_scenarios())
-    return {
-        str(item["key"]): str(item["label"])
-        for item in scenarios
-    }
+    return {str(item["key"]): str(item["label"]) for item in scenarios}
 
 
 def _ppe_column_label(column_id: str) -> str:
@@ -7376,10 +9167,7 @@ def _ppe_column_label(column_id: str) -> str:
 
 def _v21_request_column_labels(state: dict | None = None) -> dict[str, str]:
     labels = _v2_workbook_column_names(state)
-    return {
-        column_id: _ppe_column_label(column_id)
-        for column_id in labels
-    }
+    return {column_id: _ppe_column_label(column_id) for column_id in labels}
 
 
 def _v21_display_column_label(column_id: str, state: dict | None = None, *, baseline_printed: bool = False) -> str:
@@ -7396,18 +9184,20 @@ def _v21_render_context_header() -> None:
     state = _v2_state()
     metadata = dict(_v2_metadata_effective(state) or {})
     baseline = dict(_v2_effective_state("baseline") or {})
-    vehicle = " | ".join(
-        part
-        for part in [
-            str(baseline.get("make") or metadata.get("make") or ""),
-            str(baseline.get("model") or metadata.get("model") or ""),
-            str(baseline.get("model_year") or metadata.get("model_year") or ""),
-        ]
-        if part
-    ) or "Pending"
+    vehicle = (
+        " | ".join(
+            part
+            for part in [
+                str(baseline.get("make") or metadata.get("make") or ""),
+                str(baseline.get("model") or metadata.get("model") or ""),
+                str(baseline.get("model_year") or metadata.get("model_year") or ""),
+            ]
+            if part
+        )
+        or "Pending"
+    )
     abc_total = " / ".join(
-        _v2_format_value(baseline.get(field), "float") or "-"
-        for field in ["ABC_TOTAL_A", "ABC_TOTAL_B", "ABC_TOTAL_C"]
+        _v2_format_value(baseline.get(field), "float") or "-" for field in ["ABC_TOTAL_A", "ABC_TOTAL_B", "ABC_TOTAL_C"]
     )
     net_available = any(
         baseline.get(field) not in (None, "")
@@ -7424,9 +9214,17 @@ def _v21_render_context_header() -> None:
         (
             "Test mass / basis",
             (
-                (_v2_format_value(baseline.get("effective_test_mass_kg") or baseline.get("test_mass_kg"), "mass") or "-")
+                (
+                    _v2_format_value(baseline.get("effective_test_mass_kg") or baseline.get("test_mass_kg"), "mass")
+                    or "-"
+                )
                 + " / "
-                + str(baseline.get("vde_mass_basis") or baseline.get("test_mass_basis") or baseline.get("mass_intention") or "Pending")
+                + str(
+                    baseline.get("vde_mass_basis")
+                    or baseline.get("test_mass_basis")
+                    or baseline.get("mass_intention")
+                    or "Pending"
+                )
             ),
         ),
         ("ABC_TOTAL A/B/C", abc_total),
@@ -7445,10 +9243,22 @@ def _v21_render_context_header() -> None:
     with st.expander("Baseline details", expanded=False):
         detail_rows = [
             {"field": "Legislation", "value": str(baseline.get("legislation") or metadata.get("legislation") or "-")},
-            {"field": "Roadload source", "value": str(baseline.get("roadload_source_type") or metadata.get("roadload_source_type") or "-")},
-            {"field": "Curb mass", "value": _v2_format_value(baseline.get("curb_mass_kg") or baseline.get("mass_kg"), "mass") or "-"},
-            {"field": "EPA ETW / TWC", "value": _v2_format_value(baseline.get("inertia_class") or baseline.get("TWC_kg"), "mass") or "-"},
-            {"field": "Reference line", "value": str(metadata.get("selected_baseline_label") or baseline.get("baseline_selector") or "-")},
+            {
+                "field": "Roadload source",
+                "value": str(baseline.get("roadload_source_type") or metadata.get("roadload_source_type") or "-"),
+            },
+            {
+                "field": "Curb mass",
+                "value": _v2_format_value(baseline.get("curb_mass_kg") or baseline.get("mass_kg"), "mass") or "-",
+            },
+            {
+                "field": "EPA ETW / TWC",
+                "value": _v2_format_value(baseline.get("inertia_class") or baseline.get("TWC_kg"), "mass") or "-",
+            },
+            {
+                "field": "Reference line",
+                "value": str(metadata.get("selected_baseline_label") or baseline.get("baseline_selector") or "-"),
+            },
         ]
         render_vde_workbook_table(
             pd.DataFrame(detail_rows),
@@ -7466,12 +9276,34 @@ def _v2_mass_field_display_override(effective: dict, field_id: str):
             return "not used"
         if effective.get("payload_display_kg") in (None, ""):
             return "review"
-    if field_id in {"GCWR_kg", "trailer_code", "trailer_weight_kg", "trailer_roadload_source", "trailer_A", "trailer_B", "trailer_C", "vehicle_mass_at_gcwr", "trailer_roadload_status"} and mode != "GCWR":
+    if (
+        field_id
+        in {
+            "GCWR_kg",
+            "trailer_code",
+            "trailer_weight_kg",
+            "trailer_roadload_source",
+            "trailer_A",
+            "trailer_B",
+            "trailer_C",
+            "vehicle_mass_at_gcwr",
+            "trailer_roadload_status",
+        }
+        and mode != "GCWR"
+    ):
         return "not used"
     if field_id == "TML_kg" and mode != "WLTP_TML":
-        return "not used" if str(effective.get("legislation") or "").strip().upper() != "WLTP" else ("unavailable" if effective.get("TML_kg") in (None, "") else None)
+        return (
+            "not used"
+            if str(effective.get("legislation") or "").strip().upper() != "WLTP"
+            else ("unavailable" if effective.get("TML_kg") in (None, "") else None)
+        )
     if field_id == "TMH_kg" and mode != "WLTP_TMH":
-        return "not used" if str(effective.get("legislation") or "").strip().upper() != "WLTP" else ("unavailable" if effective.get("TMH_kg") in (None, "") else None)
+        return (
+            "not used"
+            if str(effective.get("legislation") or "").strip().upper() != "WLTP"
+            else ("unavailable" if effective.get("TMH_kg") in (None, "") else None)
+        )
     if field_id == "TWC_kg" and effective.get("TWC_kg") in (None, ""):
         return "unavailable"
     return None
@@ -7575,7 +9407,9 @@ def _v2_build_field_oriented_editor_df(specs: list[dict]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _v2_apply_field_oriented_editor_df(editor_df: pd.DataFrame, specs: list[dict], *, scenario_workbook: bool = False) -> None:
+def _v2_apply_field_oriented_editor_df(
+    editor_df: pd.DataFrame, specs: list[dict], *, scenario_workbook: bool = False
+) -> None:
     state = _v2_state()
     columns = dict(state.get("columns") or {})
     metadata = dict(state.get("metadata") or {})
@@ -7653,7 +9487,21 @@ def _v2_apply_field_oriented_editor_df(editor_df: pd.DataFrame, specs: list[dict
                 column["walk_from"] = walk_from if walk_from in allowed_walk_from else ""
                 columns[column_id] = column
                 continue
-            if scenario_workbook and column_id == "baseline" and field_id in {"description", "legislation", "model_year", "make", "model", "cycle", "display_units", "roadload_source_type"}:
+            if (
+                scenario_workbook
+                and column_id == "baseline"
+                and field_id
+                in {
+                    "description",
+                    "legislation",
+                    "model_year",
+                    "make",
+                    "model",
+                    "cycle",
+                    "display_units",
+                    "roadload_source_type",
+                }
+            ):
                 if field_id == "model_year":
                     parsed_year = _v2_parse_value(raw_value, kind)
                     metadata["model_year"] = parsed_year
@@ -7688,7 +9536,9 @@ def _v2_apply_field_oriented_editor_df(editor_df: pd.DataFrame, specs: list[dict
     _v2_set_state(state)
 
 
-def _v2_field_config(spec: dict, *, section_key: str, scenario_key: str | None = None, state: dict | None = None) -> dict:
+def _v2_field_config(
+    spec: dict, *, section_key: str, scenario_key: str | None = None, state: dict | None = None
+) -> dict:
     field_id = str(spec["id"])
     kind = str(spec.get("kind") or "text")
     current_state = state or _v2_state()
@@ -7742,7 +9592,20 @@ def _v2_cell_class_name(text: str) -> str:
         return "is-missing"
     if any(token in normalized for token in ["review", "pending", "stale", "partial"]):
         return "is-review"
-    if any(token in normalized for token in ["ok", "ready", "defined", "selected", "loaded", "current", "saved available", "draft available", "saved"]):
+    if any(
+        token in normalized
+        for token in [
+            "ok",
+            "ready",
+            "defined",
+            "selected",
+            "loaded",
+            "current",
+            "saved available",
+            "draft available",
+            "saved",
+        ]
+    ):
         return "is-ok"
     if any(token in normalized for token in ["calculated", "new / insert", "not used", "unavailable"]):
         return "is-neutral"
@@ -7848,7 +9711,11 @@ def _vde_cell_class(column_name, value) -> str:
         classes.append("is-neutral")
     if normalized_text.startswith("inherited from ") or normalized_text in {"inherit", "inherited"}:
         classes.append("is-inherit")
-    if normalized_text.startswith("prop #") or normalized_column in {"proposal direct", "field / proposal"} and normalized_text.startswith("prop #"):
+    if (
+        normalized_text.startswith("prop #")
+        or normalized_column in {"proposal direct", "field / proposal"}
+        and normalized_text.startswith("prop #")
+    ):
         classes.append("is-direct")
     return " ".join(dict.fromkeys(item for item in classes if item))
 
@@ -7871,7 +9738,11 @@ def render_vde_workbook_table(df, *, title: str | None = None, table_id: str | N
             cell_class = _vde_cell_class(column_name, display_text)
             if index == 0:
                 cell_class = f"{cell_class} is-field".strip()
-            if str(column_name).strip().lower() == "notes" or index == last_index and str(column_name).strip().lower() in {"notes", "detail"}:
+            if (
+                str(column_name).strip().lower() == "notes"
+                or index == last_index
+                and str(column_name).strip().lower() in {"notes", "detail"}
+            ):
                 cell_class = f"{cell_class} is-notes".strip()
             chip_class = _v2_cell_class_name(display_text)
             if "is-direct" in cell_class and chip_class in {"", None}:
@@ -7918,7 +9789,11 @@ def _v2_render_light_workbook_table(section_key: str, specs: list[dict]) -> None
 
 
 def _v2_apply_single_field_value(section_key: str, scenario_key: str, field_id: str, raw_value) -> None:
-    specs = VDE_WORKBOOK_V2_MATRIX_SPECS if section_key == "Scenario Workbook" else list(VDE_WORKBOOK_V2_SECTION_SPECS.get(section_key) or [])
+    specs = (
+        VDE_WORKBOOK_V2_MATRIX_SPECS
+        if section_key == "Scenario Workbook"
+        else list(VDE_WORKBOOK_V2_SECTION_SPECS.get(section_key) or [])
+    )
     spec = next((item for item in specs if str(item["id"]) == field_id), None)
     if not spec:
         return
@@ -7932,7 +9807,9 @@ def _v2_apply_single_field_value(section_key: str, scenario_key: str, field_id: 
     raw_text = "" if raw_value is None else str(raw_value).strip()
 
     if field_id == "save_target":
-        state["save_target"] = _v2_label_to_column_id(raw_text) if raw_text else state.get("save_target", _v2_last_column_id(state))
+        state["save_target"] = (
+            _v2_label_to_column_id(raw_text) if raw_text else state.get("save_target", _v2_last_column_id(state))
+        )
         metadata["save_target"] = state["save_target"]
         state["metadata"] = metadata
         _v2_set_state(state)
@@ -7995,7 +9872,21 @@ def _v2_apply_single_field_value(section_key: str, scenario_key: str, field_id: 
         state["columns"] = columns
         _v2_set_state(state)
         return
-    if section_key == "Scenario Workbook" and scenario_key == "baseline" and field_id in {"description", "legislation", "model_year", "make", "model", "cycle", "display_units", "roadload_source_type"}:
+    if (
+        section_key == "Scenario Workbook"
+        and scenario_key == "baseline"
+        and field_id
+        in {
+            "description",
+            "legislation",
+            "model_year",
+            "make",
+            "model",
+            "cycle",
+            "display_units",
+            "roadload_source_type",
+        }
+    ):
         parsed = _v2_parse_value(raw_value, kind)
         if field_id == "display_units":
             metadata["display_units"] = raw_text or metadata.get("display_units") or "Metric"
@@ -8053,7 +9944,9 @@ def _v2_render_light_editor_panel(section_key: str, specs: list[dict]) -> None:
         "Select field",
         field_options,
         index=field_options.index(current_field) if current_field in field_options else 0,
-        format_func=lambda value: next((str(spec.get('label') or value) for spec in specs if str(spec['id']) == value), value),
+        format_func=lambda value: next(
+            (str(spec.get("label") or value) for spec in specs if str(spec["id"]) == value), value
+        ),
         key=f"v2_{section_key}_field",
     )
     if not chosen_field:
@@ -8065,7 +9958,12 @@ def _v2_render_light_editor_panel(section_key: str, specs: list[dict]) -> None:
     value_container = st.container()
     new_value = current_display
     if not config["editable"]:
-        value_container.text_input("Value", value=str(current_display), disabled=True, key=f"v2_{section_key}_{chosen_scenario}_{chosen_field}_readonly")
+        value_container.text_input(
+            "Value",
+            value=str(current_display),
+            disabled=True,
+            key=f"v2_{section_key}_{chosen_scenario}_{chosen_field}_readonly",
+        )
         st.info("Calculated field.")
         return
     if config["type"] == "select":
@@ -8166,7 +10064,9 @@ def _v2_render_form_cell(*, section_key: str, scenario_key: str, spec: dict, cur
     )
 
 
-def _v2_render_lightweight_workbook_grid(section_key: str, specs: list[dict], *, scenario_workbook: bool = False) -> None:
+def _v2_render_lightweight_workbook_grid(
+    section_key: str, specs: list[dict], *, scenario_workbook: bool = False
+) -> None:
     _v2_render_light_workbook_styles()
     section_df = _v2_build_field_oriented_editor_df(specs)
     row_lookup = {str(row.get("field") or ""): row for row in section_df.to_dict(orient="records")}
@@ -8230,7 +10130,9 @@ def _v2_render_metadata_menu() -> None:
         line_source = row1[0].selectbox(
             "Line source",
             ["Existing VDE DB", "New test ABC_TOTAL"],
-            index=["Existing VDE DB", "New test ABC_TOTAL"].index(str(metadata.get("line_source") or "Existing VDE DB")) if str(metadata.get("line_source") or "Existing VDE DB") in ["Existing VDE DB", "New test ABC_TOTAL"] else 0,
+            index=["Existing VDE DB", "New test ABC_TOTAL"].index(str(metadata.get("line_source") or "Existing VDE DB"))
+            if str(metadata.get("line_source") or "Existing VDE DB") in ["Existing VDE DB", "New test ABC_TOTAL"]
+            else 0,
         )
         selected_id = row1[1].number_input(
             "selected_baseline_vde_id",
@@ -8242,14 +10144,18 @@ def _v2_render_metadata_menu() -> None:
         display_units = row1[2].selectbox(
             "display_units",
             ["Metric", "US customary"],
-            index=["Metric", "US customary"].index(str(metadata.get("display_units") or "Metric")) if str(metadata.get("display_units") or "Metric") in ["Metric", "US customary"] else 0,
+            index=["Metric", "US customary"].index(str(metadata.get("display_units") or "Metric"))
+            if str(metadata.get("display_units") or "Metric") in ["Metric", "US customary"]
+            else 0,
         )
 
         row2 = st.columns(4)
         legislation = row2[0].selectbox(
             "legislation",
             ["", "EPA", "WLTP", "BRA"],
-            index=["", "EPA", "WLTP", "BRA"].index(str(metadata.get("legislation") or "")) if str(metadata.get("legislation") or "") in ["", "EPA", "WLTP", "BRA"] else 0,
+            index=["", "EPA", "WLTP", "BRA"].index(str(metadata.get("legislation") or ""))
+            if str(metadata.get("legislation") or "") in ["", "EPA", "WLTP", "BRA"]
+            else 0,
         )
         model_year = row2[1].number_input(
             "model_year",
@@ -8262,12 +10168,18 @@ def _v2_render_metadata_menu() -> None:
 
         row3 = st.columns(4)
         cycle = row3[0].text_input("cycle", value=str(metadata.get("cycle") or ""))
-        description = row3[1].text_input("description / baseline proposal label", value=str(metadata.get("description") or ""))
-        roadload_source_type = row3[2].text_input("roadload source type", value=str(metadata.get("roadload_source_type") or ""))
+        description = row3[1].text_input(
+            "description / baseline proposal label", value=str(metadata.get("description") or "")
+        )
+        roadload_source_type = row3[2].text_input(
+            "roadload source type", value=str(metadata.get("roadload_source_type") or "")
+        )
         save_target = row3[3].selectbox(
             "save/update target",
             list(_v2_column_ids(state)),
-            index=list(_v2_column_ids(state)).index(str(state.get("save_target") or _v2_last_column_id(state))) if str(state.get("save_target") or _v2_last_column_id(state)) in _v2_column_ids(state) else max(len(_v2_column_ids(state)) - 1, 0),
+            index=list(_v2_column_ids(state)).index(str(state.get("save_target") or _v2_last_column_id(state)))
+            if str(state.get("save_target") or _v2_last_column_id(state)) in _v2_column_ids(state)
+            else max(len(_v2_column_ids(state)) - 1, 0),
             format_func=lambda value: _v2_column_label(value, state),
         )
 
@@ -8288,7 +10200,9 @@ def _v2_render_metadata_menu() -> None:
         next_metadata["roadload_source_type"] = str(roadload_source_type).strip()
         next_metadata["save_target"] = save_target
         if line_source == "Existing VDE DB":
-            selected_row = _v2_find_row_by_id(raw_state.get("rows") or [], next_metadata.get("selected_baseline_vde_id"))
+            selected_row = _v2_find_row_by_id(
+                raw_state.get("rows") or [], next_metadata.get("selected_baseline_vde_id")
+            )
             if selected_row:
                 auto_defaults = _v2_row_metadata_defaults(selected_row)
                 for field_id in ("legislation", "model_year", "make", "model", "cycle"):
@@ -8315,8 +10229,12 @@ def _v2_render_db_browser() -> None:
     filter_cols = st.columns(4)
     make_filter = filter_cols[0].text_input("Filter make", value=str(st.session_state.get("v2_db_browser_make", "")))
     model_filter = filter_cols[1].text_input("Filter model", value=str(st.session_state.get("v2_db_browser_model", "")))
-    year_filter = filter_cols[2].text_input("Filter model_year", value=str(st.session_state.get("v2_db_browser_year", "")))
-    legislation_filter = filter_cols[3].text_input("Filter legislation", value=str(st.session_state.get("v2_db_browser_legislation", "")))
+    year_filter = filter_cols[2].text_input(
+        "Filter model_year", value=str(st.session_state.get("v2_db_browser_year", ""))
+    )
+    legislation_filter = filter_cols[3].text_input(
+        "Filter legislation", value=str(st.session_state.get("v2_db_browser_legislation", ""))
+    )
     st.session_state["v2_db_browser_make"] = make_filter
     st.session_state["v2_db_browser_model"] = model_filter
     st.session_state["v2_db_browser_year"] = year_filter
@@ -8324,15 +10242,43 @@ def _v2_render_db_browser() -> None:
 
     filtered = df.copy()
     if make_filter.strip():
-        filtered = filtered[filtered["make"].fillna("").astype(str).str.contains(make_filter.strip(), case=False, na=False)]
+        filtered = filtered[
+            filtered["make"].fillna("").astype(str).str.contains(make_filter.strip(), case=False, na=False)
+        ]
     if model_filter.strip():
-        filtered = filtered[filtered["model"].fillna("").astype(str).str.contains(model_filter.strip(), case=False, na=False)]
+        filtered = filtered[
+            filtered["model"].fillna("").astype(str).str.contains(model_filter.strip(), case=False, na=False)
+        ]
     if year_filter.strip():
-        filtered = filtered[filtered["year"].fillna("").astype(str).str.contains(year_filter.strip(), case=False, na=False)]
+        filtered = filtered[
+            filtered["year"].fillna("").astype(str).str.contains(year_filter.strip(), case=False, na=False)
+        ]
     if legislation_filter.strip():
-        filtered = filtered[filtered["legislation"].fillna("").astype(str).str.contains(legislation_filter.strip(), case=False, na=False)]
+        filtered = filtered[
+            filtered["legislation"]
+            .fillna("")
+            .astype(str)
+            .str.contains(legislation_filter.strip(), case=False, na=False)
+        ]
 
-    browser_cols = [col for col in ["id", "make", "model", "year", "legislation", "mass_kg", "test_mass_kg", "A", "B", "C", "cycle_name", "notes"] if col in filtered.columns]
+    browser_cols = [
+        col
+        for col in [
+            "id",
+            "make",
+            "model",
+            "year",
+            "legislation",
+            "mass_kg",
+            "test_mass_kg",
+            "A",
+            "B",
+            "C",
+            "cycle_name",
+            "notes",
+        ]
+        if col in filtered.columns
+    ]
     st.dataframe(filtered[browser_cols], use_container_width=True, hide_index=True)
 
     filtered_rows = filtered.to_dict(orient="records")
@@ -8348,7 +10294,9 @@ def _v2_render_db_browser() -> None:
             next_state = _v2_state()
             next_state = _v2_apply_selected_baseline_row(next_state, selected_row)
             metadata = dict(next_state.get("metadata") or {})
-            metadata["display_units"] = str(metadata.get("display_units") or normalize_unit_system(st.session_state.get("unit_system") or "Metric"))
+            metadata["display_units"] = str(
+                metadata.get("display_units") or normalize_unit_system(st.session_state.get("unit_system") or "Metric")
+            )
             next_state["metadata"] = metadata
             st.session_state["unit_system"] = metadata["display_units"]
             _v2_set_state(next_state)
@@ -8442,10 +10390,17 @@ def _v2_build_row_oriented_editor_df(specs: list[dict], *, include_matrix_fields
             "role": role,
         }
         if include_matrix_fields:
-            row["line_source"] = str(dict(columns.get(column_id) or {}).get("line_source") or ("Existing VDE DB" if column_id == "baseline" else "New / Insert"))
+            row["line_source"] = str(
+                dict(columns.get(column_id) or {}).get("line_source")
+                or ("Existing VDE DB" if column_id == "baseline" else "New / Insert")
+            )
             row["vde_id"] = str(effective.get("vde_id") or ("New / Insert" if column_id != "baseline" else ""))
             row["baseline_selector"] = _v2_direct_value(column_id, "baseline_selector", "text")
-            row["walk_from"] = "" if column_id == "baseline" else _v2_column_label(str(dict(columns.get(column_id) or {}).get("walk_from") or ""), state)
+            row["walk_from"] = (
+                ""
+                if column_id == "baseline"
+                else _v2_column_label(str(dict(columns.get(column_id) or {}).get("walk_from") or ""), state)
+            )
             row["description"] = _v2_direct_value(column_id, "description", "text")
             status_label, _ = _v2_column_status(column_id)
             row["status"] = status_label
@@ -8465,7 +10420,9 @@ def _v2_build_row_oriented_editor_df(specs: list[dict], *, include_matrix_fields
     return pd.DataFrame(rows)
 
 
-def _v2_apply_row_oriented_editor_df(editor_df: pd.DataFrame, specs: list[dict], *, include_matrix_fields: bool = False) -> None:
+def _v2_apply_row_oriented_editor_df(
+    editor_df: pd.DataFrame, specs: list[dict], *, include_matrix_fields: bool = False
+) -> None:
     state = _v2_state()
     columns = dict(state.get("columns") or {})
     label_to_row = {_v2_row_label(row): row for row in state.get("rows") or []}
@@ -8479,7 +10436,9 @@ def _v2_apply_row_oriented_editor_df(editor_df: pd.DataFrame, specs: list[dict],
         direct = dict(column.get("direct") or {})
 
         if include_matrix_fields:
-            line_source = str(row.get("line_source") or "").strip() or ("Existing VDE DB" if column_id == "baseline" else "New / Insert")
+            line_source = str(row.get("line_source") or "").strip() or (
+                "Existing VDE DB" if column_id == "baseline" else "New / Insert"
+            )
             if column_id == "baseline":
                 if line_source in {"New / Insert", "New test / New ABC_TOTAL line"}:
                     line_source = "New test ABC_TOTAL"
@@ -8536,17 +10495,23 @@ def _v2_render_matrix_editor() -> None:
     flash_message = str(st.session_state.pop("v2_flash_message", "") or "").strip()
     if flash_message:
         st.success(flash_message)
-    st.caption("Scenario Workbook is the source of truth for metadata, baseline selection, proposals, and walked inheritance.")
+    st.caption(
+        "Scenario Workbook is the source of truth for metadata, baseline selection, proposals, and walked inheritance."
+    )
     action_cols = st.columns([1, 6])
     if action_cols[0].button("+ Add Column", key="v2_add_worked_column_button"):
         new_key = _v2_add_walked_column()
         st.session_state["v2_flash_message"] = f"Added {_v2_column_label(new_key)}."
         st.rerun()
-    action_cols[1].caption("Line source is only chosen on Baseline. Every walked column is treated as a new proposal line and saves as `New / Insert`.")
+    action_cols[1].caption(
+        "Line source is only chosen on Baseline. Every walked column is treated as a new proposal line and saves as `New / Insert`."
+    )
     _v2_render_matrix_column_actions()
     _v2_render_lightweight_workbook_grid("Scenario Workbook", VDE_WORKBOOK_V2_MATRIX_SPECS, scenario_workbook=True)
     with st.expander("Browse VDE DB lines"):
-        st.caption("Use this browser only as lookup support, then copy or apply the baseline line back into the Scenario Workbook.")
+        st.caption(
+            "Use this browser only as lookup support, then copy or apply the baseline line back into the Scenario Workbook."
+        )
         if st.button("Load DB preview", key="v2_load_db_preview_button"):
             st.session_state["v2_show_db_preview"] = True
         if st.session_state.get("v2_show_db_preview"):
@@ -8555,7 +10520,9 @@ def _v2_render_matrix_editor() -> None:
 
 def _v2_render_section_editor(section_name: str) -> None:
     specs = list(VDE_WORKBOOK_V2_SECTION_SPECS.get(section_name) or [])
-    st.caption(f"{section_name} workbook. Baseline shows the effective reference state; walked columns capture only direct deltas.")
+    st.caption(
+        f"{section_name} workbook. Baseline shows the effective reference state; walked columns capture only direct deltas."
+    )
     _v2_render_lightweight_workbook_grid(section_name, specs)
     column_ids = _v2_column_ids()
     preview_map = {column_id: _v2_cached_preview(column_id) for column_id in column_ids}
@@ -8579,7 +10546,20 @@ def _v2_render_preview_save(defaults_df_getter) -> None:
     metadata_rows = [
         {"field": "line_source", "value": str(metadata.get("line_source") or "-")},
         {"field": "selected_baseline_vde_id", "value": str(metadata.get("selected_baseline_vde_id") or "-")},
-        {"field": "vehicle", "value": " | ".join(part for part in [str(metadata.get("make") or ""), str(metadata.get("model") or ""), str(metadata.get("model_year") or ""), str(metadata.get("legislation") or "")] if part) or "-"},
+        {
+            "field": "vehicle",
+            "value": " | ".join(
+                part
+                for part in [
+                    str(metadata.get("make") or ""),
+                    str(metadata.get("model") or ""),
+                    str(metadata.get("model_year") or ""),
+                    str(metadata.get("legislation") or ""),
+                ]
+                if part
+            )
+            or "-",
+        },
         {"field": "cycle", "value": str(metadata.get("cycle") or "-")},
         {"field": "description", "value": str(metadata.get("description") or "-")},
     ]
@@ -8625,11 +10605,16 @@ def _v2_render_preview_save(defaults_df_getter) -> None:
             {"id": "save_status", "label": "Save Status", "kind": "readonly", "notes": "-"},
         ]
     )
+
     def preview_value(field_id: str, column_id: str) -> str:
         statuses = _v2_domain_statuses(column_id, previews[column_id])
         preview = previews[column_id]
         if field_id == "walk_from":
-            return "-" if column_id == "baseline" else _v2_column_label(str(_v2_effective_state(column_id).get("walk_from") or "baseline"), state)
+            return (
+                "-"
+                if column_id == "baseline"
+                else _v2_column_label(str(_v2_effective_state(column_id).get("walk_from") or "baseline"), state)
+            )
         if field_id == "proposal_direct":
             return str(_v2_effective_state(column_id).get("proposal_direct") or "")
         if field_id == "proposal_effective":
@@ -8659,13 +10644,29 @@ def _v2_render_preview_save(defaults_df_getter) -> None:
         if field_id == "abc_total":
             return _compact_abc(dict(preview.get("abc_total") or {}))
         if field_id == "transmission_losses":
-            return _compact_abc(dict((preview.get("transmission_losses") or {}).get("abc") or {})) if (preview.get("transmission_losses") or {}).get("abc") else "Unavailable"
+            return (
+                _compact_abc(dict((preview.get("transmission_losses") or {}).get("abc") or {}))
+                if (preview.get("transmission_losses") or {}).get("abc")
+                else "Unavailable"
+            )
         if field_id == "abc_net":
             return _compact_abc(dict(preview.get("abc_net") or {})) if preview.get("abc_net") else "Unavailable"
         if field_id == "vde_total":
-            return format_quantity(dict(preview.get("vde_total") or {}).get("mj_per_km"), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f")
+            return format_quantity(
+                dict(preview.get("vde_total") or {}).get("mj_per_km"),
+                "energy_per_distance",
+                include_unit=True,
+                unavailable="-",
+                format_str="%.3f",
+            )
         if field_id == "vde_net":
-            return format_quantity(dict(preview.get("vde_net") or {}).get("mj_per_km"), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f")
+            return format_quantity(
+                dict(preview.get("vde_net") or {}).get("mj_per_km"),
+                "energy_per_distance",
+                include_unit=True,
+                unavailable="-",
+                format_str="%.3f",
+            )
         if field_id == "delta_vs_baseline":
             baseline_val = dict(previews["baseline"].get("vde_net") or {}).get("mj_per_km")
             current_val = dict(preview.get("vde_net") or {}).get("mj_per_km")
@@ -8687,6 +10688,7 @@ def _v2_render_preview_save(defaults_df_getter) -> None:
         if field_id == "save_status":
             return "Ready" if preview.get("ok") else "Pending"
         return "-"
+
     preview_rows: list[dict] = []
     for spec in preview_specs:
         row = {"field": str(spec["label"])}
@@ -8715,7 +10717,12 @@ def _v2_render_preview_save(defaults_df_getter) -> None:
     )
     state["save_target"] = chosen_target
     _v2_set_state(state)
-    save_mode = "update_existing" if chosen_target == "baseline" and str(_v2_effective_state("baseline").get("line_source") or "").startswith("Existing") else "insert_new"
+    save_mode = (
+        "update_existing"
+        if chosen_target == "baseline"
+        and str(_v2_effective_state("baseline").get("line_source") or "").startswith("Existing")
+        else "insert_new"
+    )
     if save_cols[1].button("Compute effective snapshot", key="v2_compute_selected_column"):
         fresh = {column_id: _v2_preview(column_id) for column_id in column_ids}
         _v2_store_previews(fresh)
@@ -8731,7 +10738,9 @@ def _v2_render_preview_save(defaults_df_getter) -> None:
                 ctx=_v2_state_to_ctx(chosen_target),
                 defaults_df=defaults_df_getter(),
             )
-            st.success(f"Saved {_v2_column_label(chosen_target, state)} via `{result.get('action')}` on VDE id={result.get('vde_id')}.")
+            st.success(
+                f"Saved {_v2_column_label(chosen_target, state)} via `{result.get('action')}` on VDE id={result.get('vde_id')}."
+            )
 
 
 def _v2_build_audit_df(column_id: str) -> pd.DataFrame:
@@ -8746,11 +10755,19 @@ def _v2_build_audit_df(column_id: str) -> pd.DataFrame:
         rows.append(
             {
                 "field": field_id,
-                "raw_value": direct.get(field_id, "blank") if column_id != "baseline" or str((columns.get("baseline") or {}).get("line_source") or "") != "Existing VDE DB" else "loaded",
+                "raw_value": direct.get(field_id, "blank")
+                if column_id != "baseline"
+                or str((columns.get("baseline") or {}).get("line_source") or "") != "Existing VDE DB"
+                else "loaded",
                 "effective_value": effective.get(field_id) if effective.get(field_id) not in (None, "") else "-",
-                "source_column": "Baseline" if column_id == "baseline" else _v2_column_label(source_id if field_id not in direct else column_id, state),
+                "source_column": "Baseline"
+                if column_id == "baseline"
+                else _v2_column_label(source_id if field_id not in direct else column_id, state),
                 "mode": "inherit" if field_id not in direct else "direct",
-                "source": "vde_db" if column_id == "baseline" and str((columns.get("baseline") or {}).get("line_source") or "").startswith("Existing") else "manual",
+                "source": "vde_db"
+                if column_id == "baseline"
+                and str((columns.get("baseline") or {}).get("line_source") or "").startswith("Existing")
+                else "manual",
                 "status": "OK" if effective.get(field_id) not in (None, "") else "Missing",
                 "notes": str(spec.get("notes") or ""),
             }
@@ -8771,11 +10788,15 @@ def _v2_render_technical_audit() -> None:
         summary_rows.append(
             {
                 "scenario": _v2_column_label(column_id, state),
-                "walk_from": "-" if column_id == "baseline" else _v2_column_label(str(effective.get("walk_from") or "baseline"), state),
+                "walk_from": "-"
+                if column_id == "baseline"
+                else _v2_column_label(str(effective.get("walk_from") or "baseline"), state),
                 "proposal_effective": str(effective.get("proposal_effective") or ""),
                 "direct_fields": len(direct),
                 "missing_fields": missing_count,
-                "source": "Existing VDE DB" if column_id == "baseline" and str(effective.get("line_source") or "").startswith("Existing") else "Workbook",
+                "source": "Existing VDE DB"
+                if column_id == "baseline" and str(effective.get("line_source") or "").startswith("Existing")
+                else "Workbook",
                 "status": _v2_column_status(column_id)[0],
             }
         )
@@ -8836,7 +10857,12 @@ VDE_WORKBOOK_V21_COMPACT_SPECS = [
     {"id": "description", "label": "Description", "kind": "text", "notes": "Short scenario label"},
     {"id": "walk_from", "label": "Walk From", "kind": "text", "notes": "Effective inheritance source"},
     {"id": "proposal_direct", "label": "Proposal Direct", "kind": "readonly", "notes": "Direct proposal labels"},
-    {"id": "proposal_effective", "label": "Proposal Effective", "kind": "readonly", "notes": "Accumulated proposal labels"},
+    {
+        "id": "proposal_effective",
+        "label": "Proposal Effective",
+        "kind": "readonly",
+        "notes": "Accumulated proposal labels",
+    },
 ]
 
 VDE_WORKBOOK_V21_DOMAINS = {
@@ -8844,8 +10870,44 @@ VDE_WORKBOOK_V21_DOMAINS = {
         "label": "Mass proposal",
         "section": "Mass",
         "short_label": "Mass",
-        "types": ["INHERIT", "EPA_STATUS", "MASS_TWC_SHIFT", "PERFORMANCE_CURB_MASS", "WLTP_MASS_LINE", "GVWR", "GCWR", "CUSTOM_MASS"],
-        "details": ["curb_mass_kg", "test_mass_kg", "payload_kg", "GVWR_kg", "GCWR_kg", "trailer_code", "trailer_weight_kg", "trailer_roadload_source", "trailer_A", "trailer_B", "trailer_C", "shift_steps", "target_side", "reference_source", "reference_mass_kg", "target_mass_kg", "line_type", "mass_kg", "optional_weight_kg", "laden_mass_kg", "wltp_mass_pair_id", "preset", "custom_delta_kg", "effective_test_mass_kg", "source", "notes"],
+        "types": [
+            "INHERIT",
+            "EPA_STATUS",
+            "MASS_TWC_SHIFT",
+            "PERFORMANCE_CURB_MASS",
+            "WLTP_MASS_LINE",
+            "GVWR",
+            "GCWR",
+            "CUSTOM_MASS",
+        ],
+        "details": [
+            "curb_mass_kg",
+            "test_mass_kg",
+            "payload_kg",
+            "GVWR_kg",
+            "GCWR_kg",
+            "trailer_code",
+            "trailer_weight_kg",
+            "trailer_roadload_source",
+            "trailer_A",
+            "trailer_B",
+            "trailer_C",
+            "shift_steps",
+            "target_side",
+            "reference_source",
+            "reference_mass_kg",
+            "target_mass_kg",
+            "line_type",
+            "mass_kg",
+            "optional_weight_kg",
+            "laden_mass_kg",
+            "wltp_mass_pair_id",
+            "preset",
+            "custom_delta_kg",
+            "effective_test_mass_kg",
+            "source",
+            "notes",
+        ],
     },
     "aero": {
         "label": "Aero proposal",
@@ -8859,35 +10921,119 @@ VDE_WORKBOOK_V21_DOMAINS = {
         "section": "Tire",
         "short_label": "Tire",
         "types": ["INHERIT", "TIRE_DB_LOOKUP", "TIRE_SMERF_RRC_CHANGE"],
-        "details": ["baseline_tire_code", "new_tire_code", "tire_db_id", "tire_size", "psi_front", "psi_rear", "load_basis", "improvement_pct", "baseline_SMERF_optional", "delta_SMERF_optional", "baseline_RRC_optional", "delta_RRC_optional", "pressure_basis", "source", "notes"],
+        "details": [
+            "baseline_tire_code",
+            "new_tire_code",
+            "tire_db_id",
+            "tire_size",
+            "psi_front",
+            "psi_rear",
+            "load_basis",
+            "improvement_pct",
+            "baseline_SMERF_optional",
+            "delta_SMERF_optional",
+            "baseline_RRC_optional",
+            "delta_RRC_optional",
+            "pressure_basis",
+            "source",
+            "notes",
+        ],
     },
     "transmission": {
         "label": "Transmission proposal",
         "section": "Transmission",
         "short_label": "Transmission",
         "types": ["INHERIT", "UPDATE_TRANS_DRAG_ABC", "TRANS_LOSS_PCT"],
-        "details": ["change_mode", "baseline_component_reference_mode", "baseline_trans_A", "baseline_trans_B", "baseline_trans_C", "new_trans_A", "new_trans_B", "new_trans_C", "delta_A", "delta_B", "delta_C", "neutral_drag_source", "loss_pct", "percent_basis", "rule_version", "source", "notes"],
+        "details": [
+            "change_mode",
+            "baseline_component_reference_mode",
+            "baseline_trans_A",
+            "baseline_trans_B",
+            "baseline_trans_C",
+            "new_trans_A",
+            "new_trans_B",
+            "new_trans_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "neutral_drag_source",
+            "loss_pct",
+            "percent_basis",
+            "rule_version",
+            "source",
+            "notes",
+        ],
     },
     "brake": {
         "label": "Brake proposal",
         "section": "Brake",
         "short_label": "Brake",
         "types": ["INHERIT", "BRAKE_DRAG_CHANGE"],
-        "details": ["method", "change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "brake_A", "brake_B", "brake_C", "delta_A", "delta_B", "delta_C", "residual_torque_front_Nm", "residual_torque_rear_Nm", "residual_torque_total_Nm", "wheel_radius_m", "brake_drag_force_N", "brake_temp_condition", "brake_release_condition", "source", "notes"],
+        "details": [
+            "method",
+            "change_mode",
+            "baseline_component_reference_mode",
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+            "brake_A",
+            "brake_B",
+            "brake_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "residual_torque_front_Nm",
+            "residual_torque_rear_Nm",
+            "residual_torque_total_Nm",
+            "wheel_radius_m",
+            "brake_drag_force_N",
+            "brake_temp_condition",
+            "brake_release_condition",
+            "source",
+            "notes",
+        ],
     },
     "axle_hubs": {
         "label": "Axle & Hubs proposal",
         "section": "Axle & Hubs",
         "short_label": "Axle & Hubs",
         "types": ["INHERIT", "AXLE_HUB_DRAG_CHANGE"],
-        "details": ["change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "axle_hub_A", "axle_hub_B", "axle_hub_C", "delta_A", "delta_B", "delta_C", "source", "notes"],
+        "details": [
+            "change_mode",
+            "baseline_component_reference_mode",
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+            "axle_hub_A",
+            "axle_hub_B",
+            "axle_hub_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "source",
+            "notes",
+        ],
     },
     "parasitic": {
         "label": "Parasitic Losses proposal",
         "section": "Parasitic Losses",
         "short_label": "Parasitic Losses",
         "types": ["INHERIT", "PARASITIC_LOSS_CHANGE"],
-        "details": ["change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "parasitic_A", "parasitic_B", "parasitic_C", "delta_A", "delta_B", "delta_C", "source", "notes"],
+        "details": [
+            "change_mode",
+            "baseline_component_reference_mode",
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+            "parasitic_A",
+            "parasitic_B",
+            "parasitic_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "source",
+            "notes",
+        ],
     },
 }
 
@@ -8905,12 +11051,43 @@ VDE_WORKBOOK_V21_DETAIL_FIELDS = {
     "mass": {
         "INHERIT": ["notes"],
         "EPA_STATUS": ["inertia_class", "curb_mass_kg", "source", "notes"],
-        "MASS_TWC_SHIFT": ["shift_steps", "target_side", "reference_source", "reference_mass_kg", "target_mass_kg", "notes"],
-        "EPA_PLUS_1_TWC": ["shift_steps", "target_side", "reference_source", "reference_mass_kg", "target_mass_kg", "notes"],
+        "MASS_TWC_SHIFT": [
+            "shift_steps",
+            "target_side",
+            "reference_source",
+            "reference_mass_kg",
+            "target_mass_kg",
+            "notes",
+        ],
+        "EPA_PLUS_1_TWC": [
+            "shift_steps",
+            "target_side",
+            "reference_source",
+            "reference_mass_kg",
+            "target_mass_kg",
+            "notes",
+        ],
         "PERFORMANCE_CURB_MASS": ["preset", "custom_delta_kg", "curb_mass_kg", "effective_test_mass_kg", "notes"],
-        "WLTP_MASS_LINE": ["line_type", "mass_kg", "optional_weight_kg", "laden_mass_kg", "wltp_mass_pair_id", "source", "notes"],
+        "WLTP_MASS_LINE": [
+            "line_type",
+            "mass_kg",
+            "optional_weight_kg",
+            "laden_mass_kg",
+            "wltp_mass_pair_id",
+            "source",
+            "notes",
+        ],
         "GVWR": ["GVWR_kg", "payload_kg", "notes"],
-        "GCWR": ["GCWR_kg", "trailer_weight_kg", "trailer_code", "trailer_roadload_source", "trailer_A", "trailer_B", "trailer_C", "notes"],
+        "GCWR": [
+            "GCWR_kg",
+            "trailer_weight_kg",
+            "trailer_code",
+            "trailer_roadload_source",
+            "trailer_A",
+            "trailer_B",
+            "trailer_C",
+            "notes",
+        ],
         "CUSTOM_MASS": ["test_mass_kg", "notes"],
     },
     "aero": {
@@ -8920,25 +11097,110 @@ VDE_WORKBOOK_V21_DETAIL_FIELDS = {
     },
     "tire": {
         "INHERIT": ["tire_notes"],
-        "TIRE_DB_LOOKUP": ["baseline_tire_code", "new_tire_code", "tire_db_id", "tire_size", "psi_front", "psi_rear", "load_basis", "improvement_pct", "source", "notes"],
-        "TIRE_SMERF_RRC_CHANGE": ["baseline_SMERF_optional", "delta_SMERF_optional", "baseline_RRC_optional", "delta_RRC_optional", "pressure_basis", "load_basis", "source", "notes"],
+        "TIRE_DB_LOOKUP": [
+            "baseline_tire_code",
+            "new_tire_code",
+            "tire_db_id",
+            "tire_size",
+            "psi_front",
+            "psi_rear",
+            "load_basis",
+            "improvement_pct",
+            "source",
+            "notes",
+        ],
+        "TIRE_SMERF_RRC_CHANGE": [
+            "baseline_SMERF_optional",
+            "delta_SMERF_optional",
+            "baseline_RRC_optional",
+            "delta_RRC_optional",
+            "pressure_basis",
+            "load_basis",
+            "source",
+            "notes",
+        ],
     },
     "transmission": {
         "INHERIT": ["trans_notes"],
-        "UPDATE_TRANS_DRAG_ABC": ["change_mode", "baseline_component_reference_mode", "baseline_trans_A", "baseline_trans_B", "baseline_trans_C", "new_trans_A", "new_trans_B", "new_trans_C", "delta_A", "delta_B", "delta_C", "neutral_drag_source", "source", "notes"],
+        "UPDATE_TRANS_DRAG_ABC": [
+            "change_mode",
+            "baseline_component_reference_mode",
+            "baseline_trans_A",
+            "baseline_trans_B",
+            "baseline_trans_C",
+            "new_trans_A",
+            "new_trans_B",
+            "new_trans_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "neutral_drag_source",
+            "source",
+            "notes",
+        ],
         "TRANS_LOSS_PCT": ["loss_pct", "percent_basis", "rule_version", "source", "notes"],
     },
     "brake": {
         "INHERIT": ["brake_notes"],
-        "BRAKE_DRAG_CHANGE": ["method", "change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "brake_A", "brake_B", "brake_C", "delta_A", "delta_B", "delta_C", "residual_torque_front_Nm", "residual_torque_rear_Nm", "residual_torque_total_Nm", "wheel_radius_m", "brake_drag_force_N", "brake_temp_condition", "brake_release_condition", "source", "notes"],
+        "BRAKE_DRAG_CHANGE": [
+            "method",
+            "change_mode",
+            "baseline_component_reference_mode",
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+            "brake_A",
+            "brake_B",
+            "brake_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "residual_torque_front_Nm",
+            "residual_torque_rear_Nm",
+            "residual_torque_total_Nm",
+            "wheel_radius_m",
+            "brake_drag_force_N",
+            "brake_temp_condition",
+            "brake_release_condition",
+            "source",
+            "notes",
+        ],
     },
     "axle_hubs": {
         "INHERIT": ["axle_notes"],
-        "AXLE_HUB_DRAG_CHANGE": ["change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "axle_hub_A", "axle_hub_B", "axle_hub_C", "delta_A", "delta_B", "delta_C", "source", "notes"],
+        "AXLE_HUB_DRAG_CHANGE": [
+            "change_mode",
+            "baseline_component_reference_mode",
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+            "axle_hub_A",
+            "axle_hub_B",
+            "axle_hub_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "source",
+            "notes",
+        ],
     },
     "parasitic": {
         "INHERIT": ["parasitic_notes"],
-        "PARASITIC_LOSS_CHANGE": ["change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "parasitic_A", "parasitic_B", "parasitic_C", "delta_A", "delta_B", "delta_C", "source", "notes"],
+        "PARASITIC_LOSS_CHANGE": [
+            "change_mode",
+            "baseline_component_reference_mode",
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+            "parasitic_A",
+            "parasitic_B",
+            "parasitic_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "source",
+            "notes",
+        ],
     },
 }
 
@@ -8997,22 +11259,67 @@ VDE_WORKBOOK_V21_TYPE_LABELS = {
 
 VDE_WORKBOOK_V21_MATRIX_SELECTIONS = {
     "transmission": [
-        {"value": "UPDATE_TRANS_DRAG_ABC__DELTA_ABC", "proposal_type": "UPDATE_TRANS_DRAG_ABC", "label": "Update trans drag ABC - Delta ABC", "seed": {"change_mode": "Delta ABC", "baseline_update_requested": False}},
-        {"value": "UPDATE_TRANS_DRAG_ABC__ABSOLUTE_ABC", "proposal_type": "UPDATE_TRANS_DRAG_ABC", "label": "Update trans drag ABC - Absolute ABC", "seed": {"change_mode": "Absolute ABC", "baseline_update_requested": False}},
+        {
+            "value": "UPDATE_TRANS_DRAG_ABC__DELTA_ABC",
+            "proposal_type": "UPDATE_TRANS_DRAG_ABC",
+            "label": "Update trans drag ABC - Delta ABC",
+            "seed": {"change_mode": "Delta ABC", "baseline_update_requested": False},
+        },
+        {
+            "value": "UPDATE_TRANS_DRAG_ABC__ABSOLUTE_ABC",
+            "proposal_type": "UPDATE_TRANS_DRAG_ABC",
+            "label": "Update trans drag ABC - Absolute ABC",
+            "seed": {"change_mode": "Absolute ABC", "baseline_update_requested": False},
+        },
         {"value": "TRANS_LOSS_PCT", "proposal_type": "TRANS_LOSS_PCT", "label": "Transmission loss %", "seed": {}},
     ],
     "brake": [
-        {"value": "BRAKE_DRAG_CHANGE__DELTA_ABC", "proposal_type": "BRAKE_DRAG_CHANGE", "label": "Brake drag change - Delta ABC", "seed": {"method": "Brake ABC", "change_mode": "Delta ABC", "baseline_update_requested": False}},
-        {"value": "BRAKE_DRAG_CHANGE__ABSOLUTE_ABC", "proposal_type": "BRAKE_DRAG_CHANGE", "label": "Brake drag change - Absolute ABC", "seed": {"method": "Brake ABC", "change_mode": "Absolute ABC", "baseline_update_requested": False}},
-        {"value": "BRAKE_DRAG_CHANGE__RESIDUAL_TORQUE", "proposal_type": "BRAKE_DRAG_CHANGE", "label": "Brake drag change - Residual torque", "seed": {"method": "Residual torque", "baseline_update_requested": False}},
+        {
+            "value": "BRAKE_DRAG_CHANGE__DELTA_ABC",
+            "proposal_type": "BRAKE_DRAG_CHANGE",
+            "label": "Brake drag change - Delta ABC",
+            "seed": {"method": "Brake ABC", "change_mode": "Delta ABC", "baseline_update_requested": False},
+        },
+        {
+            "value": "BRAKE_DRAG_CHANGE__ABSOLUTE_ABC",
+            "proposal_type": "BRAKE_DRAG_CHANGE",
+            "label": "Brake drag change - Absolute ABC",
+            "seed": {"method": "Brake ABC", "change_mode": "Absolute ABC", "baseline_update_requested": False},
+        },
+        {
+            "value": "BRAKE_DRAG_CHANGE__RESIDUAL_TORQUE",
+            "proposal_type": "BRAKE_DRAG_CHANGE",
+            "label": "Brake drag change - Residual torque",
+            "seed": {"method": "Residual torque", "baseline_update_requested": False},
+        },
     ],
     "axle_hubs": [
-        {"value": "AXLE_HUB_DRAG_CHANGE__DELTA_ABC", "proposal_type": "AXLE_HUB_DRAG_CHANGE", "label": "Axle / hub drag change - Delta ABC", "seed": {"change_mode": "Delta ABC", "baseline_update_requested": False}},
-        {"value": "AXLE_HUB_DRAG_CHANGE__ABSOLUTE_ABC", "proposal_type": "AXLE_HUB_DRAG_CHANGE", "label": "Axle / hub drag change - Absolute ABC", "seed": {"change_mode": "Absolute ABC", "baseline_update_requested": False}},
+        {
+            "value": "AXLE_HUB_DRAG_CHANGE__DELTA_ABC",
+            "proposal_type": "AXLE_HUB_DRAG_CHANGE",
+            "label": "Axle / hub drag change - Delta ABC",
+            "seed": {"change_mode": "Delta ABC", "baseline_update_requested": False},
+        },
+        {
+            "value": "AXLE_HUB_DRAG_CHANGE__ABSOLUTE_ABC",
+            "proposal_type": "AXLE_HUB_DRAG_CHANGE",
+            "label": "Axle / hub drag change - Absolute ABC",
+            "seed": {"change_mode": "Absolute ABC", "baseline_update_requested": False},
+        },
     ],
     "parasitic": [
-        {"value": "PARASITIC_LOSS_CHANGE__DELTA_ABC", "proposal_type": "PARASITIC_LOSS_CHANGE", "label": "Parasitic loss change - Delta ABC", "seed": {"change_mode": "Delta ABC", "baseline_update_requested": False}},
-        {"value": "PARASITIC_LOSS_CHANGE__ABSOLUTE_ABC", "proposal_type": "PARASITIC_LOSS_CHANGE", "label": "Parasitic loss change - Absolute ABC", "seed": {"change_mode": "Absolute ABC", "baseline_update_requested": False}},
+        {
+            "value": "PARASITIC_LOSS_CHANGE__DELTA_ABC",
+            "proposal_type": "PARASITIC_LOSS_CHANGE",
+            "label": "Parasitic loss change - Delta ABC",
+            "seed": {"change_mode": "Delta ABC", "baseline_update_requested": False},
+        },
+        {
+            "value": "PARASITIC_LOSS_CHANGE__ABSOLUTE_ABC",
+            "proposal_type": "PARASITIC_LOSS_CHANGE",
+            "label": "Parasitic loss change - Absolute ABC",
+            "seed": {"change_mode": "Absolute ABC", "baseline_update_requested": False},
+        },
     ],
 }
 
@@ -9034,7 +11341,9 @@ def _v21_proposals(state: dict | None = None) -> dict:
                 changed = True
                 continue
             proposal = dict(raw_proposal)
-            proposal_type = str(proposal.get("proposal_type") or proposal.get("type") or "INHERIT").strip().upper() or "INHERIT"
+            proposal_type = (
+                str(proposal.get("proposal_type") or proposal.get("type") or "INHERIT").strip().upper() or "INHERIT"
+            )
             if proposal_type == "INHERIT":
                 changed = True
                 continue
@@ -9057,7 +11366,9 @@ def _v21_proposals(state: dict | None = None) -> dict:
                 "type": proposal_type,
                 "proposal_type": proposal_type,
                 "label": str(proposal.get("label") or "").strip(),
-                "details": {key: value for key, value in dict(proposal.get("details") or {}).items() if value not in (None, "")},
+                "details": {
+                    key: value for key, value in dict(proposal.get("details") or {}).items() if value not in (None, "")
+                },
                 "status": str(proposal.get("status") or "Draft").strip() or "Draft",
             }
             if normalized_proposal != proposal:
@@ -9078,8 +11389,15 @@ def _v21_proposals(state: dict | None = None) -> dict:
                 changed = True
                 continue
             domain_state = dict(raw_domain_state)
-            proposal_type = str(domain_state.get("proposal_type") or domain_state.get("type") or "INHERIT").strip().upper() or "INHERIT"
-            mode = str(domain_state.get("mode") or ("direct" if proposal_type != "INHERIT" else "inherited")).strip().lower()
+            proposal_type = (
+                str(domain_state.get("proposal_type") or domain_state.get("type") or "INHERIT").strip().upper()
+                or "INHERIT"
+            )
+            mode = (
+                str(domain_state.get("mode") or ("direct" if proposal_type != "INHERIT" else "inherited"))
+                .strip()
+                .lower()
+            )
             if mode != "direct" or proposal_type == "INHERIT":
                 continue
             normalized_domain_key = str(domain_key)
@@ -9104,7 +11422,11 @@ def _v21_proposals(state: dict | None = None) -> dict:
                 "type": proposal_type,
                 "proposal_type": proposal_type,
                 "label": str(domain_state.get("label") or "").strip(),
-                "details": {key: value for key, value in dict(domain_state.get("details") or {}).items() if value not in (None, "")},
+                "details": {
+                    key: value
+                    for key, value in dict(domain_state.get("details") or {}).items()
+                    if value not in (None, "")
+                },
                 "status": str(domain_state.get("status") or "Draft").strip() or "Draft",
                 "notes": [str(item).strip() for item in notes if str(item).strip()],
             }
@@ -9175,14 +11497,23 @@ def _v21_domain_state(column_id: str, domain_key: str, state: dict | None = None
     domains = dict(column.get("domains") or {})
     domain_state = dict(domains.get(domain_key) or {})
     if domain_state:
-        default_mode = "inherited" if str(domain_state.get("proposal_type") or "INHERIT").strip().upper() == "INHERIT" else "direct"
+        default_mode = (
+            "inherited"
+            if str(domain_state.get("proposal_type") or "INHERIT").strip().upper() == "INHERIT"
+            else "direct"
+        )
         domain_state.setdefault("mode", default_mode)
         domain_state.setdefault("id", "")
         domain_state.setdefault("domain", domain_key)
         domain_state.setdefault("proposal_type", "INHERIT" if domain_state.get("mode") != "direct" else "")
         domain_state.setdefault("label", "")
         domain_state["details"] = _v21_normalize_details(domain_state.get("details") or {})
-        status_value = str(domain_state.get("status") or ("Inherited" if domain_state.get("mode") != "direct" else "Draft")).strip() or "Inherited"
+        status_value = (
+            str(
+                domain_state.get("status") or ("Inherited" if domain_state.get("mode") != "direct" else "Draft")
+            ).strip()
+            or "Inherited"
+        )
         domain_state["status"] = status_value if status_value in (*V21_STATUS, "Draft") else "Invalid"
         notes = domain_state.get("notes") or []
         if not isinstance(notes, list):
@@ -9388,7 +11719,9 @@ def _v21_baseline_printed_override_value(field_id: str, domain_key: str | None =
     return global_bucket.get(canonical)
 
 
-def _v21_set_baseline_printed_override_values(domain_key: str | None, values: dict[str, object], state: dict | None = None) -> dict:
+def _v21_set_baseline_printed_override_values(
+    domain_key: str | None, values: dict[str, object], state: dict | None = None
+) -> dict:
     state = deepcopy(state or _v2_state())
     columns = {str(key): dict(value or {}) for key, value in dict(state.get("columns") or {}).items()}
     baseline = dict(columns.get("baseline") or {})
@@ -9483,7 +11816,12 @@ def _v21_domain_status(proposal: dict | None) -> str:
     if proposal_type == "INHERIT":
         return "inherit"
     if proposal_type in {"MASS_TWC_SHIFT", "EPA_PLUS_1_TWC"}:
-        if str(details.get("target_mass_kg") or details.get("custom_target_mass_kg") or details.get("target_test_mass_kg") or "").strip():
+        if str(
+            details.get("target_mass_kg")
+            or details.get("custom_target_mass_kg")
+            or details.get("target_test_mass_kg")
+            or ""
+        ).strip():
             return "Draft"
         if str(details.get("shift_steps") or details.get("twc_shift_steps") or "").strip():
             return "Draft"
@@ -9491,7 +11829,10 @@ def _v21_domain_status(proposal: dict | None) -> str:
     if proposal_type == "PERFORMANCE_CURB_MASS":
         if not str(details.get("preset") or "").strip():
             return "Missing"
-        if str(details.get("preset") or "").strip().lower() == "custom" and not str(details.get("custom_delta_kg") or "").strip():
+        if (
+            str(details.get("preset") or "").strip().lower() == "custom"
+            and not str(details.get("custom_delta_kg") or "").strip()
+        ):
             return "Missing"
     if proposal_type == "WLTP_MASS_LINE" and (
         not str(details.get("line_type") or "").strip()
@@ -9507,7 +11848,9 @@ def _v21_domain_status(proposal: dict | None) -> str:
         return "Missing"
     if proposal_type in {"GVWR"} and not str(details.get("gvwr_kg") or "").strip():
         return "Missing"
-    if proposal_type in {"GCWR", "TRAILER_GCWR"} and (not str(details.get("gcwr_kg") or "").strip() or not str(details.get("trailer_mass_kg") or "").strip()):
+    if proposal_type in {"GCWR", "TRAILER_GCWR"} and (
+        not str(details.get("gcwr_kg") or "").strip() or not str(details.get("trailer_mass_kg") or "").strip()
+    ):
         return "Missing"
     if proposal_type in {"CUSTOM_MASS"} and not str(details.get("test_mass_kg") or "").strip():
         return "Missing"
@@ -9517,17 +11860,42 @@ def _v21_domain_status(proposal: dict | None) -> str:
         return "Missing"
     if proposal_type == "TIRE_DB_LOOKUP" and not str(details.get("new_tire_code") or "").strip():
         return "Missing"
-    if proposal_type == "TIRE_SMERF_RRC_CHANGE" and not any(str(details.get(field) or "").strip() for field in ("delta_SMERF_optional", "delta_RRC_optional")):
+    if proposal_type == "TIRE_SMERF_RRC_CHANGE" and not any(
+        str(details.get(field) or "").strip() for field in ("delta_SMERF_optional", "delta_RRC_optional")
+    ):
         return "Missing"
-    if proposal_type == "UPDATE_TRANS_DRAG_ABC" and not any(str(details.get(field) or "").strip() for field in ("new_trans_A", "new_trans_B", "new_trans_C", "delta_A", "delta_B", "delta_C")):
+    if proposal_type == "UPDATE_TRANS_DRAG_ABC" and not any(
+        str(details.get(field) or "").strip()
+        for field in ("new_trans_A", "new_trans_B", "new_trans_C", "delta_A", "delta_B", "delta_C")
+    ):
         return "Missing"
     if proposal_type == "TRANS_LOSS_PCT" and not str(details.get("loss_pct") or "").strip():
         return "Missing"
-    if proposal_type == "BRAKE_DRAG_CHANGE" and not any(str(details.get(field) or "").strip() for field in ("brake_A", "brake_B", "brake_C", "delta_A", "delta_B", "delta_C", "residual_torque_front_Nm", "residual_torque_rear_Nm", "residual_torque_total_Nm", "brake_drag_force_N")):
+    if proposal_type == "BRAKE_DRAG_CHANGE" and not any(
+        str(details.get(field) or "").strip()
+        for field in (
+            "brake_A",
+            "brake_B",
+            "brake_C",
+            "delta_A",
+            "delta_B",
+            "delta_C",
+            "residual_torque_front_Nm",
+            "residual_torque_rear_Nm",
+            "residual_torque_total_Nm",
+            "brake_drag_force_N",
+        )
+    ):
         return "Missing"
-    if proposal_type == "AXLE_HUB_DRAG_CHANGE" and not any(str(details.get(field) or "").strip() for field in ("axle_hub_A", "axle_hub_B", "axle_hub_C", "delta_A", "delta_B", "delta_C")):
+    if proposal_type == "AXLE_HUB_DRAG_CHANGE" and not any(
+        str(details.get(field) or "").strip()
+        for field in ("axle_hub_A", "axle_hub_B", "axle_hub_C", "delta_A", "delta_B", "delta_C")
+    ):
         return "Missing"
-    if proposal_type == "PARASITIC_LOSS_CHANGE" and not any(str(details.get(field) or "").strip() for field in ("parasitic_A", "parasitic_B", "parasitic_C", "delta_A", "delta_B", "delta_C")):
+    if proposal_type == "PARASITIC_LOSS_CHANGE" and not any(
+        str(details.get(field) or "").strip()
+        for field in ("parasitic_A", "parasitic_B", "parasitic_C", "delta_A", "delta_B", "delta_C")
+    ):
         return "Missing"
     return "Review" if not str(proposal.get("label") or "").strip() else "Draft"
 
@@ -9541,7 +11909,9 @@ def _v21_summary_text(column_id: str, domain_key: str, state: dict | None = None
     return _v21_proposal_badge_text(proposal)
 
 
-def _v21_direct_fields_from_proposal(domain_key: str, proposal: dict, column_id: str | None = None, state: dict | None = None) -> dict:
+def _v21_direct_fields_from_proposal(
+    domain_key: str, proposal: dict, column_id: str | None = None, state: dict | None = None
+) -> dict:
     proposal_type = str(proposal.get("proposal_type") or "INHERIT").strip().upper()
     details = {
         key: value
@@ -9563,7 +11933,11 @@ def _v21_direct_fields_from_proposal(domain_key: str, proposal: dict, column_id:
             out["trailer_weight_kg"] = details.get("trailer_mass_kg")
         if proposal_type in {"MASS_TWC_SHIFT", "EPA_PLUS_1_TWC"}:
             out["mass_intention"] = "EPA_PLUS_1_TWC"
-            target_mass = details.get("target_mass_kg") or details.get("custom_target_mass_kg") or details.get("target_test_mass_kg")
+            target_mass = (
+                details.get("target_mass_kg")
+                or details.get("custom_target_mass_kg")
+                or details.get("target_test_mass_kg")
+            )
             if target_mass not in (None, ""):
                 out["prep_inertia_class"] = target_mass
         elif proposal_type == "PERFORMANCE_CURB_MASS":
@@ -9691,14 +12065,13 @@ def _v21_direct_fields_from_proposal(domain_key: str, proposal: dict, column_id:
 
 def _v21_column_proposal_label(column_id: str, state: dict | None = None) -> str:
     labels: list[str] = []
-    proposals = [
-        _v21_domain_state_as_proposal(column_id, domain_key, state)
-        for domain_key in VDE_WORKBOOK_V21_DOMAINS
-    ]
+    proposals = [_v21_domain_state_as_proposal(column_id, domain_key, state) for domain_key in VDE_WORKBOOK_V21_DOMAINS]
     proposals = [proposal for proposal in proposals if proposal]
+
     def _proposal_order(item: dict) -> int:
         match = re.search(r"(\d+)$", str((item or {}).get("id") or ""))
         return int(match.group(1)) if match else 0
+
     proposals.sort(key=_proposal_order)
     for proposal in proposals:
         proposal = dict(proposal or {})
@@ -9770,7 +12143,12 @@ def _v21_apply_proposals_to_effective(effective: dict, column_id: str, state: di
 
 def _v21_proposal_summary_specs() -> list[dict]:
     return [
-        {"id": f"proposal_{domain_key}", "label": str(config["label"]), "kind": "readonly", "notes": "Direct proposal summary"}
+        {
+            "id": f"proposal_{domain_key}",
+            "label": str(config["label"]),
+            "kind": "readonly",
+            "notes": "Direct proposal summary",
+        }
         for domain_key, config in VDE_WORKBOOK_V21_DOMAINS.items()
     ]
 
@@ -9833,7 +12211,11 @@ def _v21_component_group_status(group_key: str, state: dict | None = None) -> tu
             statuses.append(str(effective_domain.get("status") or direct_domain.get("status") or "Inherited"))
     if not statuses:
         return "Inherited", "No direct proposal", 0
-    return rollup_v21_statuses_model(statuses, default="Inherited"), f"{proposal_count} direct proposal(s)", proposal_count
+    return (
+        rollup_v21_statuses_model(statuses, default="Inherited"),
+        f"{proposal_count} direct proposal(s)",
+        proposal_count,
+    )
 
 
 def _v21_default_component_group(state: dict | None = None) -> str:
@@ -9862,7 +12244,9 @@ def _v21_set_component_group(group_key: str) -> None:
 
 def _v21_default_detail_domain(allowed_domains: list[str] | None = None, state: dict | None = None) -> str:
     state = state or _v2_state()
-    domain_order = [domain for domain in (allowed_domains or list(VDE_WORKBOOK_V21_DOMAINS)) if domain in VDE_WORKBOOK_V21_DOMAINS]
+    domain_order = [
+        domain for domain in (allowed_domains or list(VDE_WORKBOOK_V21_DOMAINS)) if domain in VDE_WORKBOOK_V21_DOMAINS
+    ]
     current = str(st.session_state.get("v21_detail_domain") or "").strip()
     if current in domain_order:
         return current
@@ -9874,7 +12258,12 @@ def _v21_default_detail_domain(allowed_domains: list[str] | None = None, state: 
     for domain_key in domain_order:
         for column_id in walked_columns:
             proposal = _v21_get_direct_proposal(column_id, domain_key, state)
-            if proposal and _v21_resolved_proposal_status(column_id, domain_key, proposal, state) in {"Invalid", "Missing", "Review", "Draft"}:
+            if proposal and _v21_resolved_proposal_status(column_id, domain_key, proposal, state) in {
+                "Invalid",
+                "Missing",
+                "Review",
+                "Draft",
+            }:
                 return domain_key
     return domain_order[0] if domain_order else "mass"
 
@@ -9886,7 +12275,9 @@ def _v21_input_display_value(column_id: str, spec: dict) -> str:
     if field_id == "proposal_direct":
         if column_id == "baseline":
             return "-"
-        return _v21_column_proposal_label(column_id) or str(_v2_effective_state(column_id).get("proposal_direct") or "inherit")
+        return _v21_column_proposal_label(column_id) or str(
+            _v2_effective_state(column_id).get("proposal_direct") or "inherit"
+        )
     if field_id == "proposal_effective":
         return str(_v2_effective_state(column_id).get("proposal_effective") or "-")
     if field_id == "save_status":
@@ -9926,15 +12317,31 @@ def _v21_matrix_selection_value_for_proposal(domain_key: str, proposal: dict | N
     proposal_type = str(proposal.get("proposal_type") or proposal.get("type") or "").strip().upper()
     details = _v21_normalize_details(proposal.get("details") or {})
     if domain_key == "transmission" and proposal_type == "UPDATE_TRANS_DRAG_ABC":
-        return "UPDATE_TRANS_DRAG_ABC__ABSOLUTE_ABC" if str(details.get("change_mode") or "").strip() == "Absolute ABC" else "UPDATE_TRANS_DRAG_ABC__DELTA_ABC"
+        return (
+            "UPDATE_TRANS_DRAG_ABC__ABSOLUTE_ABC"
+            if str(details.get("change_mode") or "").strip() == "Absolute ABC"
+            else "UPDATE_TRANS_DRAG_ABC__DELTA_ABC"
+        )
     if domain_key == "brake" and proposal_type == "BRAKE_DRAG_CHANGE":
         if str(details.get("method") or "").strip() == "Residual torque":
             return "BRAKE_DRAG_CHANGE__RESIDUAL_TORQUE"
-        return "BRAKE_DRAG_CHANGE__ABSOLUTE_ABC" if str(details.get("change_mode") or "").strip() == "Absolute ABC" else "BRAKE_DRAG_CHANGE__DELTA_ABC"
+        return (
+            "BRAKE_DRAG_CHANGE__ABSOLUTE_ABC"
+            if str(details.get("change_mode") or "").strip() == "Absolute ABC"
+            else "BRAKE_DRAG_CHANGE__DELTA_ABC"
+        )
     if domain_key == "axle_hubs" and proposal_type == "AXLE_HUB_DRAG_CHANGE":
-        return "AXLE_HUB_DRAG_CHANGE__ABSOLUTE_ABC" if str(details.get("change_mode") or "").strip() == "Absolute ABC" else "AXLE_HUB_DRAG_CHANGE__DELTA_ABC"
+        return (
+            "AXLE_HUB_DRAG_CHANGE__ABSOLUTE_ABC"
+            if str(details.get("change_mode") or "").strip() == "Absolute ABC"
+            else "AXLE_HUB_DRAG_CHANGE__DELTA_ABC"
+        )
     if domain_key == "parasitic" and proposal_type == "PARASITIC_LOSS_CHANGE":
-        return "PARASITIC_LOSS_CHANGE__ABSOLUTE_ABC" if str(details.get("change_mode") or "").strip() == "Absolute ABC" else "PARASITIC_LOSS_CHANGE__DELTA_ABC"
+        return (
+            "PARASITIC_LOSS_CHANGE__ABSOLUTE_ABC"
+            if str(details.get("change_mode") or "").strip() == "Absolute ABC"
+            else "PARASITIC_LOSS_CHANGE__DELTA_ABC"
+        )
     return proposal_type
 
 
@@ -10047,15 +12454,39 @@ def _v21_render_baseline_reference() -> None:
         effective = _v2_effective_state("baseline")
         summary_rows = [
             {"field": "Baseline ID", "value": str(effective.get("vde_id") or "-")},
-            {"field": "Vehicle", "value": " | ".join(part for part in [str(effective.get("make") or ""), str(effective.get("model") or ""), str(effective.get("model_year") or "")] if part) or "-"},
+            {
+                "field": "Vehicle",
+                "value": " | ".join(
+                    part
+                    for part in [
+                        str(effective.get("make") or ""),
+                        str(effective.get("model") or ""),
+                        str(effective.get("model_year") or ""),
+                    ]
+                    if part
+                )
+                or "-",
+            },
             {"field": "Legislation", "value": str(effective.get("legislation") or "-")},
             {"field": "Cycle", "value": str(effective.get("cycle") or "-")},
-            {"field": "ABC_TOTAL_A/B/C", "value": " / ".join(_v2_format_value(effective.get(field), "float") or "-" for field in ["ABC_TOTAL_A", "ABC_TOTAL_B", "ABC_TOTAL_C"])},
+            {
+                "field": "ABC_TOTAL_A/B/C",
+                "value": " / ".join(
+                    _v2_format_value(effective.get(field), "float") or "-"
+                    for field in ["ABC_TOTAL_A", "ABC_TOTAL_B", "ABC_TOTAL_C"]
+                ),
+            },
             {"field": "Base / curb mass [kg]", "value": _v2_format_value(effective.get("curb_mass_kg"), "mass") or "-"},
             {"field": "EPA ETW / TWC [kg]", "value": _v2_format_value(effective.get("inertia_class"), "mass") or "-"},
-            {"field": "Resolved VDE test mass [kg]", "value": _v2_format_value(effective.get("test_mass_kg"), "mass") or "-"},
+            {
+                "field": "Resolved VDE test mass [kg]",
+                "value": _v2_format_value(effective.get("test_mass_kg"), "mass") or "-",
+            },
             {"field": "Test mass basis", "value": str(effective.get("test_mass_basis") or "-")},
-            {"field": "Roadload source", "value": str(effective.get("roadload_source_type") or metadata.get("roadload_source_type") or "-")},
+            {
+                "field": "Roadload source",
+                "value": str(effective.get("roadload_source_type") or metadata.get("roadload_source_type") or "-"),
+            },
         ]
         with st.expander("Show baseline reference details", expanded=False):
             render_vde_workbook_table(
@@ -10085,7 +12516,9 @@ def _v21_render_ppe_request_actions() -> None:
                     metadata={
                         "baseline_source": baseline_snapshot.get("line_source") or "Existing VDE DB",
                         "request_schema_version": "0.1",
-                        "source_type": str(dict(dict(request_draft or {}).get("source") or {}).get("source_type") or "UI"),
+                        "source_type": str(
+                            dict(dict(request_draft or {}).get("source") or {}).get("source_type") or "UI"
+                        ),
                     },
                 )
                 filename = build_prefilled_ppe_template_filename(
@@ -10100,7 +12533,9 @@ def _v21_render_ppe_request_actions() -> None:
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
                 )
-                action_cols[1].caption("Exports the official PPE template with Baseline / Printed filled from the loaded DB baseline. If a request draft already exists, its Baseline Correction and Requested columns are also staged.")
+                action_cols[1].caption(
+                    "Exports the official PPE template with Baseline / Printed filled from the loaded DB baseline. If a request draft already exists, its Baseline Correction and Requested columns are also staged."
+                )
             except Exception as exc:
                 action_cols[0].button("Fill template with request", disabled=True, use_container_width=True)
                 action_cols[1].error(f"Could not build the PPE template: {exc}")
@@ -10123,7 +12558,9 @@ def _v21_render_input_workbook_table(specs: list[dict]) -> None:
                 header = st.columns(width_spec)
                 header[0].markdown("<div class='v21-workbook-header'>field / proposal</div>", unsafe_allow_html=True)
                 for index, display_label in enumerate(column_labels.values(), start=1):
-                    header[index].markdown(f"<div class='v21-workbook-header'>{html.escape(display_label)}</div>", unsafe_allow_html=True)
+                    header[index].markdown(
+                        f"<div class='v21-workbook-header'>{html.escape(display_label)}</div>", unsafe_allow_html=True
+                    )
                 header[-1].markdown("<div class='v21-workbook-header'>notes</div>", unsafe_allow_html=True)
                 edited_rows: list[dict] = []
                 for spec in normal_specs:
@@ -10137,7 +12574,10 @@ def _v21_render_input_workbook_table(specs: list[dict]) -> None:
                     for index, (scenario_key, display_label) in enumerate(column_labels.items(), start=1):
                         current_value = _v21_input_display_value(scenario_key, spec)
                         cell_class = "is-baseline" if scenario_key == "baseline" else "is-walked"
-                        cols[index].markdown(f"<div class='v21-workbook-row'><div class='v21-workbook-cell {cell_class}'>", unsafe_allow_html=True)
+                        cols[index].markdown(
+                            f"<div class='v21-workbook-row'><div class='v21-workbook-cell {cell_class}'>",
+                            unsafe_allow_html=True,
+                        )
                         edited_row[display_label] = _v2_render_form_cell(
                             section_key="Scenario Workbook",
                             scenario_key=scenario_key,
@@ -10158,7 +12598,9 @@ def _v21_render_input_workbook_table(specs: list[dict]) -> None:
             matrix_specs = [
                 spec
                 for spec in specs
-                if str(spec["id"]) in editable_matrix_ids and not str(spec["id"]).startswith("proposal_") and str(spec.get("kind") or "") != "readonly"
+                if str(spec["id"]) in editable_matrix_ids
+                and not str(spec["id"]).startswith("proposal_")
+                and str(spec.get("kind") or "") != "readonly"
             ]
             _v2_apply_field_oriented_editor_df(pd.DataFrame(edited_rows), matrix_specs, scenario_workbook=True)
             _v21_mark_request_preview_stale()
@@ -10172,7 +12614,9 @@ def _v21_render_input_workbook_table(specs: list[dict]) -> None:
                 header = st.columns(width_spec)
                 header[0].markdown("<div class='v21-workbook-header'>field / proposal</div>", unsafe_allow_html=True)
                 for index, display_label in enumerate(column_labels.values(), start=1):
-                    header[index].markdown(f"<div class='v21-workbook-header'>{html.escape(display_label)}</div>", unsafe_allow_html=True)
+                    header[index].markdown(
+                        f"<div class='v21-workbook-header'>{html.escape(display_label)}</div>", unsafe_allow_html=True
+                    )
                 header[-1].markdown("<div class='v21-workbook-header'>notes</div>", unsafe_allow_html=True)
                 selection_map: dict[tuple[str, str], str] = {}
                 for spec in proposal_specs:
@@ -10185,7 +12629,10 @@ def _v21_render_input_workbook_table(specs: list[dict]) -> None:
                     )
                     for index, scenario_key in enumerate(column_labels.keys(), start=1):
                         cell_class = "is-baseline" if scenario_key == "baseline" else "is-walked"
-                        cols[index].markdown(f"<div class='v21-workbook-row is-proposal'><div class='v21-workbook-cell {cell_class}'>", unsafe_allow_html=True)
+                        cols[index].markdown(
+                            f"<div class='v21-workbook-row is-proposal'><div class='v21-workbook-cell {cell_class}'>",
+                            unsafe_allow_html=True,
+                        )
                         selected = _v21_render_proposal_cell(scenario_key, domain_key, cols[index])
                         cols[index].markdown("</div></div>", unsafe_allow_html=True)
                         if selected is not None:
@@ -10256,7 +12703,12 @@ def _v21_render_scenario_column_setup() -> None:
                         unsafe_allow_html=True,
                     )
                     if column_id == "baseline":
-                        _v21_render_setup_readonly("Description", str((state.get("metadata") or {}).get("description") or effective.get("description") or "-"))
+                        _v21_render_setup_readonly(
+                            "Description",
+                            str(
+                                (state.get("metadata") or {}).get("description") or effective.get("description") or "-"
+                            ),
+                        )
                         _v21_render_setup_readonly("Source", _v21_baseline_source_summary(state))
                         _v21_render_setup_readonly("Status", _v2_column_status(column_id)[0])
                     else:
@@ -10279,7 +12731,9 @@ def _v21_render_scenario_column_setup() -> None:
                         walk_from_value = st.selectbox(
                             f"{_v2_column_label(column_id, state)} walk from",
                             allowed_walk_from,
-                            index=allowed_walk_from.index(st.session_state.get(walk_from_key, current_walk_from)) if st.session_state.get(walk_from_key, current_walk_from) in allowed_walk_from else 0,
+                            index=allowed_walk_from.index(st.session_state.get(walk_from_key, current_walk_from))
+                            if st.session_state.get(walk_from_key, current_walk_from) in allowed_walk_from
+                            else 0,
                             key=walk_from_key,
                             format_func=lambda value: _v2_column_label(value, state),
                             label_visibility="collapsed",
@@ -10324,17 +12778,23 @@ def _v21_render_scenario_column_setup() -> None:
         f"<div class='v21-detail-head {override_class}'>Baseline Override<br><span class='v21-detail-field-sub'>{html.escape(override_status)} · {override_count} field(s)</span></div>",
         unsafe_allow_html=True,
     )
-    toggle_cols[1].caption("Edit Baseline / Printed directly inside the workbook cells below. Overrides apply only to the current request and DB persistence is still decided later in Review & Save.")
+    toggle_cols[1].caption(
+        "Edit Baseline / Printed directly inside the workbook cells below. Overrides apply only to the current request and DB persistence is still decided later in Review & Save."
+    )
     action_cols = st.columns([1, 6])
     if action_cols[0].button("+ Add Column", key="v21_add_column_button"):
         new_key = _v2_add_walked_column()
         st.session_state["v21_flash_message"] = f"Added {request_labels.get(new_key, _v2_column_label(new_key))}."
         st.rerun()
-    action_cols[1].caption("Column management lives here so requested proposal columns stay tied to the setup cards above.")
+    action_cols[1].caption(
+        "Column management lives here so requested proposal columns stay tied to the setup cards above."
+    )
     _v2_render_matrix_column_actions()
 
 
-def _v21_add_or_update_proposal(column_id: str, domain_key: str, proposal_type: str, label: str, details: dict, *, status: str = "Draft") -> str:
+def _v21_add_or_update_proposal(
+    column_id: str, domain_key: str, proposal_type: str, label: str, details: dict, *, status: str = "Draft"
+) -> str:
     state = _v2_state()
     proposals = dict(_v21_proposals(state))
     column_proposals = dict(proposals.get(column_id) or {})
@@ -10490,17 +12950,28 @@ def _v21_proposal_cell_chip(column_id: str, domain_key: str, state: dict | None 
     proposal = _v21_get_direct_proposal(column_id, domain_key, state)
     if proposal:
         badge = _v21_proposal_badge_text(proposal)
-        if str(st.session_state.get("v21_detail_target") or "") == column_id and str(st.session_state.get("v21_detail_domain") or "") == domain_key:
+        if (
+            str(st.session_state.get("v21_detail_target") or "") == column_id
+            and str(st.session_state.get("v21_detail_domain") or "") == domain_key
+        ):
             return f"Selected | {badge}", "is-neutral"
         status = _v21_resolved_proposal_status(column_id, domain_key, proposal, state)
         if status == "Invalid":
-            return _v21_proposal_badge_text({"id": proposal.get("id"), "label": "Invalid", "proposal_type": proposal.get("proposal_type")}), "is-missing"
+            return _v21_proposal_badge_text(
+                {"id": proposal.get("id"), "label": "Invalid", "proposal_type": proposal.get("proposal_type")}
+            ), "is-missing"
         if status == "Missing":
-            return _v21_proposal_badge_text({"id": proposal.get("id"), "label": "Missing", "proposal_type": proposal.get("proposal_type")}), "is-missing"
+            return _v21_proposal_badge_text(
+                {"id": proposal.get("id"), "label": "Missing", "proposal_type": proposal.get("proposal_type")}
+            ), "is-missing"
         if status == "Review":
-            return _v21_proposal_badge_text({"id": proposal.get("id"), "label": "Review", "proposal_type": proposal.get("proposal_type")}), "is-review"
+            return _v21_proposal_badge_text(
+                {"id": proposal.get("id"), "label": "Review", "proposal_type": proposal.get("proposal_type")}
+            ), "is-review"
         if status == "Draft":
-            return _v21_proposal_badge_text({"id": proposal.get("id"), "label": "Draft", "proposal_type": proposal.get("proposal_type")}), "is-review"
+            return _v21_proposal_badge_text(
+                {"id": proposal.get("id"), "label": "Draft", "proposal_type": proposal.get("proposal_type")}
+            ), "is-review"
         return badge, "is-ok"
     return f"\u21b3 Inherited from {_v21_walk_from_label(column_id, state)}", "is-inherit"
 
@@ -10562,13 +13033,19 @@ def _v21_render_proposal_cell(scenario_key: str, domain_key: str, host) -> str |
     options = _v21_proposal_select_options(scenario_key, domain_key, state)
     proposal = _v21_get_direct_proposal(scenario_key, domain_key, state)
     current_type = _v21_proposal_type_for_cell(scenario_key, domain_key, state)
-    current_value = _v21_matrix_selection_value_for_proposal(domain_key, proposal) if current_type not in {"", "inherit"} else options[0]
+    current_value = (
+        _v21_matrix_selection_value_for_proposal(domain_key, proposal)
+        if current_type not in {"", "inherit"}
+        else options[0]
+    )
     key = _v21_proposal_select_widget_key(scenario_key, domain_key)
     _v21_widget_default(key, current_value)
     selected = host.selectbox(
         "Proposal selection",
         options,
-        index=options.index(st.session_state.get(key, current_value)) if st.session_state.get(key, current_value) in options else 0,
+        index=options.index(st.session_state.get(key, current_value))
+        if st.session_state.get(key, current_value) in options
+        else 0,
         key=key,
         format_func=_v21_proposal_select_label,
         label_visibility="collapsed",
@@ -10598,7 +13075,9 @@ def _v21_transition_proposal_details(domain_key: str, old_type: str, new_type: s
     new_fields = set(_v21_detail_fields_for_type(domain_key, new_type))
     compact_fields = set(_v21_compact_fields_for_proposal(domain_key, new_type, normalized, {}))
     advanced_fields = set(_v21_advanced_fields_for_proposal(domain_key, new_type, normalized, {}))
-    allowed = {_v21_canonical_field_id(field_id) for field_id in (new_fields | compact_fields | advanced_fields | keep_fields)}
+    allowed = {
+        _v21_canonical_field_id(field_id) for field_id in (new_fields | compact_fields | advanced_fields | keep_fields)
+    }
     return {
         canonical_key: value
         for canonical_key, value in normalized.items()
@@ -10619,27 +13098,78 @@ def _v21_seed_component_selection_details(domain_key: str, selection_value: str,
             for field_id in ("delta_A", "delta_B", "delta_C"):
                 seeded.pop(field_id, None)
         else:
-            for field_id in ("new_trans_A", "new_trans_B", "new_trans_C", "baseline_component_reference_mode", "baseline_update_requested"):
+            for field_id in (
+                "new_trans_A",
+                "new_trans_B",
+                "new_trans_C",
+                "baseline_component_reference_mode",
+                "baseline_update_requested",
+            ):
                 seeded.pop(field_id, None)
     elif proposal_type == "BRAKE_DRAG_CHANGE":
         seeded.update(seed_values)
         if seeded.get("method") == "Residual torque":
-            for field_id in ("change_mode", "brake_A", "brake_B", "brake_C", "delta_A", "delta_B", "delta_C", "baseline_component_reference_mode", "baseline_update_requested", "baseline_component_A", "baseline_component_B", "baseline_component_C"):
+            for field_id in (
+                "change_mode",
+                "brake_A",
+                "brake_B",
+                "brake_C",
+                "delta_A",
+                "delta_B",
+                "delta_C",
+                "baseline_component_reference_mode",
+                "baseline_update_requested",
+                "baseline_component_A",
+                "baseline_component_B",
+                "baseline_component_C",
+            ):
                 seeded.pop(field_id, None)
         elif seeded.get("change_mode") == "Absolute ABC":
-            for field_id in ("delta_A", "delta_B", "delta_C", "residual_torque_front_Nm", "residual_torque_rear_Nm", "residual_torque_total_Nm", "wheel_radius_m"):
+            for field_id in (
+                "delta_A",
+                "delta_B",
+                "delta_C",
+                "residual_torque_front_Nm",
+                "residual_torque_rear_Nm",
+                "residual_torque_total_Nm",
+                "wheel_radius_m",
+            ):
                 seeded.pop(field_id, None)
         else:
-            for field_id in ("brake_A", "brake_B", "brake_C", "baseline_component_reference_mode", "baseline_update_requested", "baseline_component_A", "baseline_component_B", "baseline_component_C", "residual_torque_front_Nm", "residual_torque_rear_Nm", "residual_torque_total_Nm", "wheel_radius_m"):
+            for field_id in (
+                "brake_A",
+                "brake_B",
+                "brake_C",
+                "baseline_component_reference_mode",
+                "baseline_update_requested",
+                "baseline_component_A",
+                "baseline_component_B",
+                "baseline_component_C",
+                "residual_torque_front_Nm",
+                "residual_torque_rear_Nm",
+                "residual_torque_total_Nm",
+                "wheel_radius_m",
+            ):
                 seeded.pop(field_id, None)
     elif proposal_type in {"AXLE_HUB_DRAG_CHANGE", "PARASITIC_LOSS_CHANGE"}:
         seeded.update(seed_values)
-        absolute_fields = ("axle_hub_A", "axle_hub_B", "axle_hub_C") if proposal_type == "AXLE_HUB_DRAG_CHANGE" else ("parasitic_A", "parasitic_B", "parasitic_C")
+        absolute_fields = (
+            ("axle_hub_A", "axle_hub_B", "axle_hub_C")
+            if proposal_type == "AXLE_HUB_DRAG_CHANGE"
+            else ("parasitic_A", "parasitic_B", "parasitic_C")
+        )
         if seeded.get("change_mode") == "Absolute ABC":
             for field_id in ("delta_A", "delta_B", "delta_C"):
                 seeded.pop(field_id, None)
         else:
-            for field_id in (*absolute_fields, "baseline_component_reference_mode", "baseline_update_requested", "baseline_component_A", "baseline_component_B", "baseline_component_C"):
+            for field_id in (
+                *absolute_fields,
+                "baseline_component_reference_mode",
+                "baseline_update_requested",
+                "baseline_component_A",
+                "baseline_component_B",
+                "baseline_component_C",
+            ):
                 seeded.pop(field_id, None)
     return _v21_sync_component_reference_details(seeded)
 
@@ -10662,7 +13192,9 @@ def _v21_apply_proposal_selection_changes(selection_map: dict[tuple[str, str], s
                 continue
             column_proposals = dict(proposals.get(scenario_key) or {})
             existing = _v21_get_direct_proposal(scenario_key, domain_key, state)
-            current_type = str(existing.get("proposal_type") or existing.get("type") or "inherit").strip().upper() or "INHERIT"
+            current_type = (
+                str(existing.get("proposal_type") or existing.get("type") or "inherit").strip().upper() or "INHERIT"
+            )
             current_selection = _v21_matrix_selection_value_for_proposal(domain_key, existing) if existing else ""
             inherited_selected = selected_value.startswith("inherit::") or selected_value.lower() == "inherit"
             if inherited_selected and not existing:
@@ -10692,11 +13224,18 @@ def _v21_apply_proposal_selection_changes(selection_map: dict[tuple[str, str], s
                 updated += 1
             label = str(existing.get("label") or "").strip()
             matrix_label = _v21_proposal_select_label(selected_value)
-            if not label or label in {_v21_proposal_type_label(current_type), _v21_proposal_select_label(current_selection)}:
+            if not label or label in {
+                _v21_proposal_type_label(current_type),
+                _v21_proposal_select_label(current_selection),
+            }:
                 label = matrix_label
-            details = _v21_transition_proposal_details(domain_key, current_type, desired_type, existing.get("details") or {})
+            details = _v21_transition_proposal_details(
+                domain_key, current_type, desired_type, existing.get("details") or {}
+            )
             details = _v21_seed_component_selection_details(domain_key, selected_value, details)
-            status_value, _, _, _ = _v21_validate_proposal_details(scenario_key, domain_key, desired_type, details, state)
+            status_value, _, _, _ = _v21_validate_proposal_details(
+                scenario_key, domain_key, desired_type, details, state
+            )
             proposal_payload = {
                 "id": proposal_id,
                 "domain": domain_key,
@@ -10718,11 +13257,15 @@ def _v21_apply_proposal_selection_changes(selection_map: dict[tuple[str, str], s
     _v2_set_state(state)
     if focus_target:
         _v21_select_proposal(*focus_target)
-        st.session_state["v21_flash_message"] = f"Applied proposal selections. Opened {VDE_WORKBOOK_V21_DOMAINS[focus_target[1]]['label']} for {column_labels.get(focus_target[0], focus_target[0])}."
+        st.session_state["v21_flash_message"] = (
+            f"Applied proposal selections. Opened {VDE_WORKBOOK_V21_DOMAINS[focus_target[1]]['label']} for {column_labels.get(focus_target[0], focus_target[0])}."
+        )
     elif removed_focus:
         _v21_focus_proposal_domain(*removed_focus)
         inherited_from = _v21_walk_from_label(removed_focus[0], _v2_state())
-        st.session_state["v21_flash_message"] = f"Applied proposal selections. {VDE_WORKBOOK_V21_DOMAINS[removed_focus[1]]['label']} now inherits from {inherited_from} in {column_labels.get(removed_focus[0], removed_focus[0])}."
+        st.session_state["v21_flash_message"] = (
+            f"Applied proposal selections. {VDE_WORKBOOK_V21_DOMAINS[removed_focus[1]]['label']} now inherits from {inherited_from} in {column_labels.get(removed_focus[0], removed_focus[0])}."
+        )
     else:
         st.session_state["v21_flash_message"] = "No proposal selection changes."
     return created, updated, removed
@@ -10759,23 +13302,93 @@ VDE_WORKBOOK_V21_DETAIL_SELECT_OPTIONS = {
 
 VDE_WORKBOOK_V21_REFERENCE_FIELD_RULES = {
     "mass_kg": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "Mass DB/source"},
-    "inertia_class": {"allow_zero": False, "min_value": 0.0, "advanced_only": True, "source_label": "EPA ETW/TWC source"},
+    "inertia_class": {
+        "allow_zero": False,
+        "min_value": 0.0,
+        "advanced_only": True,
+        "source_label": "EPA ETW/TWC source",
+    },
     "baseline_CdA": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "CdA source"},
     "baseline_tire_code": {"allow_zero": False, "advanced_only": False, "source_label": "Baseline tire source"},
-    "baseline_SMERF_optional": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "SMERF source"},
-    "baseline_RRC_optional": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "RRC source"},
-    "front_pressure_psi": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "Pressure source"},
-    "rear_pressure_psi": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "Pressure source"},
-    "hot_front_pressure_psi": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "Hot pressure source"},
-    "hot_rear_pressure_psi": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "Hot pressure source"},
+    "baseline_SMERF_optional": {
+        "allow_zero": False,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "SMERF source",
+    },
+    "baseline_RRC_optional": {
+        "allow_zero": False,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "RRC source",
+    },
+    "front_pressure_psi": {
+        "allow_zero": False,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Pressure source",
+    },
+    "rear_pressure_psi": {
+        "allow_zero": False,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Pressure source",
+    },
+    "hot_front_pressure_psi": {
+        "allow_zero": False,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Hot pressure source",
+    },
+    "hot_rear_pressure_psi": {
+        "allow_zero": False,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Hot pressure source",
+    },
     "tire_load_mass_basis": {"allow_zero": False, "advanced_only": False, "source_label": "Tire load source"},
-    "weight_dist_fr_pct": {"allow_zero": False, "min_value": 0.0, "advanced_only": False, "source_label": "Weight distribution source"},
-    "baseline_trans_A": {"allow_zero": True, "min_value": 0.0, "advanced_only": False, "source_label": "Transmission ABC source"},
-    "baseline_trans_B": {"allow_zero": True, "min_value": 0.0, "advanced_only": False, "source_label": "Transmission ABC source"},
-    "baseline_trans_C": {"allow_zero": True, "min_value": 0.0, "advanced_only": False, "source_label": "Transmission ABC source"},
-    "baseline_component_A": {"allow_zero": True, "min_value": 0.0, "advanced_only": False, "source_label": "Component ABC source"},
-    "baseline_component_B": {"allow_zero": True, "min_value": 0.0, "advanced_only": False, "source_label": "Component ABC source"},
-    "baseline_component_C": {"allow_zero": True, "min_value": 0.0, "advanced_only": False, "source_label": "Component ABC source"},
+    "weight_dist_fr_pct": {
+        "allow_zero": False,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Weight distribution source",
+    },
+    "baseline_trans_A": {
+        "allow_zero": True,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Transmission ABC source",
+    },
+    "baseline_trans_B": {
+        "allow_zero": True,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Transmission ABC source",
+    },
+    "baseline_trans_C": {
+        "allow_zero": True,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Transmission ABC source",
+    },
+    "baseline_component_A": {
+        "allow_zero": True,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Component ABC source",
+    },
+    "baseline_component_B": {
+        "allow_zero": True,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Component ABC source",
+    },
+    "baseline_component_C": {
+        "allow_zero": True,
+        "min_value": 0.0,
+        "advanced_only": False,
+        "source_label": "Component ABC source",
+    },
 }
 
 VDE_WORKBOOK_V21_CANONICAL_DETAIL_ALIASES = {
@@ -10797,9 +13410,7 @@ VDE_WORKBOOK_V21_CANONICAL_DETAIL_ALIASES = {
 }
 
 VDE_WORKBOOK_V21_LEGACY_DETAIL_TO_CANONICAL = {
-    alias: canonical
-    for canonical, aliases in VDE_WORKBOOK_V21_CANONICAL_DETAIL_ALIASES.items()
-    for alias in aliases
+    alias: canonical for canonical, aliases in VDE_WORKBOOK_V21_CANONICAL_DETAIL_ALIASES.items() for alias in aliases
 }
 
 VDE_WORKBOOK_V21_DETAIL_NOTES = {
@@ -10933,7 +13544,9 @@ def _v21_baseline_field_kind(field_id: str, domain_key: str | None = None) -> st
     return "text"
 
 
-def _v21_baseline_printed_override_active(field_id: str, domain_key: str | None = None, state: dict | None = None) -> bool:
+def _v21_baseline_printed_override_active(
+    field_id: str, domain_key: str | None = None, state: dict | None = None
+) -> bool:
     return _v21_baseline_printed_override_value(field_id, domain_key, state) not in (None, "")
 
 
@@ -10982,18 +13595,44 @@ def _v21_ppe_baseline_field_editable(
     advanced: bool = False,
 ) -> bool:
     canonical = _v21_canonical_field_id(field_id)
-    if canonical in {"proposal_type", "proposal_label", "status", "baseline_component_reference_mode", "change_mode", "method", "source", "notes"}:
+    if canonical in {
+        "proposal_type",
+        "proposal_label",
+        "status",
+        "baseline_component_reference_mode",
+        "change_mode",
+        "method",
+        "source",
+        "notes",
+    }:
         return False
     if canonical.startswith("delta_") or canonical.startswith("new_"):
         return False
-    if canonical in {"Cd_display", "mass_rule_status", "mass_rule_notes", "test_mass_basis", "final_RRC_calculated", "tire_calc_source", "tire_calc_notes", "trailer_roadload_status", "vehicle_mass_at_gcwr", "brake_drag_force_N"}:
+    if canonical in {
+        "Cd_display",
+        "mass_rule_status",
+        "mass_rule_notes",
+        "test_mass_basis",
+        "final_RRC_calculated",
+        "tire_calc_source",
+        "tire_calc_notes",
+        "trailer_roadload_status",
+        "vehicle_mass_at_gcwr",
+        "brake_drag_force_N",
+    }:
         return False
-    if canonical not in VDE_WORKBOOK_V21_PPE_BASELINE_EDITABLE_FIELDS and not _v21_is_reference_field_for_proposal(domain_key, proposal_type, canonical, details):
+    if canonical not in VDE_WORKBOOK_V21_PPE_BASELINE_EDITABLE_FIELDS and not _v21_is_reference_field_for_proposal(
+        domain_key, proposal_type, canonical, details
+    ):
         return False
-    return _v21_is_field_used(domain_key, proposal_type, canonical, details, context, advanced=advanced) or _v21_is_reference_field_for_proposal(domain_key, proposal_type, canonical, details)
+    return _v21_is_field_used(
+        domain_key, proposal_type, canonical, details, context, advanced=advanced
+    ) or _v21_is_reference_field_for_proposal(domain_key, proposal_type, canonical, details)
 
 
-def _v21_baseline_printed_status(field_id: str, domain_key: str | None = None, state: dict | None = None) -> tuple[str, str]:
+def _v21_baseline_printed_status(
+    field_id: str, domain_key: str | None = None, state: dict | None = None
+) -> tuple[str, str]:
     state = state or _v2_state()
     override_value = _v21_baseline_printed_override_value(field_id, domain_key, state)
     inherited_value = _v21_reference_raw_value("baseline", field_id, state, include_override=False)
@@ -11002,6 +13641,7 @@ def _v21_baseline_printed_status(field_id: str, domain_key: str | None = None, s
     if inherited_value not in (None, ""):
         return "OK", "Printed from DB/source"
     return "Missing", "No printed baseline/source value"
+
 
 def _v21_reference_value_valid(field_id: str, value) -> bool:
     canonical = _v21_canonical_field_id(field_id)
@@ -11055,8 +13695,24 @@ def _v21_normalize_details(details: dict | None) -> dict:
 def _v21_display_fields_for_type(domain_key: str, proposal_type: str) -> list[str]:
     proposal_type = str(proposal_type or "INHERIT").strip().upper()
     custom_fields = {
-        ("mass", "MASS_TWC_SHIFT"): ["shift_steps", "target_side", "reference_source", "reference_mass_kg", "target_mass_kg", "source", "notes"],
-        ("mass", "EPA_PLUS_1_TWC"): ["shift_steps", "target_side", "reference_source", "reference_mass_kg", "target_mass_kg", "source", "notes"],
+        ("mass", "MASS_TWC_SHIFT"): [
+            "shift_steps",
+            "target_side",
+            "reference_source",
+            "reference_mass_kg",
+            "target_mass_kg",
+            "source",
+            "notes",
+        ],
+        ("mass", "EPA_PLUS_1_TWC"): [
+            "shift_steps",
+            "target_side",
+            "reference_source",
+            "reference_mass_kg",
+            "target_mass_kg",
+            "source",
+            "notes",
+        ],
         ("aero", "AERO_DELTA_CDA"): ["baseline_CdA", "delta_CdA", "new_CdA", "source", "notes"],
         ("aero", "AERO_ABSOLUTE_CDA"): ["baseline_CdA", "new_CdA", "frontal_area_m2", "Cd_display", "source", "notes"],
     }
@@ -11110,17 +13766,33 @@ def _v21_detail_field_kind(field_id: str) -> str:
 def _v21_detail_field_note(field_id: str) -> str:
     canonical = _v21_canonical_field_id(field_id)
     spec = _v2_field_spec_map().get(canonical) or _v2_field_spec_map().get(field_id) or {}
-    return str(VDE_WORKBOOK_V21_DETAIL_NOTES.get(canonical) or VDE_WORKBOOK_V21_DETAIL_NOTES.get(field_id) or spec.get("notes") or "")
+    return str(
+        VDE_WORKBOOK_V21_DETAIL_NOTES.get(canonical)
+        or VDE_WORKBOOK_V21_DETAIL_NOTES.get(field_id)
+        or spec.get("notes")
+        or ""
+    )
 
 
-def _v21_local_delta_note(column_id: str, domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, state: dict | None = None) -> str:
+def _v21_local_delta_note(
+    column_id: str,
+    domain_key: str,
+    proposal_type: str,
+    field_id: str,
+    details: dict | None = None,
+    state: dict | None = None,
+) -> str:
     state = state or _v2_state()
     proposal_type = str(proposal_type or "").strip().upper()
     field_id = _v21_canonical_field_id(field_id)
     details = _v21_normalize_details(details)
     if proposal_type == "AERO_ABSOLUTE_CDA" and field_id == "delta_CdA":
         return f"Local delta vs {_v21_walk_from_label(column_id, state)}."
-    if domain_key in {"transmission", "brake", "axle_hubs", "parasitic"} and field_id in {"delta_A", "delta_B", "delta_C"}:
+    if domain_key in {"transmission", "brake", "axle_hubs", "parasitic"} and field_id in {
+        "delta_A",
+        "delta_B",
+        "delta_C",
+    }:
         if str(details.get("change_mode") or "").strip() == "Absolute ABC":
             return f"Local delta vs {_v21_walk_from_label(column_id, state)}."
     return ""
@@ -11168,28 +13840,58 @@ def _v21_reference_fields_for_proposal(domain_key: str, proposal_type: str, deta
     return []
 
 
-def _v21_is_reference_field_for_proposal(domain_key: str, proposal_type: str, field_id: str, details: dict | None = None) -> bool:
-    return _v21_canonical_field_id(field_id) in set(_v21_reference_fields_for_proposal(domain_key, proposal_type, details))
+def _v21_is_reference_field_for_proposal(
+    domain_key: str, proposal_type: str, field_id: str, details: dict | None = None
+) -> bool:
+    return _v21_canonical_field_id(field_id) in set(
+        _v21_reference_fields_for_proposal(domain_key, proposal_type, details)
+    )
 
 
-def _v21_is_new_absolute_field_for_proposal(domain_key: str, proposal_type: str, field_id: str, details: dict | None = None) -> bool:
+def _v21_is_new_absolute_field_for_proposal(
+    domain_key: str, proposal_type: str, field_id: str, details: dict | None = None
+) -> bool:
     proposal_type = str(proposal_type or "").strip().upper()
     field_id = _v21_canonical_field_id(field_id)
     details = _v21_normalize_details(details)
     if domain_key == "aero" and proposal_type == "AERO_ABSOLUTE_CDA":
         return field_id == "new_CdA"
-    if domain_key == "transmission" and proposal_type == "UPDATE_TRANS_DRAG_ABC" and str(details.get("change_mode") or "").strip() == "Absolute ABC":
+    if (
+        domain_key == "transmission"
+        and proposal_type == "UPDATE_TRANS_DRAG_ABC"
+        and str(details.get("change_mode") or "").strip() == "Absolute ABC"
+    ):
         return field_id in {"new_trans_A", "new_trans_B", "new_trans_C"}
-    if domain_key == "brake" and proposal_type == "BRAKE_DRAG_CHANGE" and str(details.get("method") or "").strip() != "Residual torque" and str(details.get("change_mode") or "").strip() in {"Absolute", "Absolute ABC"}:
+    if (
+        domain_key == "brake"
+        and proposal_type == "BRAKE_DRAG_CHANGE"
+        and str(details.get("method") or "").strip() != "Residual torque"
+        and str(details.get("change_mode") or "").strip() in {"Absolute", "Absolute ABC"}
+    ):
         return field_id in {"brake_A", "brake_B", "brake_C"}
-    if domain_key == "axle_hubs" and proposal_type == "AXLE_HUB_DRAG_CHANGE" and str(details.get("change_mode") or "").strip() in {"Absolute", "Absolute ABC"}:
+    if (
+        domain_key == "axle_hubs"
+        and proposal_type == "AXLE_HUB_DRAG_CHANGE"
+        and str(details.get("change_mode") or "").strip() in {"Absolute", "Absolute ABC"}
+    ):
         return field_id in {"axle_hub_A", "axle_hub_B", "axle_hub_C"}
-    if domain_key == "parasitic" and proposal_type == "PARASITIC_LOSS_CHANGE" and str(details.get("change_mode") or "").strip() in {"Absolute", "Absolute ABC"}:
+    if (
+        domain_key == "parasitic"
+        and proposal_type == "PARASITIC_LOSS_CHANGE"
+        and str(details.get("change_mode") or "").strip() in {"Absolute", "Absolute ABC"}
+    ):
         return field_id in {"parasitic_A", "parasitic_B", "parasitic_C"}
     return False
 
 
-def _v21_reference_usage_text(column_id: str, domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, state: dict | None = None) -> str:
+def _v21_reference_usage_text(
+    column_id: str,
+    domain_key: str,
+    proposal_type: str,
+    field_id: str,
+    details: dict | None = None,
+    state: dict | None = None,
+) -> str:
     state = state or _v2_state()
     field_id = _v21_canonical_field_id(field_id)
     details = _v21_normalize_details(details)
@@ -11211,7 +13913,9 @@ def _v21_reference_usage_text(column_id: str, domain_key: str, proposal_type: st
         if domain_key == "aero":
             return "Reference mode not used"
         if domain_key in {"transmission", "brake", "axle_hubs", "parasitic"}:
-            reference_values, reference_source, has_reference = _v21_component_reference_triplet(domain_key, column_id, details, state)
+            reference_values, reference_source, has_reference = _v21_component_reference_triplet(
+                domain_key, column_id, details, state
+            )
             if reference_source == "manual_override":
                 return "Manual reference override"
             if reference_source == "assume_zero":
@@ -11227,7 +13931,9 @@ def _v21_reference_usage_text(column_id: str, domain_key: str, proposal_type: st
             return f"Uses {source_label} reference = {_v21_detail_display_text(reference_value, field_id)}"
         return "Missing reference"
     if domain_key in {"transmission", "brake", "axle_hubs", "parasitic"}:
-        reference_values, reference_source, has_reference = _v21_component_reference_triplet(domain_key, column_id, details, state)
+        reference_values, reference_source, has_reference = _v21_component_reference_triplet(
+            domain_key, column_id, details, state
+        )
         field_map = {
             "baseline_trans_A": 0,
             "baseline_trans_B": 1,
@@ -11391,7 +14097,9 @@ def _v21_reference_cell_payload(
     }
 
 
-def _v21_detail_field_options(field_id: str, domain_key: str | None = None, proposal_type: str | None = None, context: dict | None = None) -> list[str]:
+def _v21_detail_field_options(
+    field_id: str, domain_key: str | None = None, proposal_type: str | None = None, context: dict | None = None
+) -> list[str]:
     canonical = _v21_canonical_field_id(field_id)
     proposal_type = str(proposal_type or "").strip().upper()
     if domain_key == "mass" and canonical in {"inertia_class", "reference_mass_kg", "target_mass_kg"}:
@@ -11403,7 +14111,9 @@ def _v21_detail_field_options(field_id: str, domain_key: str | None = None, prop
     return []
 
 
-def _v21_manual_baseline_override_allowed(domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None) -> bool:
+def _v21_manual_baseline_override_allowed(
+    domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None
+) -> bool:
     proposal_type = str(proposal_type or "").strip().upper()
     field_id = _v21_canonical_field_id(field_id)
     context = dict(context or {})
@@ -11414,22 +14124,52 @@ def _v21_manual_baseline_override_allowed(domain_key: str, proposal_type: str, f
     if proposal_type == "AERO_ABSOLUTE_CDA" and field_id == "baseline_CdA":
         _, _, has_reference = _v21_aero_reference_value(column_id, details, state)
         return not has_reference
-    if domain_key == "transmission" and proposal_type == "UPDATE_TRANS_DRAG_ABC" and str(_v21_detail_value(details, "change_mode") or "").strip() == "Absolute ABC":
+    if (
+        domain_key == "transmission"
+        and proposal_type == "UPDATE_TRANS_DRAG_ABC"
+        and str(_v21_detail_value(details, "change_mode") or "").strip() == "Absolute ABC"
+    ):
         _, has_inherited = _v21_component_inherited_baseline("transmission", column_id, state)
         return not has_inherited and field_id in {"baseline_trans_A", "baseline_trans_B", "baseline_trans_C"}
-    if domain_key == "brake" and proposal_type == "BRAKE_DRAG_CHANGE" and str(_v21_detail_value(details, "change_mode") or "").strip() in {"Absolute", "Absolute ABC"}:
+    if (
+        domain_key == "brake"
+        and proposal_type == "BRAKE_DRAG_CHANGE"
+        and str(_v21_detail_value(details, "change_mode") or "").strip() in {"Absolute", "Absolute ABC"}
+    ):
         _, has_inherited = _v21_component_inherited_baseline("brake", column_id, state)
-        return not has_inherited and field_id in {"baseline_component_A", "baseline_component_B", "baseline_component_C"}
-    if domain_key == "axle_hubs" and proposal_type == "AXLE_HUB_DRAG_CHANGE" and str(_v21_detail_value(details, "change_mode") or "").strip() in {"Absolute", "Absolute ABC"}:
+        return not has_inherited and field_id in {
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+        }
+    if (
+        domain_key == "axle_hubs"
+        and proposal_type == "AXLE_HUB_DRAG_CHANGE"
+        and str(_v21_detail_value(details, "change_mode") or "").strip() in {"Absolute", "Absolute ABC"}
+    ):
         _, has_inherited = _v21_component_inherited_baseline("axle_hubs", column_id, state)
-        return not has_inherited and field_id in {"baseline_component_A", "baseline_component_B", "baseline_component_C"}
-    if domain_key == "parasitic" and proposal_type == "PARASITIC_LOSS_CHANGE" and str(_v21_detail_value(details, "change_mode") or "").strip() in {"Absolute", "Absolute ABC"}:
+        return not has_inherited and field_id in {
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+        }
+    if (
+        domain_key == "parasitic"
+        and proposal_type == "PARASITIC_LOSS_CHANGE"
+        and str(_v21_detail_value(details, "change_mode") or "").strip() in {"Absolute", "Absolute ABC"}
+    ):
         _, has_inherited = _v21_component_inherited_baseline("parasitic", column_id, state)
-        return not has_inherited and field_id in {"baseline_component_A", "baseline_component_B", "baseline_component_C"}
+        return not has_inherited and field_id in {
+            "baseline_component_A",
+            "baseline_component_B",
+            "baseline_component_C",
+        }
     return False
 
 
-def _v21_detail_field_editable(domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None) -> bool:
+def _v21_detail_field_editable(
+    domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None
+) -> bool:
     proposal_type = str(proposal_type or "").strip().upper()
     canonical = _v21_canonical_field_id(field_id)
     if _v21_is_reference_field_for_proposal(domain_key, proposal_type, canonical, details):
@@ -11438,13 +14178,29 @@ def _v21_detail_field_editable(domain_key: str, proposal_type: str, field_id: st
         return False
     if canonical in {"change_mode", "baseline_update_requested"}:
         return False
-    if canonical in {"proposal_type", "proposal_label", "status", "Cd_display", "test_mass_basis", "mass_rule_status", "mass_rule_notes", "payload_kg", "vehicle_mass_at_gcwr", "trailer_roadload_status", "inertia_class"}:
+    if canonical in {
+        "proposal_type",
+        "proposal_label",
+        "status",
+        "Cd_display",
+        "test_mass_basis",
+        "mass_rule_status",
+        "mass_rule_notes",
+        "payload_kg",
+        "vehicle_mass_at_gcwr",
+        "trailer_roadload_status",
+        "inertia_class",
+    }:
         return False
     if canonical == "test_mass_kg" and not (domain_key == "mass" and proposal_type == "CUSTOM_MASS"):
         return False
     if domain_key == "transmission" and canonical == "method":
         return False
-    if domain_key == "brake" and canonical == "method" and str(proposal_type or "").strip().upper() == "BRAKE_DRAG_CHANGE":
+    if (
+        domain_key == "brake"
+        and canonical == "method"
+        and str(proposal_type or "").strip().upper() == "BRAKE_DRAG_CHANGE"
+    ):
         return False
     if proposal_type in {"AERO_DELTA_CDA"} and canonical in {"baseline_CdA", "new_CdA"}:
         return False
@@ -11525,36 +14281,211 @@ VDE_WORKBOOK_V21_MASS_COMPUTED_FIELDS = {
     "PERFORMANCE_CURB_MASS": ["test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
     "WLTP_MASS_LINE": ["test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
     "GVWR": ["test_mass_kg", "test_mass_basis", "payload_kg", "mass_rule_status", "mass_rule_notes"],
-    "GCWR": ["test_mass_kg", "test_mass_basis", "vehicle_mass_at_gcwr", "trailer_roadload_status", "mass_rule_status", "mass_rule_notes"],
-    "TRAILER_GCWR": ["test_mass_kg", "test_mass_basis", "vehicle_mass_at_gcwr", "trailer_roadload_status", "mass_rule_status", "mass_rule_notes"],
+    "GCWR": [
+        "test_mass_kg",
+        "test_mass_basis",
+        "vehicle_mass_at_gcwr",
+        "trailer_roadload_status",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
+    "TRAILER_GCWR": [
+        "test_mass_kg",
+        "test_mass_basis",
+        "vehicle_mass_at_gcwr",
+        "trailer_roadload_status",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
     "CUSTOM_MASS": ["test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
 }
 
 
 def _v21_detail_field_label(field_id: str) -> str:
     canonical = _v21_canonical_field_id(field_id)
-    return str(VDE_WORKBOOK_V21_DETAIL_FIELD_LABELS.get(canonical) or VDE_WORKBOOK_V21_DETAIL_FIELD_LABELS.get(field_id) or canonical)
+    return str(
+        VDE_WORKBOOK_V21_DETAIL_FIELD_LABELS.get(canonical)
+        or VDE_WORKBOOK_V21_DETAIL_FIELD_LABELS.get(field_id)
+        or canonical
+    )
 
 
 VDE_WORKBOOK_V21_COMPACT_FIELDS = {
-    ("mass", "EPA_STATUS"): ["mass_kg", "inertia_class", "test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
-    ("mass", "MASS_TWC_SHIFT"): ["mass_kg", "inertia_class", "shift_steps", "target_side", "target_mass_kg", "test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
-    ("mass", "EPA_PLUS_1_TWC"): ["mass_kg", "inertia_class", "shift_steps", "target_side", "target_mass_kg", "test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
-    ("mass", "PERFORMANCE_CURB_MASS"): ["mass_kg", "preset", "custom_delta_kg", "test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
-    ("mass", "WLTP_MASS_LINE"): ["line_type", "test_mass_low_kg", "test_mass_high_kg", "test_mass_kg", "test_mass_basis", "mass_rule_status"],
-    ("mass", "GVWR"): ["mass_kg", "gvwr_kg", "payload_kg", "test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
-    ("mass", "GCWR"): ["mass_kg", "gvwr_kg", "gcwr_kg", "trailer_mass_kg", "vehicle_mass_at_gcwr", "test_mass_kg", "test_mass_basis", "trailer_roadload_source", "trailer_code", "trailer_A", "trailer_B", "trailer_C", "mass_rule_status", "mass_rule_notes"],
-    ("mass", "TRAILER_GCWR"): ["mass_kg", "gvwr_kg", "gcwr_kg", "trailer_mass_kg", "vehicle_mass_at_gcwr", "test_mass_kg", "test_mass_basis", "trailer_roadload_source", "trailer_code", "trailer_A", "trailer_B", "trailer_C", "mass_rule_status", "mass_rule_notes"],
+    ("mass", "EPA_STATUS"): [
+        "mass_kg",
+        "inertia_class",
+        "test_mass_kg",
+        "test_mass_basis",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
+    ("mass", "MASS_TWC_SHIFT"): [
+        "mass_kg",
+        "inertia_class",
+        "shift_steps",
+        "target_side",
+        "target_mass_kg",
+        "test_mass_kg",
+        "test_mass_basis",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
+    ("mass", "EPA_PLUS_1_TWC"): [
+        "mass_kg",
+        "inertia_class",
+        "shift_steps",
+        "target_side",
+        "target_mass_kg",
+        "test_mass_kg",
+        "test_mass_basis",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
+    ("mass", "PERFORMANCE_CURB_MASS"): [
+        "mass_kg",
+        "preset",
+        "custom_delta_kg",
+        "test_mass_kg",
+        "test_mass_basis",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
+    ("mass", "WLTP_MASS_LINE"): [
+        "line_type",
+        "test_mass_low_kg",
+        "test_mass_high_kg",
+        "test_mass_kg",
+        "test_mass_basis",
+        "mass_rule_status",
+    ],
+    ("mass", "GVWR"): [
+        "mass_kg",
+        "gvwr_kg",
+        "payload_kg",
+        "test_mass_kg",
+        "test_mass_basis",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
+    ("mass", "GCWR"): [
+        "mass_kg",
+        "gvwr_kg",
+        "gcwr_kg",
+        "trailer_mass_kg",
+        "vehicle_mass_at_gcwr",
+        "test_mass_kg",
+        "test_mass_basis",
+        "trailer_roadload_source",
+        "trailer_code",
+        "trailer_A",
+        "trailer_B",
+        "trailer_C",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
+    ("mass", "TRAILER_GCWR"): [
+        "mass_kg",
+        "gvwr_kg",
+        "gcwr_kg",
+        "trailer_mass_kg",
+        "vehicle_mass_at_gcwr",
+        "test_mass_kg",
+        "test_mass_basis",
+        "trailer_roadload_source",
+        "trailer_code",
+        "trailer_A",
+        "trailer_B",
+        "trailer_C",
+        "mass_rule_status",
+        "mass_rule_notes",
+    ],
     ("mass", "CUSTOM_MASS"): ["test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes"],
     ("aero", "AERO_DELTA_CDA"): ["baseline_CdA", "delta_CdA", "new_CdA", "source"],
     ("aero", "AERO_ABSOLUTE_CDA"): ["new_CdA", "baseline_CdA", "delta_CdA", "frontal_area_m2", "Cd_display"],
-    ("tire", "TIRE_DB_LOOKUP"): ["new_tire_code", "front_pressure_psi", "rear_pressure_psi", "hot_front_pressure_psi", "hot_rear_pressure_psi", "tire_improvement_pct", "weight_dist_fr_pct"],
-    ("tire", "TIRE_SMERF_RRC_CHANGE"): ["baseline_SMERF_optional", "delta_SMERF_optional", "baseline_RRC_optional", "delta_RRC_optional", "front_pressure_psi", "rear_pressure_psi", "hot_front_pressure_psi", "hot_rear_pressure_psi", "tire_load_mass_basis", "tire_load_mass_used_kg", "weight_dist_fr_pct", "final_RRC_calculated", "source"],
-    ("transmission", "UPDATE_TRANS_DRAG_ABC"): ["change_mode", "baseline_component_reference_mode", "baseline_trans_A", "baseline_trans_B", "baseline_trans_C", "new_trans_A", "new_trans_B", "new_trans_C", "delta_A", "delta_B", "delta_C", "neutral_drag_source"],
+    ("tire", "TIRE_DB_LOOKUP"): [
+        "new_tire_code",
+        "front_pressure_psi",
+        "rear_pressure_psi",
+        "hot_front_pressure_psi",
+        "hot_rear_pressure_psi",
+        "tire_improvement_pct",
+        "weight_dist_fr_pct",
+    ],
+    ("tire", "TIRE_SMERF_RRC_CHANGE"): [
+        "baseline_SMERF_optional",
+        "delta_SMERF_optional",
+        "baseline_RRC_optional",
+        "delta_RRC_optional",
+        "front_pressure_psi",
+        "rear_pressure_psi",
+        "hot_front_pressure_psi",
+        "hot_rear_pressure_psi",
+        "tire_load_mass_basis",
+        "tire_load_mass_used_kg",
+        "weight_dist_fr_pct",
+        "final_RRC_calculated",
+        "source",
+    ],
+    ("transmission", "UPDATE_TRANS_DRAG_ABC"): [
+        "change_mode",
+        "baseline_component_reference_mode",
+        "baseline_trans_A",
+        "baseline_trans_B",
+        "baseline_trans_C",
+        "new_trans_A",
+        "new_trans_B",
+        "new_trans_C",
+        "delta_A",
+        "delta_B",
+        "delta_C",
+        "neutral_drag_source",
+    ],
     ("transmission", "TRANS_LOSS_PCT"): ["loss_pct", "percent_basis", "rule_version"],
-    ("brake", "BRAKE_DRAG_CHANGE"): ["method", "change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "delta_A", "delta_B", "delta_C", "brake_A", "brake_B", "brake_C", "residual_torque_front_Nm", "residual_torque_rear_Nm", "residual_torque_total_Nm", "wheel_radius_m", "brake_drag_force_N"],
-    ("axle_hubs", "AXLE_HUB_DRAG_CHANGE"): ["change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "delta_A", "delta_B", "delta_C", "axle_hub_A", "axle_hub_B", "axle_hub_C"],
-    ("parasitic", "PARASITIC_LOSS_CHANGE"): ["change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "delta_A", "delta_B", "delta_C", "parasitic_A", "parasitic_B", "parasitic_C"],
+    ("brake", "BRAKE_DRAG_CHANGE"): [
+        "method",
+        "change_mode",
+        "baseline_component_reference_mode",
+        "baseline_component_A",
+        "baseline_component_B",
+        "baseline_component_C",
+        "delta_A",
+        "delta_B",
+        "delta_C",
+        "brake_A",
+        "brake_B",
+        "brake_C",
+        "residual_torque_front_Nm",
+        "residual_torque_rear_Nm",
+        "residual_torque_total_Nm",
+        "wheel_radius_m",
+        "brake_drag_force_N",
+    ],
+    ("axle_hubs", "AXLE_HUB_DRAG_CHANGE"): [
+        "change_mode",
+        "baseline_component_reference_mode",
+        "baseline_component_A",
+        "baseline_component_B",
+        "baseline_component_C",
+        "delta_A",
+        "delta_B",
+        "delta_C",
+        "axle_hub_A",
+        "axle_hub_B",
+        "axle_hub_C",
+    ],
+    ("parasitic", "PARASITIC_LOSS_CHANGE"): [
+        "change_mode",
+        "baseline_component_reference_mode",
+        "baseline_component_A",
+        "baseline_component_B",
+        "baseline_component_C",
+        "delta_A",
+        "delta_B",
+        "delta_C",
+        "parasitic_A",
+        "parasitic_B",
+        "parasitic_C",
+    ],
 }
 
 VDE_WORKBOOK_V21_ADVANCED_FIELDS = {
@@ -11562,16 +14493,53 @@ VDE_WORKBOOK_V21_ADVANCED_FIELDS = {
     ("mass", "MASS_TWC_SHIFT"): ["source", "notes"],
     ("mass", "EPA_PLUS_1_TWC"): ["source", "notes"],
     ("mass", "PERFORMANCE_CURB_MASS"): ["source", "notes"],
-    ("mass", "WLTP_MASS_LINE"): ["optional_weight_kg", "laden_mass_kg", "wltp_mass_pair_id", "mro_kg", "options_kg", "wltp_category", "source", "notes"],
+    ("mass", "WLTP_MASS_LINE"): [
+        "optional_weight_kg",
+        "laden_mass_kg",
+        "wltp_mass_pair_id",
+        "mro_kg",
+        "options_kg",
+        "wltp_category",
+        "source",
+        "notes",
+    ],
     ("mass", "GVWR"): ["source", "notes"],
     ("mass", "GCWR"): ["source", "notes", "trailer_calc_notes"],
     ("mass", "TRAILER_GCWR"): ["source", "notes", "trailer_calc_notes"],
     ("mass", "CUSTOM_MASS"): ["source", "notes"],
     ("aero", "AERO_DELTA_CDA"): ["source", "notes"],
     ("aero", "AERO_ABSOLUTE_CDA"): ["source", "notes"],
-    ("tire", "TIRE_DB_LOOKUP"): ["baseline_tire_code", "tire_db_id", "front_tire_id", "rear_tire_id", "tire_size", "rrc_N_per_kN", "smerf", "tire_load_mass_basis", "tire_load_mass_used_kg", "tire_calc_source", "tire_calc_notes", "source", "notes"],
-    ("tire", "TIRE_SMERF_RRC_CHANGE"): ["tire_size", "tire_db_id", "front_tire_id", "rear_tire_id", "tire_calc_source", "tire_calc_notes", "notes"],
-    ("transmission", "UPDATE_TRANS_DRAG_ABC"): ["baseline_trans_A", "baseline_trans_B", "baseline_trans_C", "source", "notes"],
+    ("tire", "TIRE_DB_LOOKUP"): [
+        "baseline_tire_code",
+        "tire_db_id",
+        "front_tire_id",
+        "rear_tire_id",
+        "tire_size",
+        "rrc_N_per_kN",
+        "smerf",
+        "tire_load_mass_basis",
+        "tire_load_mass_used_kg",
+        "tire_calc_source",
+        "tire_calc_notes",
+        "source",
+        "notes",
+    ],
+    ("tire", "TIRE_SMERF_RRC_CHANGE"): [
+        "tire_size",
+        "tire_db_id",
+        "front_tire_id",
+        "rear_tire_id",
+        "tire_calc_source",
+        "tire_calc_notes",
+        "notes",
+    ],
+    ("transmission", "UPDATE_TRANS_DRAG_ABC"): [
+        "baseline_trans_A",
+        "baseline_trans_B",
+        "baseline_trans_C",
+        "source",
+        "notes",
+    ],
     ("transmission", "TRANS_LOSS_PCT"): ["source", "notes"],
     ("brake", "BRAKE_DRAG_CHANGE"): ["source", "notes"],
     ("axle_hubs", "AXLE_HUB_DRAG_CHANGE"): ["source", "notes"],
@@ -11579,24 +14547,40 @@ VDE_WORKBOOK_V21_ADVANCED_FIELDS = {
 }
 
 
-def _v21_compact_fields_for_proposal(domain_key: str, proposal_type: str, details: dict | None = None, context: dict | None = None) -> list[str]:
+def _v21_compact_fields_for_proposal(
+    domain_key: str, proposal_type: str, details: dict | None = None, context: dict | None = None
+) -> list[str]:
     proposal_type = str(proposal_type or "").strip().upper()
     details = _v21_normalize_details(details)
     context = dict(context or {})
-    fields = list(VDE_WORKBOOK_V21_COMPACT_FIELDS.get((domain_key, proposal_type), _v21_display_fields_for_type(domain_key, proposal_type)))
+    fields = list(
+        VDE_WORKBOOK_V21_COMPACT_FIELDS.get(
+            (domain_key, proposal_type), _v21_display_fields_for_type(domain_key, proposal_type)
+        )
+    )
     if domain_key == "tire" and proposal_type == "TIRE_DB_LOOKUP":
         baseline_tire = context.get("baseline_tire_code")
         if baseline_tire in (None, ""):
             fields.insert(0, "baseline_tire_code")
     if domain_key == "tire" and proposal_type == "TIRE_SMERF_RRC_CHANGE":
-        if _v21_detail_value(details, "delta_RRC_optional") not in (None, "") and _v21_detail_value(details, "delta_SMERF_optional") in (None, ""):
-            fields = [field for field in fields if field not in {"tire_load_mass_basis", "tire_load_mass_used_kg", "weight_dist_fr_pct"}]
+        if _v21_detail_value(details, "delta_RRC_optional") not in (None, "") and _v21_detail_value(
+            details, "delta_SMERF_optional"
+        ) in (None, ""):
+            fields = [
+                field
+                for field in fields
+                if field not in {"tire_load_mass_basis", "tire_load_mass_used_kg", "weight_dist_fr_pct"}
+            ]
     if domain_key == "transmission" and proposal_type == "UPDATE_TRANS_DRAG_ABC":
         change_mode = str(_v21_detail_value(details, "change_mode") or "").strip()
         if change_mode == "Absolute ABC":
             fields = [field for field in fields if field != "baseline_component_reference_mode"]
         else:
-            fields = [field for field in fields if field not in {"new_trans_A", "new_trans_B", "new_trans_C", "baseline_component_reference_mode"}]
+            fields = [
+                field
+                for field in fields
+                if field not in {"new_trans_A", "new_trans_B", "new_trans_C", "baseline_component_reference_mode"}
+            ]
     if domain_key == "mass" and proposal_type == "WLTP_MASS_LINE":
         line_type = str(_v21_detail_value(details, "line_type") or "").strip().upper()
         if line_type == "TMH":
@@ -11607,11 +14591,43 @@ def _v21_compact_fields_for_proposal(domain_key: str, proposal_type: str, detail
         method = str(_v21_detail_value(details, "method") or "").strip()
         change_mode = str(_v21_detail_value(details, "change_mode") or "").strip()
         if method == "Residual torque":
-            fields = [field for field in fields if field not in {"change_mode", "baseline_component_reference_mode", "baseline_component_A", "baseline_component_B", "baseline_component_C", "delta_A", "delta_B", "delta_C", "brake_A", "brake_B", "brake_C"}]
+            fields = [
+                field
+                for field in fields
+                if field
+                not in {
+                    "change_mode",
+                    "baseline_component_reference_mode",
+                    "baseline_component_A",
+                    "baseline_component_B",
+                    "baseline_component_C",
+                    "delta_A",
+                    "delta_B",
+                    "delta_C",
+                    "brake_A",
+                    "brake_B",
+                    "brake_C",
+                }
+            ]
         elif change_mode in {"Absolute", "Absolute ABC"}:
             fields = [field for field in fields if field != "baseline_component_reference_mode"]
         else:
-            fields = [field for field in fields if field not in {"baseline_component_reference_mode", "brake_A", "brake_B", "brake_C", "residual_torque_front_Nm", "residual_torque_rear_Nm", "residual_torque_total_Nm", "wheel_radius_m", "brake_drag_force_N"}]
+            fields = [
+                field
+                for field in fields
+                if field
+                not in {
+                    "baseline_component_reference_mode",
+                    "brake_A",
+                    "brake_B",
+                    "brake_C",
+                    "residual_torque_front_Nm",
+                    "residual_torque_rear_Nm",
+                    "residual_torque_total_Nm",
+                    "wheel_radius_m",
+                    "brake_drag_force_N",
+                }
+            ]
     if domain_key in {"axle_hubs", "parasitic"}:
         change_mode = str(_v21_detail_value(details, "change_mode") or "").strip()
         absolute_fields = {"axle_hub_A", "axle_hub_B", "axle_hub_C", "parasitic_A", "parasitic_B", "parasitic_C"}
@@ -11622,7 +14638,9 @@ def _v21_compact_fields_for_proposal(domain_key: str, proposal_type: str, detail
     return list(dict.fromkeys(fields))
 
 
-def _v21_advanced_fields_for_proposal(domain_key: str, proposal_type: str, details: dict | None = None, context: dict | None = None) -> list[str]:
+def _v21_advanced_fields_for_proposal(
+    domain_key: str, proposal_type: str, details: dict | None = None, context: dict | None = None
+) -> list[str]:
     proposal_type = str(proposal_type or "").strip().upper()
     details = _v21_normalize_details(details)
     context = dict(context or {})
@@ -11634,7 +14652,14 @@ def _v21_advanced_fields_for_proposal(domain_key: str, proposal_type: str, detai
     return list(dict.fromkeys(fields))
 
 
-def _v21_should_show_field(domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None, advanced: bool = False) -> bool:
+def _v21_should_show_field(
+    domain_key: str,
+    proposal_type: str,
+    field_id: str,
+    details: dict | None = None,
+    context: dict | None = None,
+    advanced: bool = False,
+) -> bool:
     proposal_type = str(proposal_type or "").strip().upper()
     field_id = _v21_canonical_field_id(field_id)
     if field_id in VDE_WORKBOOK_V21_SPECIAL_DETAIL_FIELDS:
@@ -11644,33 +14669,70 @@ def _v21_should_show_field(domain_key: str, proposal_type: str, field_id: str, d
     return field_id in compact_fields or (advanced and field_id in advanced_fields)
 
 
-def _v21_field_display_state(domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None, *, advanced: bool = False) -> str:
+def _v21_field_display_state(
+    domain_key: str,
+    proposal_type: str,
+    field_id: str,
+    details: dict | None = None,
+    context: dict | None = None,
+    *,
+    advanced: bool = False,
+) -> str:
     proposal_type = str(proposal_type or "").strip().upper()
     field_id = _v21_canonical_field_id(field_id)
     details = _v21_normalize_details(details)
     context = dict(context or {})
     if not _v21_is_field_used(domain_key, proposal_type, field_id, details, context, advanced=advanced):
         return "not_used"
-    calculated_fields = {"test_mass_basis", "mass_rule_status", "mass_rule_notes", "payload_kg", "vehicle_mass_at_gcwr", "trailer_roadload_status", "Cd_display", "final_RRC_calculated", "brake_drag_force_N"}
-    if field_id == "test_mass_kg" and not _v21_detail_field_editable(domain_key, proposal_type, field_id, details, context):
+    calculated_fields = {
+        "test_mass_basis",
+        "mass_rule_status",
+        "mass_rule_notes",
+        "payload_kg",
+        "vehicle_mass_at_gcwr",
+        "trailer_roadload_status",
+        "Cd_display",
+        "final_RRC_calculated",
+        "brake_drag_force_N",
+    }
+    if field_id == "test_mass_kg" and not _v21_detail_field_editable(
+        domain_key, proposal_type, field_id, details, context
+    ):
         return "calculated"
     if field_id == "new_CdA" and proposal_type == "AERO_DELTA_CDA":
         return "calculated"
     if field_id == "delta_CdA" and proposal_type == "AERO_ABSOLUTE_CDA":
         return "calculated"
-    if domain_key in {"transmission", "brake", "axle_hubs", "parasitic"} and field_id in {"delta_A", "delta_B", "delta_C"} and str(_v21_detail_value(details, "change_mode") or "").strip() == "Absolute ABC":
+    if (
+        domain_key in {"transmission", "brake", "axle_hubs", "parasitic"}
+        and field_id in {"delta_A", "delta_B", "delta_C"}
+        and str(_v21_detail_value(details, "change_mode") or "").strip() == "Absolute ABC"
+    ):
         return "calculated"
     if field_id in calculated_fields:
         return "calculated"
-    if field_id.startswith("baseline_") and _v21_is_field_required(domain_key, proposal_type, field_id, details, context):
+    if field_id.startswith("baseline_") and _v21_is_field_required(
+        domain_key, proposal_type, field_id, details, context
+    ):
         return "missing"
-    if field_id.startswith("baseline_") and not _v21_detail_field_editable(domain_key, proposal_type, field_id, details, context):
+    if field_id.startswith("baseline_") and not _v21_detail_field_editable(
+        domain_key, proposal_type, field_id, details, context
+    ):
         return "read_only"
     if not _v21_detail_field_editable(domain_key, proposal_type, field_id, details, context):
         return "read_only"
-    if _v21_is_field_required(domain_key, proposal_type, field_id, details, context) and _v21_detail_value(details, field_id) in (None, ""):
+    if _v21_is_field_required(domain_key, proposal_type, field_id, details, context) and _v21_detail_value(
+        details, field_id
+    ) in (None, ""):
         return "missing"
-    if domain_key == "tire" and proposal_type == "TIRE_SMERF_RRC_CHANGE" and field_id in {"front_pressure_psi", "rear_pressure_psi", "tire_load_mass_basis", "tire_load_mass_used_kg"} and _v21_detail_value(details, "delta_SMERF_optional") not in (None, "") and _v21_detail_value(details, field_id) in (None, "") and context.get(field_id) in (None, ""):
+    if (
+        domain_key == "tire"
+        and proposal_type == "TIRE_SMERF_RRC_CHANGE"
+        and field_id in {"front_pressure_psi", "rear_pressure_psi", "tire_load_mass_basis", "tire_load_mass_used_kg"}
+        and _v21_detail_value(details, "delta_SMERF_optional") not in (None, "")
+        and _v21_detail_value(details, field_id) in (None, "")
+        and context.get(field_id) in (None, "")
+    ):
         return "review"
     if domain_key == "tire" and proposal_type == "TIRE_DB_LOOKUP":
         improvement = to_float(_v21_detail_value(details, "tire_improvement_pct"))
@@ -11688,14 +14750,20 @@ def _v21_active_domain_proposals(domain_key: str, state: dict | None = None) -> 
     }
 
 
-def _v21_detail_fields_for_domain(domain_key: str, active_proposals: dict[str, dict], *, advanced: bool = False, state: dict | None = None) -> list[str]:
+def _v21_detail_fields_for_domain(
+    domain_key: str, active_proposals: dict[str, dict], *, advanced: bool = False, state: dict | None = None
+) -> list[str]:
     ordered: list[str] = list(VDE_WORKBOOK_V21_SPECIAL_DETAIL_FIELDS)
     seen = set(ordered)
     state = state or _v2_state()
     for column_id, proposal in active_proposals.items():
         proposal_type = str((proposal or {}).get("proposal_type") or (proposal or {}).get("type") or "").strip().upper()
         details = dict((proposal or {}).get("details") or {})
-        context = {"baseline_tire_code": _v21_reference_raw_value(column_id, "baseline_tire_code", state), "column_id": column_id, "state": state}
+        context = {
+            "baseline_tire_code": _v21_reference_raw_value(column_id, "baseline_tire_code", state),
+            "column_id": column_id,
+            "state": state,
+        }
         visible_fields = _v21_compact_fields_for_proposal(domain_key, proposal_type, details, context)
         if advanced:
             visible_fields += _v21_advanced_fields_for_proposal(domain_key, proposal_type, details, context)
@@ -11711,7 +14779,15 @@ def _v21_detail_fields_for_domain(domain_key: str, active_proposals: dict[str, d
     return ordered
 
 
-def _v21_is_field_used(domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None, *, advanced: bool = False) -> bool:
+def _v21_is_field_used(
+    domain_key: str,
+    proposal_type: str,
+    field_id: str,
+    details: dict | None = None,
+    context: dict | None = None,
+    *,
+    advanced: bool = False,
+) -> bool:
     proposal_type = str(proposal_type or "").strip().upper()
     field_id = _v21_canonical_field_id(field_id)
     if field_id in VDE_WORKBOOK_V21_SPECIAL_DETAIL_FIELDS:
@@ -11740,7 +14816,9 @@ def _v21_clean_detail_value(value):
     return value
 
 
-def _v21_is_field_required(domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None) -> bool:
+def _v21_is_field_required(
+    domain_key: str, proposal_type: str, field_id: str, details: dict | None = None, context: dict | None = None
+) -> bool:
     proposal_type = str(proposal_type or "").strip().upper()
     field_id = _v21_canonical_field_id(field_id)
     details = _v21_normalize_details(details)
@@ -11764,7 +14842,9 @@ def _v21_is_field_required(domain_key: str, proposal_type: str, field_id: str, d
     if domain_key == "aero" and proposal_type == "AERO_ABSOLUTE_CDA":
         if field_id == "new_CdA":
             return _v21_aero_absolute_value(details) is None
-        reference_value, _, has_reference = _v21_aero_reference_value(str(context.get("column_id") or ""), details, context.get("state"))
+        reference_value, _, has_reference = _v21_aero_reference_value(
+            str(context.get("column_id") or ""), details, context.get("state")
+        )
         if field_id == "baseline_CdA":
             return not has_reference
         return False
@@ -11795,7 +14875,9 @@ def _v21_is_field_required(domain_key: str, proposal_type: str, field_id: str, d
     if domain_key == "transmission" and proposal_type == "UPDATE_TRANS_DRAG_ABC":
         change_mode = str(_v21_detail_value(details, "change_mode") or "").strip()
         if change_mode == "Absolute ABC":
-            reference_values, reference_source, has_reference = _v21_component_reference_triplet(domain_key, str(context.get("column_id") or ""), details, context.get("state"))
+            reference_values, reference_source, has_reference = _v21_component_reference_triplet(
+                domain_key, str(context.get("column_id") or ""), details, context.get("state")
+            )
             if not has_reference:
                 if field_id in {"baseline_trans_A", "baseline_trans_B", "baseline_trans_C"}:
                     return True
@@ -11808,12 +14890,20 @@ def _v21_is_field_required(domain_key: str, proposal_type: str, field_id: str, d
             if field_id == "wheel_radius_m":
                 return True
             has_total = _v21_detail_value(details, "residual_torque_total_Nm") not in (None, "")
-            has_split = any(_v21_detail_value(details, item) not in (None, "") for item in ("residual_torque_front_Nm", "residual_torque_rear_Nm"))
+            has_split = any(
+                _v21_detail_value(details, item) not in (None, "")
+                for item in ("residual_torque_front_Nm", "residual_torque_rear_Nm")
+            )
             if has_total:
                 return False
-            return field_id in {"residual_torque_total_Nm", "residual_torque_front_Nm", "residual_torque_rear_Nm"} and not has_split
+            return (
+                field_id in {"residual_torque_total_Nm", "residual_torque_front_Nm", "residual_torque_rear_Nm"}
+                and not has_split
+            )
         if change_mode in {"Absolute", "Absolute ABC"}:
-            reference_values, _, has_reference = _v21_component_reference_triplet(domain_key, str(context.get("column_id") or ""), details, context.get("state"))
+            reference_values, _, has_reference = _v21_component_reference_triplet(
+                domain_key, str(context.get("column_id") or ""), details, context.get("state")
+            )
             if not has_reference:
                 if field_id in {"baseline_component_A", "baseline_component_B", "baseline_component_C"}:
                     return True
@@ -11822,13 +14912,19 @@ def _v21_is_field_required(domain_key: str, proposal_type: str, field_id: str, d
     if domain_key in {"axle_hubs", "parasitic"}:
         change_mode = str(_v21_detail_value(details, "change_mode") or "").strip()
         if change_mode in {"Absolute", "Absolute ABC"}:
-            reference_values, _, has_reference = _v21_component_reference_triplet(domain_key, str(context.get("column_id") or ""), details, context.get("state"))
+            reference_values, _, has_reference = _v21_component_reference_triplet(
+                domain_key, str(context.get("column_id") or ""), details, context.get("state")
+            )
             if not has_reference:
                 if field_id in {"baseline_component_A", "baseline_component_B", "baseline_component_C"}:
                     return True
             return field_id in {
-                "axle_hub_A", "axle_hub_B", "axle_hub_C",
-                "parasitic_A", "parasitic_B", "parasitic_C",
+                "axle_hub_A",
+                "axle_hub_B",
+                "axle_hub_C",
+                "parasitic_A",
+                "parasitic_B",
+                "parasitic_C",
             }
         return False
     return False
@@ -11864,7 +14960,9 @@ def _v21_reference_override_lookup_any_domain(target_column_id: str, field_id: s
     return None
 
 
-def _v21_reference_raw_value(column_id: str, field_id: str, state: dict | None = None, *, include_override: bool = True):
+def _v21_reference_raw_value(
+    column_id: str, field_id: str, state: dict | None = None, *, include_override: bool = True
+):
     state = state or _v2_state()
     canonical = _v21_canonical_field_id(field_id)
     alias = _v21_reference_field_alias(canonical)
@@ -11917,8 +15015,8 @@ def _v21_reference_override_value(
     state: dict | None = None,
 ):
     bucket = _v21_reference_override_bucket(state)
-    direct_value = (
-        dict(dict(bucket.get(str(target_column_id)) or {}).get(domain_key) or {}).get(_v21_canonical_field_id(field_id))
+    direct_value = dict(dict(bucket.get(str(target_column_id)) or {}).get(domain_key) or {}).get(
+        _v21_canonical_field_id(field_id)
     )
     if direct_value not in (None, ""):
         return direct_value
@@ -12022,7 +15120,14 @@ def _v21_resolve_effective_state(column_id: str, state: dict | None = None, *, _
     if column_id == "baseline":
         baseline = dict(columns.get("baseline") or {})
         if str(baseline.get("line_source") or "Existing VDE DB") == "Existing VDE DB":
-            row = next((item for item in state.get("rows") or [] if int(item.get("id")) == int(baseline.get("selected_vde_id") or 0)), None)
+            row = next(
+                (
+                    item
+                    for item in state.get("rows") or []
+                    if int(item.get("id")) == int(baseline.get("selected_vde_id") or 0)
+                ),
+                None,
+            )
             effective = _v2_row_to_effective_state(row or {})
         else:
             effective = {
@@ -12034,7 +15139,9 @@ def _v21_resolve_effective_state(column_id: str, state: dict | None = None, *, _
                 "proposal_effective": "",
             }
         effective["line_source"] = str(metadata.get("line_source") or effective.get("line_source") or "Existing VDE DB")
-        effective["baseline_selector"] = str(metadata.get("selected_baseline_label") or effective.get("baseline_selector") or "")
+        effective["baseline_selector"] = str(
+            metadata.get("selected_baseline_label") or effective.get("baseline_selector") or ""
+        )
         for field_id in ("legislation", "model_year", "make", "model", "cycle"):
             if metadata.get(field_id) not in (None, "", 0):
                 effective[field_id] = metadata.get(field_id)
@@ -12044,7 +15151,9 @@ def _v21_resolve_effective_state(column_id: str, state: dict | None = None, *, _
             parsed = _v2_parse_value(raw_value, str(spec.get("kind") or "text"))
             effective[field_id] = parsed if parsed is not None else ""
         effective["description"] = str(effective.get("description") or "")
-        effective["proposal_effective"] = str(effective.get("proposal_direct") or effective.get("proposal_effective") or "").strip()
+        effective["proposal_effective"] = str(
+            effective.get("proposal_direct") or effective.get("proposal_effective") or ""
+        ).strip()
         if str(metadata.get("description") or "").strip() and not str(effective.get("proposal_direct") or "").strip():
             effective["proposal_effective"] = str(metadata.get("description") or "").strip()
         effective["save_target"] = "Selected" if str(state.get("save_target") or "") == column_id else ""
@@ -12116,7 +15225,9 @@ def _v21_has_explicit_domain_reference(domain_key: str, source_column_id: str, s
     return _v21_has_explicit_domain_reference(domain_key, parent_source, state)
 
 
-def _v21_component_inherited_baseline(domain_key: str, column_id: str, state: dict | None = None) -> tuple[tuple[object, object, object], bool]:
+def _v21_component_inherited_baseline(
+    domain_key: str, column_id: str, state: dict | None = None
+) -> tuple[tuple[object, object, object], bool]:
     state = state or _v2_state()
     source_column_id = _v21_reference_source_column_id(column_id, state)
     source_context = _v21_detail_source_context(column_id, state)
@@ -12127,11 +15238,15 @@ def _v21_component_inherited_baseline(domain_key: str, column_id: str, state: di
         "parasitic": ("parasitic_A", "parasitic_B", "parasitic_C"),
     }.get(domain_key, ("", "", ""))
     values = tuple(source_context.get(field_id) for field_id in field_ids)
-    has_reference = _v21_has_explicit_domain_reference(domain_key, source_column_id, state) and any(to_float(item) is not None for item in values)
+    has_reference = _v21_has_explicit_domain_reference(domain_key, source_column_id, state) and any(
+        to_float(item) is not None for item in values
+    )
     return values, has_reference
 
 
-def _v21_aero_reference_value(column_id: str, details: dict | None, state: dict | None = None) -> tuple[object, str, bool]:
+def _v21_aero_reference_value(
+    column_id: str, details: dict | None, state: dict | None = None
+) -> tuple[object, str, bool]:
     state = state or _v2_state()
     details = _v21_normalize_details(details or {})
     source_column_id = _v21_reference_source_column_id(column_id, state)
@@ -12160,7 +15275,9 @@ def _v21_aero_absolute_value(details: dict | None) -> float | None:
     return float(cd * area)
 
 
-def _v21_component_reference_triplet(domain_key: str, column_id: str, details: dict | None, state: dict | None = None) -> tuple[tuple[object, object, object], str, bool]:
+def _v21_component_reference_triplet(
+    domain_key: str, column_id: str, details: dict | None, state: dict | None = None
+) -> tuple[tuple[object, object, object], str, bool]:
     details = _v21_sync_component_reference_details(details or {})
     state = state or _v2_state()
     inherited_values, has_inherited = _v21_component_inherited_baseline(domain_key, column_id, state)
@@ -12180,7 +15297,9 @@ def _v21_component_reference_triplet(domain_key: str, column_id: str, details: d
     return tuple(resolved["values"]), str(resolved["source"]), bool(resolved["has_reference"])
 
 
-def _v21_component_delta_from_absolute(domain_key: str, column_id: str, details: dict | None, state: dict | None = None) -> dict[str, float] | None:
+def _v21_component_delta_from_absolute(
+    domain_key: str, column_id: str, details: dict | None, state: dict | None = None
+) -> dict[str, float] | None:
     details = _v21_normalize_details(details or {})
     absolute_fields = _v21_component_absolute_fields(domain_key)
     absolute_values = [to_float(details.get(field_id)) for field_id in absolute_fields]
@@ -12207,7 +15326,9 @@ def _v21_detail_source_context(column_id: str, state: dict | None = None) -> dic
     return deepcopy(_v21_resolve_effective_state(source_id, state))
 
 
-def _v21_effective_state_for_proposal(column_id: str, domain_key: str, proposal_type: str, details: dict, state: dict | None = None) -> dict:
+def _v21_effective_state_for_proposal(
+    column_id: str, domain_key: str, proposal_type: str, details: dict, state: dict | None = None
+) -> dict:
     state = state or _v2_state()
     inherited = _v21_detail_source_context(column_id, state)
     effective = deepcopy(inherited)
@@ -12226,7 +15347,9 @@ def _v21_effective_state_for_proposal(column_id: str, domain_key: str, proposal_
             source_value = override_value if _v21_reference_value_valid(field_id, override_value) else inherited_value
             if not _v21_reference_value_valid(field_id, source_value):
                 continue
-            parsed = _v2_parse_value(source_value, str((_v2_field_spec_map().get(field_id) or {}).get("kind") or "text"))
+            parsed = _v2_parse_value(
+                source_value, str((_v2_field_spec_map().get(field_id) or {}).get("kind") or "text")
+            )
             if parsed in (None, "", "inherit"):
                 continue
             effective[field_id] = parsed
@@ -12259,7 +15382,9 @@ def _v21_effective_state_for_proposal(column_id: str, domain_key: str, proposal_
     return effective
 
 
-def _v21_has_reference_override_for_proposal(column_id: str, domain_key: str, proposal_type: str, details: dict | None = None, state: dict | None = None) -> bool:
+def _v21_has_reference_override_for_proposal(
+    column_id: str, domain_key: str, proposal_type: str, details: dict | None = None, state: dict | None = None
+) -> bool:
     state = state or _v2_state()
     for field_id in _v21_reference_fields_for_proposal(domain_key, proposal_type, details):
         if field_id == "baseline_component_reference_mode":
@@ -12270,13 +15395,21 @@ def _v21_has_reference_override_for_proposal(column_id: str, domain_key: str, pr
     return False
 
 
-def _v21_validate_proposal_details(column_id: str, domain_key: str, proposal_type: str, details: dict, state: dict | None = None) -> tuple[str, list[str], list[str], dict]:
+def _v21_validate_proposal_details(
+    column_id: str, domain_key: str, proposal_type: str, details: dict, state: dict | None = None
+) -> tuple[str, list[str], list[str], dict]:
     state = state or _v2_state()
     proposal_type = str(proposal_type or "INHERIT").strip().upper()
-    details = {key: value for key, value in _v21_sync_component_reference_details(details or {}).items() if value not in (None, "")}
+    details = {
+        key: value
+        for key, value in _v21_sync_component_reference_details(details or {}).items()
+        if value not in (None, "")
+    }
     warnings: list[str] = []
     missing_fields: list[str] = []
-    reference_override_active = _v21_has_reference_override_for_proposal(column_id, domain_key, proposal_type, details, state)
+    reference_override_active = _v21_has_reference_override_for_proposal(
+        column_id, domain_key, proposal_type, details, state
+    )
     if proposal_type == "INHERIT":
         return "Inherited", warnings, missing_fields, {}
     if domain_key == "mass":
@@ -12357,7 +15490,9 @@ def _v21_validate_proposal_details(column_id: str, domain_key: str, proposal_typ
         if proposal_type == "UPDATE_TRANS_DRAG_ABC":
             change_mode = str(details.get("change_mode") or "").strip()
             if change_mode == "Absolute ABC":
-                _, reference_source, has_reference = _v21_component_reference_triplet(domain_key, column_id, details, state)
+                _, reference_source, has_reference = _v21_component_reference_triplet(
+                    domain_key, column_id, details, state
+                )
                 validation = validate_v21_absolute_reference(
                     details,
                     new_fields=("new_trans_A", "new_trans_B", "new_trans_C"),
@@ -12371,7 +15506,9 @@ def _v21_validate_proposal_details(column_id: str, domain_key: str, proposal_typ
             if not any(details.get(field) not in (None, "") for field in ("delta_A", "delta_B", "delta_C")):
                 return "Missing", warnings, ["delta_A", "delta_B", "delta_C"], {}
             return "OK", warnings, missing_fields, {}
-        required = [field for field in ("loss_pct", "percent_basis", "rule_version") if details.get(field) in (None, "")]
+        required = [
+            field for field in ("loss_pct", "percent_basis", "rule_version") if details.get(field) in (None, "")
+        ]
         if required:
             return "Missing", warnings, required, {}
         warnings.append("Transmission loss percent uses a rule-based conversion.")
@@ -12380,7 +15517,10 @@ def _v21_validate_proposal_details(column_id: str, domain_key: str, proposal_typ
         method = str(details.get("method") or "").strip()
         if method == "Residual torque":
             has_total = details.get("residual_torque_total_Nm") not in (None, "")
-            has_split = any(details.get(field) not in (None, "") for field in ("residual_torque_front_Nm", "residual_torque_rear_Nm"))
+            has_split = any(
+                details.get(field) not in (None, "")
+                for field in ("residual_torque_front_Nm", "residual_torque_rear_Nm")
+            )
             if not has_total and not has_split:
                 return "Missing", warnings, ["residual_torque_total_Nm"], {}
             if details.get("wheel_radius_m") in (None, ""):
@@ -12440,21 +15580,35 @@ def _v21_validate_proposal_details(column_id: str, domain_key: str, proposal_typ
     return "Draft", warnings, missing_fields, {}
 
 
-def _v21_resolved_proposal_status(column_id: str, domain_key: str, proposal: dict | None, state: dict | None = None) -> str:
+def _v21_resolved_proposal_status(
+    column_id: str, domain_key: str, proposal: dict | None, state: dict | None = None
+) -> str:
     proposal = dict(proposal or {})
     if not proposal:
         return "Inherited"
     proposal_type = str(proposal.get("proposal_type") or proposal.get("type") or "INHERIT").strip().upper()
-    status, _, _, _ = _v21_validate_proposal_details(column_id, domain_key, proposal_type, dict(proposal.get("details") or {}), state)
+    status, _, _, _ = _v21_validate_proposal_details(
+        column_id, domain_key, proposal_type, dict(proposal.get("details") or {}), state
+    )
     return status
 
 
-def _v21_calculated_detail_raw_value(column_id: str, domain_key: str, proposal_type: str, field_id: str, proposal: dict, state: dict | None = None):
+def _v21_calculated_detail_raw_value(
+    column_id: str, domain_key: str, proposal_type: str, field_id: str, proposal: dict, state: dict | None = None
+):
     state = state or _v2_state()
     field_id = _v21_canonical_field_id(field_id)
     details = _v21_sync_component_reference_details(proposal.get("details") or {})
     proposal_type = str(proposal_type or "").strip().upper()
-    if domain_key == "mass" and field_id in {"test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes", "payload_kg", "vehicle_mass_at_gcwr", "trailer_roadload_status"}:
+    if domain_key == "mass" and field_id in {
+        "test_mass_kg",
+        "test_mass_basis",
+        "mass_rule_status",
+        "mass_rule_notes",
+        "payload_kg",
+        "vehicle_mass_at_gcwr",
+        "trailer_roadload_status",
+    }:
         effective = _v21_effective_state_for_proposal(column_id, domain_key, proposal_type, details, state)
         alias = {
             "test_mass_kg": "effective_test_mass_kg",
@@ -12462,7 +15616,11 @@ def _v21_calculated_detail_raw_value(column_id: str, domain_key: str, proposal_t
             "payload_kg": "payload_display_kg",
         }.get(field_id, field_id)
         return effective.get(alias, effective.get(field_id))
-    if domain_key in {"transmission", "brake", "axle_hubs", "parasitic"} and field_id in {"delta_A", "delta_B", "delta_C"}:
+    if domain_key in {"transmission", "brake", "axle_hubs", "parasitic"} and field_id in {
+        "delta_A",
+        "delta_B",
+        "delta_C",
+    }:
         if str(details.get("change_mode") or "").strip() == "Absolute ABC":
             computed = _v21_component_delta_from_absolute(domain_key, column_id, details, state)
             if computed:
@@ -12473,12 +15631,21 @@ def _v21_calculated_detail_raw_value(column_id: str, domain_key: str, proposal_t
     if field_id == "baseline_CdA":
         return _v21_reference_raw_value(column_id, field_id, state)
     if domain_key == "tire" and field_id == "final_RRC_calculated":
-        baseline_rrc = to_float(details.get("baseline_RRC_optional"), to_float(_v21_reference_raw_value(column_id, "baseline_RRC_optional", state)))
+        baseline_rrc = to_float(
+            details.get("baseline_RRC_optional"),
+            to_float(_v21_reference_raw_value(column_id, "baseline_RRC_optional", state)),
+        )
         delta_rrc = to_float(details.get("delta_RRC_optional"))
         if baseline_rrc is not None and delta_rrc is not None:
             return baseline_rrc + delta_rrc
-        baseline_rrc = to_float(details.get("baseline_RRC_optional"), to_float(_v21_reference_raw_value(column_id, "baseline_RRC_optional", state)))
-        baseline_smerf = to_float(details.get("baseline_SMERF_optional"), to_float(_v21_reference_raw_value(column_id, "baseline_SMERF_optional", state)))
+        baseline_rrc = to_float(
+            details.get("baseline_RRC_optional"),
+            to_float(_v21_reference_raw_value(column_id, "baseline_RRC_optional", state)),
+        )
+        baseline_smerf = to_float(
+            details.get("baseline_SMERF_optional"),
+            to_float(_v21_reference_raw_value(column_id, "baseline_SMERF_optional", state)),
+        )
         delta_smerf = to_float(details.get("delta_SMERF_optional"))
         if baseline_rrc is not None and baseline_smerf not in (None, 0) and delta_smerf is not None:
             new_smerf = baseline_smerf + delta_smerf
@@ -12506,7 +15673,9 @@ def _v21_calculated_detail_raw_value(column_id: str, domain_key: str, proposal_t
     return None
 
 
-def _v21_detail_raw_value_for_column(column_id: str, domain_key: str, proposal_type: str, field_id: str, state: dict | None = None):
+def _v21_detail_raw_value_for_column(
+    column_id: str, domain_key: str, proposal_type: str, field_id: str, state: dict | None = None
+):
     state = state or _v2_state()
     field_id = _v21_canonical_field_id(field_id)
     if column_id == "baseline":
@@ -12541,6 +15710,7 @@ def _v21_render_detail_readonly_cell(text: str, host, *, class_name: str | None 
         f"<div class='v21-detail-readonly'><span class='v2-cell-chip {resolved_class}'>{html.escape(display_text)}</span></div>",
         unsafe_allow_html=True,
     )
+
 
 def _v21_render_proposal_controls() -> None:
     state = _v2_state()
@@ -12595,7 +15765,11 @@ def _v21_render_selected_proposal_details(
     column_labels = _v21_request_column_labels(state)
     baseline_override_enabled = _v21_baseline_override_enabled(state)
     st.session_state.pop("v21_pending_add_proposal", None)
-    domain_keys = [domain_key for domain_key in (allowed_domains or list(VDE_WORKBOOK_V21_DOMAINS)) if domain_key in VDE_WORKBOOK_V21_DOMAINS]
+    domain_keys = [
+        domain_key
+        for domain_key in (allowed_domains or list(VDE_WORKBOOK_V21_DOMAINS))
+        if domain_key in VDE_WORKBOOK_V21_DOMAINS
+    ]
     if not domain_keys:
         st.info("No proposal domain available for this selection.")
         return
@@ -12624,11 +15798,19 @@ def _v21_render_selected_proposal_details(
     )
     config = VDE_WORKBOOK_V21_DOMAINS[domain]
     active_proposals = _v21_active_domain_proposals(domain, state)
-    direct_columns = [column_id for column_id in column_ids if column_id != "baseline" and column_id in active_proposals]
-    target = str(st.session_state.get("v21_detail_target") or state.get("proposal_target") or (direct_columns[0] if direct_columns else _v2_last_column_id(state)))
+    direct_columns = [
+        column_id for column_id in column_ids if column_id != "baseline" and column_id in active_proposals
+    ]
+    target = str(
+        st.session_state.get("v21_detail_target")
+        or state.get("proposal_target")
+        or (direct_columns[0] if direct_columns else _v2_last_column_id(state))
+    )
     if target not in direct_columns:
         target = direct_columns[0] if direct_columns else _v2_last_column_id(state)
-    selector_cols[1].caption("Edit every direct proposal for this domain side by side. Baseline/reference follows the active proposal column automatically.")
+    selector_cols[1].caption(
+        "Edit every direct proposal for this domain side by side. Baseline/reference follows the active proposal column automatically."
+    )
     st.session_state["v21_detail_target"] = target
     detail_banner = [
         ("Selected Proposal Details", "is-neutral"),
@@ -12636,13 +15818,22 @@ def _v21_render_selected_proposal_details(
         (f"Direct proposals: {len(direct_columns)}", "is-neutral"),
     ]
     if direct_columns:
-        detail_banner.append((f"Baseline Override: {'Yes' if baseline_override_enabled else 'No'}", "is-review" if baseline_override_enabled else "is-neutral"))
-        detail_banner.append((f"Editable: {', '.join(column_labels.get(column_id, column_id) for column_id in direct_columns)}", "is-review"))
+        detail_banner.append(
+            (
+                f"Baseline Override: {'Yes' if baseline_override_enabled else 'No'}",
+                "is-review" if baseline_override_enabled else "is-neutral",
+            )
+        )
+        detail_banner.append(
+            (
+                f"Editable: {', '.join(column_labels.get(column_id, column_id) for column_id in direct_columns)}",
+                "is-review",
+            )
+        )
     else:
         detail_banner.append(("No direct proposal yet", "is-neutral"))
     banner_html = "".join(
-        f"<span class='v2-cell-chip {class_name}'>{html.escape(text)}</span>"
-        for text, class_name in detail_banner
+        f"<span class='v2-cell-chip {class_name}'>{html.escape(text)}</span>" for text, class_name in detail_banner
     )
     st.markdown(f"<div class='v21-detail-banner'>{banner_html}</div>", unsafe_allow_html=True)
     if not direct_columns:
@@ -12692,7 +15883,9 @@ def _v21_render_selected_proposal_details(
         value = override_value if override_value not in (None, "") else fallback
         _v21_widget_default(widget_key, "" if value in (None, "") else str(value))
 
-    def _reference_source_snapshot(column_id: str, proposal_type: str, field_id: str, live_details: dict[str, object]) -> tuple[object, bool, str]:
+    def _reference_source_snapshot(
+        column_id: str, proposal_type: str, field_id: str, live_details: dict[str, object]
+    ) -> tuple[object, bool, str]:
         canonical = _v21_canonical_field_id(field_id)
         if canonical == "baseline_component_reference_mode":
             return None, True, f"Inherited from {_v21_walk_from_label(column_id, state)}"
@@ -12705,7 +15898,9 @@ def _v21_render_selected_proposal_details(
             has_reference = _v21_reference_value_valid(canonical, inherited_value)
             return inherited_value, has_reference, f"Uses {_v21_walk_from_label(column_id, state)} reference"
         if domain in {"transmission", "brake", "axle_hubs", "parasitic"}:
-            reference_values, reference_source, has_reference = _v21_component_reference_triplet(domain, column_id, live_details, state)
+            reference_values, reference_source, has_reference = _v21_component_reference_triplet(
+                domain, column_id, live_details, state
+            )
             field_map = {
                 "baseline_trans_A": 0,
                 "baseline_trans_B": 1,
@@ -12715,7 +15910,13 @@ def _v21_render_selected_proposal_details(
                 "baseline_component_C": 2,
             }
             reference_value = reference_values[field_map[canonical]] if canonical in field_map else None
-            return reference_value, bool(has_reference), "Assume zero reference" if reference_source == "assume_zero" else f"Uses {_v21_walk_from_label(column_id, state)} reference"
+            return (
+                reference_value,
+                bool(has_reference),
+                "Assume zero reference"
+                if reference_source == "assume_zero"
+                else f"Uses {_v21_walk_from_label(column_id, state)} reference",
+            )
         inherited_value = _v21_reference_raw_value(column_id, canonical, state, include_override=False)
         has_reference = _v21_reference_value_valid(canonical, inherited_value)
         return inherited_value, has_reference, f"Uses {_v21_walk_from_label(column_id, state)} reference"
@@ -12725,22 +15926,48 @@ def _v21_render_selected_proposal_details(
         normalized_details = _v21_normalize_details(proposal.get("details") or {})
         type_key = _proposal_widget_key(column_id, "proposal_type")
         label_key = _proposal_widget_key(column_id, "proposal_label")
-        _v21_widget_default(type_key, str(proposal.get("proposal_type") or proposal.get("type") or _v21_domain_proposal_types(domain)[0]))
+        _v21_widget_default(
+            type_key,
+            str(proposal.get("proposal_type") or proposal.get("type") or _v21_domain_proposal_types(domain)[0]),
+        )
         _v21_widget_default(label_key, str(proposal.get("label") or ""))
-        for field_id in set(_v21_compact_fields_for_proposal(domain, str(proposal.get("proposal_type") or proposal.get("type") or ""), normalized_details, _detail_context(column_id)) + _v21_advanced_fields_for_proposal(domain, str(proposal.get("proposal_type") or proposal.get("type") or ""), normalized_details, _detail_context(column_id))):
-            if not _v21_detail_field_editable(domain, str(proposal.get("proposal_type") or proposal.get("type") or ""), field_id, normalized_details, _detail_context(column_id)):
+        for field_id in set(
+            _v21_compact_fields_for_proposal(
+                domain,
+                str(proposal.get("proposal_type") or proposal.get("type") or ""),
+                normalized_details,
+                _detail_context(column_id),
+            )
+            + _v21_advanced_fields_for_proposal(
+                domain,
+                str(proposal.get("proposal_type") or proposal.get("type") or ""),
+                normalized_details,
+                _detail_context(column_id),
+            )
+        ):
+            if not _v21_detail_field_editable(
+                domain,
+                str(proposal.get("proposal_type") or proposal.get("type") or ""),
+                field_id,
+                normalized_details,
+                _detail_context(column_id),
+            ):
                 continue
             widget_key = _proposal_widget_key(column_id, field_id)
             existing_value = _v21_detail_value(normalized_details, field_id)
             _v21_widget_default(widget_key, "" if existing_value in (None, "") else str(existing_value))
 
     target_proposal = dict(active_proposals.get(target) or {})
-    target_proposal_type = str(
-        st.session_state.get(_proposal_widget_key(target, "proposal_type"))
-        or target_proposal.get("proposal_type")
-        or target_proposal.get("type")
-        or _v21_domain_proposal_types(domain)[0]
-    ).strip().upper()
+    target_proposal_type = (
+        str(
+            st.session_state.get(_proposal_widget_key(target, "proposal_type"))
+            or target_proposal.get("proposal_type")
+            or target_proposal.get("type")
+            or _v21_domain_proposal_types(domain)[0]
+        )
+        .strip()
+        .upper()
+    )
     target_details_seed = _v21_normalize_details(target_proposal.get("details") or {})
     target_reference_fields = _v21_reference_fields_for_proposal(domain, target_proposal_type, target_details_seed)
     for field_id in target_reference_fields:
@@ -12752,7 +15979,12 @@ def _v21_render_selected_proposal_details(
     proposal_snapshots = {
         column_id: {
             **dict(active_proposals.get(column_id) or {}),
-            "proposal_type": str(st.session_state.get(_proposal_widget_key(column_id, "proposal_type")) or dict(active_proposals.get(column_id) or {}).get("proposal_type") or dict(active_proposals.get(column_id) or {}).get("type") or _v21_domain_proposal_types(domain)[0]),
+            "proposal_type": str(
+                st.session_state.get(_proposal_widget_key(column_id, "proposal_type"))
+                or dict(active_proposals.get(column_id) or {}).get("proposal_type")
+                or dict(active_proposals.get(column_id) or {}).get("type")
+                or _v21_domain_proposal_types(domain)[0]
+            ),
         }
         for column_id in direct_columns
     }
@@ -12760,12 +15992,23 @@ def _v21_render_selected_proposal_details(
     if not display_fields:
         display_fields = list(VDE_WORKBOOK_V21_SPECIAL_DETAIL_FIELDS)
     for field_id in display_fields:
-        if _v21_ppe_baseline_field_editable(domain, target_proposal_type, field_id, target_details_seed, _detail_context(target), advanced=advanced):
+        if _v21_ppe_baseline_field_editable(
+            domain, target_proposal_type, field_id, target_details_seed, _detail_context(target), advanced=advanced
+        ):
             _baseline_widget_default(field_id)
 
     def _live_details(column_id: str) -> dict[str, object]:
         proposal = dict(active_proposals.get(column_id) or {})
-        proposal_type = str(st.session_state.get(_proposal_widget_key(column_id, "proposal_type")) or proposal.get("proposal_type") or proposal.get("type") or _v21_domain_proposal_types(domain)[0]).strip().upper()
+        proposal_type = (
+            str(
+                st.session_state.get(_proposal_widget_key(column_id, "proposal_type"))
+                or proposal.get("proposal_type")
+                or proposal.get("type")
+                or _v21_domain_proposal_types(domain)[0]
+            )
+            .strip()
+            .upper()
+        )
         details: dict[str, object] = {}
         base_details = _v21_normalize_details(proposal.get("details") or {})
         context = _detail_context(column_id)
@@ -12798,7 +16041,11 @@ def _v21_render_selected_proposal_details(
             if cleaned not in (None, ""):
                 values[_v21_canonical_field_id(field_id)] = cleaned
         if "baseline_component_reference_mode" in reference_fields:
-            mode = str(values.get("baseline_component_reference_mode") or base_details.get("baseline_component_reference_mode") or "").strip()
+            mode = str(
+                values.get("baseline_component_reference_mode")
+                or base_details.get("baseline_component_reference_mode")
+                or ""
+            ).strip()
             if mode:
                 values["baseline_component_reference_mode"] = mode
                 values["baseline_update_requested"] = bool(_v21_component_reference_mode_flags(mode)["update_baseline"])
@@ -12807,7 +16054,9 @@ def _v21_render_selected_proposal_details(
     def _baseline_printed_inputs() -> dict[str, object]:
         values: dict[str, object] = {}
         for field_id in display_fields:
-            if not _v21_ppe_baseline_field_editable(domain, target_proposal_type, field_id, target_details_seed, _detail_context(target), advanced=advanced):
+            if not _v21_ppe_baseline_field_editable(
+                domain, target_proposal_type, field_id, target_details_seed, _detail_context(target), advanced=advanced
+            ):
                 continue
             widget_value = st.session_state.get(_baseline_widget_key(field_id), "")
             cleaned = _v21_clean_detail_value(widget_value)
@@ -12826,7 +16075,11 @@ def _v21_render_selected_proposal_details(
             column_id: _v21_validate_proposal_details(
                 column_id,
                 domain,
-                str(st.session_state.get(_proposal_widget_key(column_id, "proposal_type")) or proposal_snapshots[column_id].get("proposal_type") or _v21_domain_proposal_types(domain)[0]),
+                str(
+                    st.session_state.get(_proposal_widget_key(column_id, "proposal_type"))
+                    or proposal_snapshots[column_id].get("proposal_type")
+                    or _v21_domain_proposal_types(domain)[0]
+                ),
                 live_details_by_column[column_id],
                 state,
             )
@@ -12866,15 +16119,32 @@ def _v21_render_selected_proposal_details(
                     elif field_id in {"proposal_label", "status"}:
                         text = "-"
                     elif _v21_canonical_field_id(field_id) == "baseline_component_reference_mode":
-                        _v21_render_detail_readonly_cell("Derived from Baseline / Printed", row_cols[index], class_name="is-neutral")
-                        row_cols[index].caption("Reference handling mode is derived from the selected request and Review & Save.")
+                        _v21_render_detail_readonly_cell(
+                            "Derived from Baseline / Printed", row_cols[index], class_name="is-neutral"
+                        )
+                        row_cols[index].caption(
+                            "Reference handling mode is derived from the selected request and Review & Save."
+                        )
                         continue
-                    elif _v21_ppe_baseline_field_editable(domain, target_proposal_type, field_id, target_live_details, _detail_context(target), advanced=advanced):
+                    elif _v21_ppe_baseline_field_editable(
+                        domain,
+                        target_proposal_type,
+                        field_id,
+                        target_live_details,
+                        _detail_context(target),
+                        advanced=advanced,
+                    ):
                         widget_key = _baseline_widget_key(field_id)
-                        options = _v21_detail_field_options(field_id, domain, target_proposal_type, _detail_context(target))
+                        options = _v21_detail_field_options(
+                            field_id, domain, target_proposal_type, _detail_context(target)
+                        )
                         status_text, provenance_text = _v21_baseline_printed_status(field_id, domain, state)
                         inherited_value = _v21_reference_raw_value("baseline", field_id, state, include_override=False)
-                        inherited_text = _v21_detail_display_text(inherited_value, field_id) if inherited_value not in (None, "") else "Missing"
+                        inherited_text = (
+                            _v21_detail_display_text(inherited_value, field_id)
+                            if inherited_value not in (None, "")
+                            else "Missing"
+                        )
                         current_value = st.session_state.get(widget_key, "")
                         if options:
                             select_options = [""] + options
@@ -12892,9 +16162,13 @@ def _v21_render_selected_proposal_details(
                                 field_id,
                                 key=widget_key,
                                 label_visibility="collapsed",
-                                placeholder="required baseline value" if inherited_value in (None, "") else "optional baseline override",
+                                placeholder="required baseline value"
+                                if inherited_value in (None, "")
+                                else "optional baseline override",
                             )
-                        effective_text = _v21_detail_display_text(st.session_state.get(widget_key, "") or inherited_value, field_id)
+                        effective_text = _v21_detail_display_text(
+                            st.session_state.get(widget_key, "") or inherited_value, field_id
+                        )
                         _v21_render_detail_readonly_cell(
                             f"Printed: {inherited_text}",
                             row_cols[index],
@@ -12906,35 +16180,70 @@ def _v21_render_selected_proposal_details(
                             class_name=_v21_reference_status_class(status_text),
                         )
                         row_cols[index].caption(f"Status: {status_text} | Provenance: {provenance_text}")
-                        row_cols[index].caption("Baseline Override edits this printed value only for the current request. DB persistence is decided later in Review & Save.")
+                        row_cols[index].caption(
+                            "Baseline Override edits this printed value only for the current request. DB persistence is decided later in Review & Save."
+                        )
                         continue
-                    elif _v21_is_new_absolute_field_for_proposal(domain, target_proposal_type, field_id, target_live_details) or field_id in {"delta_CdA", "delta_A", "delta_B", "delta_C"}:
+                    elif _v21_is_new_absolute_field_for_proposal(
+                        domain, target_proposal_type, field_id, target_live_details
+                    ) or field_id in {"delta_CdA", "delta_A", "delta_B", "delta_C"}:
                         text = "-"
                     else:
                         raw_value = _v21_display_baseline_value(field_id, domain, state)
-                        if raw_value in (None, "") and field_id in {"test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes", "payload_kg", "vehicle_mass_at_gcwr", "trailer_roadload_status"}:
-                            baseline_alias = {"test_mass_kg": "effective_test_mass_kg", "test_mass_basis": "vde_mass_basis", "payload_kg": "payload_display_kg"}.get(field_id, field_id)
+                        if raw_value in (None, "") and field_id in {
+                            "test_mass_kg",
+                            "test_mass_basis",
+                            "mass_rule_status",
+                            "mass_rule_notes",
+                            "payload_kg",
+                            "vehicle_mass_at_gcwr",
+                            "trailer_roadload_status",
+                        }:
+                            baseline_alias = {
+                                "test_mass_kg": "effective_test_mass_kg",
+                                "test_mass_basis": "vde_mass_basis",
+                                "payload_kg": "payload_display_kg",
+                            }.get(field_id, field_id)
                             raw_value = _v2_effective_state("baseline").get(baseline_alias)
-                        text = _v21_detail_display_text(raw_value, field_id) if raw_value not in (None, "") else "Missing"
+                        text = (
+                            _v21_detail_display_text(raw_value, field_id) if raw_value not in (None, "") else "Missing"
+                        )
                     _v21_render_detail_readonly_cell(text, row_cols[index])
                     continue
 
                 proposal = dict(active_proposals.get(column_id) or {})
                 if not proposal:
-                    _v21_render_detail_readonly_cell(f"Inherited from {_v21_walk_from_label(column_id, state)}", row_cols[index], class_name="is-inherit")
+                    _v21_render_detail_readonly_cell(
+                        f"Inherited from {_v21_walk_from_label(column_id, state)}",
+                        row_cols[index],
+                        class_name="is-inherit",
+                    )
                     continue
 
-                proposal_type = str(st.session_state.get(_proposal_widget_key(column_id, "proposal_type")) or proposal.get("proposal_type") or proposal.get("type") or _v21_domain_proposal_types(domain)[0]).strip().upper()
+                proposal_type = (
+                    str(
+                        st.session_state.get(_proposal_widget_key(column_id, "proposal_type"))
+                        or proposal.get("proposal_type")
+                        or proposal.get("type")
+                        or _v21_domain_proposal_types(domain)[0]
+                    )
+                    .strip()
+                    .upper()
+                )
                 live_details = dict(live_details_by_column.get(column_id) or {})
                 status_value, warnings_value, _, effective_value = status_cache.get(column_id, ("Draft", [], [], {}))
                 context = _detail_context(column_id)
-                display_state = _v21_field_display_state(domain, proposal_type, field_id, live_details, context, advanced=advanced)
+                display_state = _v21_field_display_state(
+                    domain, proposal_type, field_id, live_details, context, advanced=advanced
+                )
 
                 if field_id == "proposal_type":
                     row_cols[index].selectbox(
                         field_id,
                         _v21_domain_proposal_types(domain),
-                        index=_v21_domain_proposal_types(domain).index(proposal_type) if proposal_type in _v21_domain_proposal_types(domain) else 0,
+                        index=_v21_domain_proposal_types(domain).index(proposal_type)
+                        if proposal_type in _v21_domain_proposal_types(domain)
+                        else 0,
                         key=_proposal_widget_key(column_id, field_id),
                         format_func=_v21_proposal_type_label,
                         label_visibility="collapsed",
@@ -12960,7 +16269,12 @@ def _v21_render_selected_proposal_details(
                     _v21_render_detail_readonly_cell(
                         _v21_reference_usage_text(column_id, domain, proposal_type, field_id, live_details, state),
                         row_cols[index],
-                        class_name="is-inherit" if "Missing" not in _v21_reference_usage_text(column_id, domain, proposal_type, field_id, live_details, state) else "is-missing",
+                        class_name="is-inherit"
+                        if "Missing"
+                        not in _v21_reference_usage_text(
+                            column_id, domain, proposal_type, field_id, live_details, state
+                        )
+                        else "is-missing",
                     )
                     continue
                 if display_state == "not_used":
@@ -12994,10 +16308,20 @@ def _v21_render_selected_proposal_details(
                     "proposal_type": proposal_type,
                     "details": live_details,
                 }
-                raw_value = _v21_calculated_detail_raw_value(column_id, domain, proposal_type, field_id, proposal_snapshot, state)
+                raw_value = _v21_calculated_detail_raw_value(
+                    column_id, domain, proposal_type, field_id, proposal_snapshot, state
+                )
                 if raw_value in (None, "") and _v21_canonical_field_id(field_id).startswith("baseline_"):
                     raw_value = _v21_reference_raw_value(column_id, field_id, state)
-                if raw_value in (None, "") and field_id in {"test_mass_kg", "test_mass_basis", "mass_rule_status", "mass_rule_notes", "payload_kg", "vehicle_mass_at_gcwr", "trailer_roadload_status"}:
+                if raw_value in (None, "") and field_id in {
+                    "test_mass_kg",
+                    "test_mass_basis",
+                    "mass_rule_status",
+                    "mass_rule_notes",
+                    "payload_kg",
+                    "vehicle_mass_at_gcwr",
+                    "trailer_roadload_status",
+                }:
                     raw_value = dict(effective_value or {}).get(field_id)
                 if raw_value in (None, ""):
                     text = "calculated" if display_state == "calculated" else "unavailable"
@@ -13016,10 +16340,27 @@ def _v21_render_selected_proposal_details(
             required_columns = []
             delta_notes = []
             for column_id in direct_columns:
-                proposal_type = str(st.session_state.get(_proposal_widget_key(column_id, "proposal_type")) or proposal_snapshots[column_id].get("proposal_type") or "").strip().upper()
+                proposal_type = (
+                    str(
+                        st.session_state.get(_proposal_widget_key(column_id, "proposal_type"))
+                        or proposal_snapshots[column_id].get("proposal_type")
+                        or ""
+                    )
+                    .strip()
+                    .upper()
+                )
                 context = _detail_context(column_id)
                 proposal_details = live_details_by_column.get(column_id) or {}
-                if _v21_is_field_used(domain, proposal_type, field_id, live_details_by_column.get(column_id) or {}, context, advanced=advanced) and _v21_is_field_required(domain, proposal_type, field_id, live_details_by_column.get(column_id) or {}, context):
+                if _v21_is_field_used(
+                    domain,
+                    proposal_type,
+                    field_id,
+                    live_details_by_column.get(column_id) or {},
+                    context,
+                    advanced=advanced,
+                ) and _v21_is_field_required(
+                    domain, proposal_type, field_id, live_details_by_column.get(column_id) or {}, context
+                ):
                     required_columns.append(column_labels.get(column_id, column_id))
                 delta_note = _v21_local_delta_note(column_id, domain, proposal_type, field_id, proposal_details, state)
                 if delta_note:
@@ -13051,7 +16392,16 @@ def _v21_render_selected_proposal_details(
         updated_count = 0
         for column_id in direct_columns:
             proposal = dict(active_proposals.get(column_id) or {})
-            proposal_type = str(st.session_state.get(_proposal_widget_key(column_id, "proposal_type")) or proposal.get("proposal_type") or proposal.get("type") or _v21_domain_proposal_types(domain)[0]).strip().upper()
+            proposal_type = (
+                str(
+                    st.session_state.get(_proposal_widget_key(column_id, "proposal_type"))
+                    or proposal.get("proposal_type")
+                    or proposal.get("type")
+                    or _v21_domain_proposal_types(domain)[0]
+                )
+                .strip()
+                .upper()
+            )
             label = str(st.session_state.get(_proposal_widget_key(column_id, "proposal_label")) or "").strip()
             details = dict(live_details_by_column.get(column_id) or {})
             if column_id == target:
@@ -13063,16 +16413,24 @@ def _v21_render_selected_proposal_details(
                     mode = str(target_reference_inputs.get("baseline_component_reference_mode") or "").strip()
                     if mode:
                         details["baseline_component_reference_mode"] = mode
-                        details["baseline_update_requested"] = bool(_v21_component_reference_mode_flags(mode)["update_baseline"])
+                        details["baseline_update_requested"] = bool(
+                            _v21_component_reference_mode_flags(mode)["update_baseline"]
+                        )
                     else:
                         details.pop("baseline_component_reference_mode", None)
                         details.pop("baseline_update_requested", None)
-            status_value, _, _, _ = _v21_validate_proposal_details(column_id, domain, proposal_type, details, state_for_save)
+            status_value, _, _, _ = _v21_validate_proposal_details(
+                column_id, domain, proposal_type, details, state_for_save
+            )
             _v21_add_or_update_proposal(column_id, domain, proposal_type, label, details, status=status_value)
             updated_count += 1
-        st.session_state["v21_flash_message"] = f"Applied proposal details for {str(config['label']).replace(' proposal', '')} across {updated_count} column(s)."
+        st.session_state["v21_flash_message"] = (
+            f"Applied proposal details for {str(config['label']).replace(' proposal', '')} across {updated_count} column(s)."
+        )
         st.rerun()
-    action_cols[1].caption("Use the proposal select matrix above to set inheritance or choose each direct proposal type. This panel only edits the active domain details.")
+    action_cols[1].caption(
+        "Use the proposal select matrix above to set inheritance or choose each direct proposal type. This panel only edits the active domain details."
+    )
 
 
 def _v21_render_component_detail_cards() -> list[str]:
@@ -13096,7 +16454,12 @@ def _v21_render_component_detail_cards() -> list[str]:
                 ),
                 unsafe_allow_html=True,
             )
-            if st.button("Active" if active_group == group_key else "Edit details", key=f"v21_component_card_{group_key}", use_container_width=True, type="primary" if active_group == group_key else "secondary"):
+            if st.button(
+                "Active" if active_group == group_key else "Edit details",
+                key=f"v21_component_card_{group_key}",
+                use_container_width=True,
+                type="primary" if active_group == group_key else "secondary",
+            ):
                 _v21_set_component_group(group_key)
                 st.rerun()
     return _v21_component_group_domains(active_group)
@@ -13203,15 +16566,21 @@ def _v21_status_bar_payloads(state: dict | None = None) -> dict[str, tuple[str, 
     return _v21_request_flow_status_payloads(state)
 
 
-def _v21_request_flow_status_payloads(state: dict | None = None, session_data: dict | None = None) -> dict[str, tuple[str, str]]:
+def _v21_request_flow_status_payloads(
+    state: dict | None = None, session_data: dict | None = None
+) -> dict[str, tuple[str, str]]:
     state = state or _v2_state()
     session_data = session_data if session_data is not None else st.session_state
     proposals = dict(state.get("proposals") or {})
-    proposal_count = sum(1 for domain_map in proposals.values() for proposal in dict(domain_map or {}).values() if dict(proposal or {}))
+    proposal_count = sum(
+        1 for domain_map in proposals.values() for proposal in dict(domain_map or {}).values() if dict(proposal or {})
+    )
     current_hash = _v21_request_resolution_current_hash(state)
     stored_hash = str(session_data.get(V21_REQUEST_RESOLUTION_HASH_KEY) or "")
     resolution = dict(session_data.get(V21_REQUEST_RESOLUTION_STATE_KEY) or {})
-    preview_stale = bool(resolution) and (bool(session_data.get(V21_REQUEST_RESOLUTION_STALE_KEY)) or stored_hash != current_hash)
+    preview_stale = bool(resolution) and (
+        bool(session_data.get(V21_REQUEST_RESOLUTION_STALE_KEY)) or stored_hash != current_hash
+    )
     if not resolution:
         preview_status = "Not run"
         preview_detail = "Run Validate & Preview"
@@ -13247,7 +16616,10 @@ def _v21_request_flow_status_payloads(state: dict | None = None, session_data: d
         report_status = "Pending"
         report_detail = "No report generated"
     return {
-        "Baseline": ("Loaded" if _v21_baseline_is_loaded(state) else "Pending", "Baseline reference selected" if _v21_baseline_is_loaded(state) else "Load a baseline"),
+        "Baseline": (
+            "Loaded" if _v21_baseline_is_loaded(state) else "Pending",
+            "Baseline reference selected" if _v21_baseline_is_loaded(state) else "Load a baseline",
+        ),
         "Request": ("Defined" if proposal_count else "Pending", f"{proposal_count} proposal(s)"),
         "Preview": (preview_status, preview_detail.strip()),
         "Save": (save_status, save_detail),
@@ -13284,7 +16656,9 @@ V21_REQUEST_DRAFT_REPORT_FINGERPRINT_KEY = "v21_request_draft_report_fingerprint
 V21_REQUEST_SAVED_REPORT_BYTES_KEY = "v21_request_saved_report_bytes"
 V21_REQUEST_SAVED_REPORT_NAME_KEY = "v21_request_saved_report_name"
 V21_REQUEST_SAVED_REPORT_OPERATION_KEY = "v21_request_saved_report_operation"
-V21_REQUEST_TEMPLATE_PATH = Path(__file__).resolve().parents[3] / "docs" / "templates" / "EcoDrive_VDE_PPE_Request_Input_template_v01.xlsx"
+V21_REQUEST_TEMPLATE_PATH = (
+    Path(__file__).resolve().parents[3] / "docs" / "templates" / "EcoDrive_VDE_PPE_Request_Input_template_v01.xlsx"
+)
 
 
 def _v21_import_summary_payload_from_validation(validation: dict, *, filename: str) -> dict:
@@ -13312,25 +16686,70 @@ def _v21_request_import_summary_rows(summary: dict | None) -> list[dict]:
     source = dict(summary.get("source") or {})
     baseline_reference = dict(summary.get("baseline_reference") or {})
     rows = [
-        {"field": "Template version", "value": str(summary.get("template_version") or "-"), "notes": "Imported workbook template"},
+        {
+            "field": "Template version",
+            "value": str(summary.get("template_version") or "-"),
+            "notes": "Imported workbook template",
+        },
         {"field": "Source file", "value": str(source.get("filename") or "-"), "notes": "Uploaded Excel workbook"},
-        {"field": "Proposals detected", "value": str(summary.get("proposal_count") or 0), "notes": "Active Requested columns imported"},
-        {"field": "Baseline corrections", "value": str(summary.get("baseline_correction_count") or 0), "notes": "Non-blank baseline correction cells"},
-        {"field": "Blocking issues", "value": str(summary.get("blocking_count") or 0), "notes": "Structural errors that block Apply"},
-        {"field": "Review issues", "value": str(summary.get("review_count") or 0), "notes": "Column/domain issues preserved for review"},
-        {"field": "Warnings", "value": str(summary.get("warning_count") or 0), "notes": "Non-blocking workbook warnings"},
+        {
+            "field": "Proposals detected",
+            "value": str(summary.get("proposal_count") or 0),
+            "notes": "Active Requested columns imported",
+        },
+        {
+            "field": "Baseline corrections",
+            "value": str(summary.get("baseline_correction_count") or 0),
+            "notes": "Non-blank baseline correction cells",
+        },
+        {
+            "field": "Blocking issues",
+            "value": str(summary.get("blocking_count") or 0),
+            "notes": "Structural errors that block Apply",
+        },
+        {
+            "field": "Review issues",
+            "value": str(summary.get("review_count") or 0),
+            "notes": "Column/domain issues preserved for review",
+        },
+        {
+            "field": "Warnings",
+            "value": str(summary.get("warning_count") or 0),
+            "notes": "Non-blocking workbook warnings",
+        },
     ]
     if baseline_reference:
         rows.extend(
             [
-                {"field": "Referenced baseline", "value": str(baseline_reference.get("referenced_baseline_id") or "-"), "notes": "Baseline VDE ID read from the file"},
-                {"field": "Baseline found", "value": "Yes" if baseline_reference.get("baseline_found") else "No", "notes": "Whether the referenced baseline exists in the current DB"},
-                {"field": "Vehicle", "value": str(baseline_reference.get("vehicle") or "-"), "notes": "Resolved DB line for the imported baseline"},
-                {"field": "Cycle", "value": str(baseline_reference.get("cycle") or "-"), "notes": "Cycle from the referenced baseline"},
-                {"field": "Printed snapshot integrity", "value": str(baseline_reference.get("printed_snapshot_integrity") or "-"), "notes": str(baseline_reference.get("printed_snapshot_message") or "Printed vs DB comparison")},
+                {
+                    "field": "Referenced baseline",
+                    "value": str(baseline_reference.get("referenced_baseline_id") or "-"),
+                    "notes": "Baseline VDE ID read from the file",
+                },
+                {
+                    "field": "Baseline found",
+                    "value": "Yes" if baseline_reference.get("baseline_found") else "No",
+                    "notes": "Whether the referenced baseline exists in the current DB",
+                },
+                {
+                    "field": "Vehicle",
+                    "value": str(baseline_reference.get("vehicle") or "-"),
+                    "notes": "Resolved DB line for the imported baseline",
+                },
+                {
+                    "field": "Cycle",
+                    "value": str(baseline_reference.get("cycle") or "-"),
+                    "notes": "Cycle from the referenced baseline",
+                },
+                {
+                    "field": "Printed snapshot integrity",
+                    "value": str(baseline_reference.get("printed_snapshot_integrity") or "-"),
+                    "notes": str(baseline_reference.get("printed_snapshot_message") or "Printed vs DB comparison"),
+                },
             ]
         )
     return rows
+
 
 def _v21_request_import_issue_rows(summary: dict | None) -> list[dict]:
     summary = dict(summary or {})
@@ -13437,11 +16856,25 @@ def _v21_post_save_summary(save_result: dict | None) -> dict:
     counter = {
         "rows_saved": len(list(result.get("saved_proposals") or [])),
         "rows_skipped": len(list(result.get("skipped_proposals") or [])),
-        "baseline_fields_updated": sum(len(list(dict(item or {}).get("updated_fields") or [])) for item in list(result.get("baseline_updates") or [])),
-        "components_reused": sum(1 for item in component_results if str(dict(item or {}).get("status") or "") == "reused_existing"),
-        "components_created": sum(1 for item in component_results if str(dict(item or {}).get("status") or "") == "created"),
-        "snapshot_only_components": sum(1 for item in component_results if str(dict(item or {}).get("status") or "") == "snapshot_only"),
-        "failures": len(list(result.get("issues") or [])) + sum(1 for item in component_results if str(dict(item or {}).get("status") or "") in {"component_creation_failed", "unavailable"}),
+        "baseline_fields_updated": sum(
+            len(list(dict(item or {}).get("updated_fields") or []))
+            for item in list(result.get("baseline_updates") or [])
+        ),
+        "components_reused": sum(
+            1 for item in component_results if str(dict(item or {}).get("status") or "") == "reused_existing"
+        ),
+        "components_created": sum(
+            1 for item in component_results if str(dict(item or {}).get("status") or "") == "created"
+        ),
+        "snapshot_only_components": sum(
+            1 for item in component_results if str(dict(item or {}).get("status") or "") == "snapshot_only"
+        ),
+        "failures": len(list(result.get("issues") or []))
+        + sum(
+            1
+            for item in component_results
+            if str(dict(item or {}).get("status") or "") in {"component_creation_failed", "unavailable"}
+        ),
     }
     counter["operation_status"] = str(result.get("status") or "failed").title()
     return counter
@@ -13473,7 +16906,9 @@ def _v21_reset_request_flow(reset_ctx=None) -> None:
     _v2_set_state(state)
     _v21_clear_request_runtime_state(clear_resolution=True, clear_import_pending=True)
     _v21_clear_incompatible_import_widget_state()
-    st.session_state["v21_flash_message"] = "Started a new VDE Request draft. Baseline and database rows were preserved."
+    st.session_state["v21_flash_message"] = (
+        "Started a new VDE Request draft. Baseline and database rows were preserved."
+    )
     st.rerun()
 
 
@@ -13517,7 +16952,9 @@ def _v21_request_preview_available(state: dict | None = None) -> bool:
     state = state or _v2_state()
     import_meta = dict(state.get("vde_request_import") or {})
     baseline_reference = dict(import_meta.get("baseline_reference") or {})
-    if baseline_reference.get("association_required") and is_blank(dict(_v2_metadata_effective(state) or {}).get("selected_baseline_vde_id")):
+    if baseline_reference.get("association_required") and is_blank(
+        dict(_v2_metadata_effective(state) or {}).get("selected_baseline_vde_id")
+    ):
         return False
     if dict(state.get("vde_request_import") or {}):
         return True
@@ -13552,15 +16989,18 @@ def _v21_current_baseline_snapshot(state: dict | None = None) -> dict:
 
 def _v21_template_vehicle_label(snapshot: dict | None = None) -> str:
     snapshot = dict(snapshot or {})
-    return "_".join(
-        sanitize_request_filename_token(part, "")
-        for part in (
-            snapshot.get("make"),
-            snapshot.get("model"),
-            snapshot.get("year") or snapshot.get("model_year"),
+    return (
+        "_".join(
+            sanitize_request_filename_token(part, "")
+            for part in (
+                snapshot.get("make"),
+                snapshot.get("model"),
+                snapshot.get("year") or snapshot.get("model_year"),
+            )
+            if str(part or "").strip()
         )
-        if str(part or "").strip()
-    ) or "vehicle"
+        or "vehicle"
+    )
 
 
 def _v21_snapshot_from_vde_row(row: dict | None) -> dict:
@@ -13588,13 +17028,17 @@ def _v21_import_baseline_reference_summary(
     found_row = _v2_find_row_by_id(rows, imported_baseline_id) if imported_baseline_id not in (None, "") else None
     baseline_status = resolve_imported_baseline_status(current_baseline_id, imported_baseline_id, found_row)
     db_snapshot = _v21_snapshot_from_vde_row(found_row) if found_row else {}
-    printed_integrity = compare_printed_snapshot(dict(draft.get("baseline_printed") or {}), db_snapshot) if found_row else {
-        "status": "Review",
-        "ok": False,
-        "compared_fields": 0,
-        "divergent_fields": [],
-        "message": "Printed snapshot integrity cannot be confirmed until a valid baseline is associated.",
-    }
+    printed_integrity = (
+        compare_printed_snapshot(dict(draft.get("baseline_printed") or {}), db_snapshot)
+        if found_row
+        else {
+            "status": "Review",
+            "ok": False,
+            "compared_fields": 0,
+            "divergent_fields": [],
+            "message": "Printed snapshot integrity cannot be confirmed until a valid baseline is associated.",
+        }
+    )
     summary = {
         "status": baseline_status.get("status"),
         "message": baseline_status.get("message"),
@@ -13665,11 +17109,15 @@ def _v21_import_uploaded_request(upload) -> tuple[dict | None, dict | None, str 
             temp_path = Path(handle.name)
         validation = validate_vde_request_workbook(temp_path)
         if not validation.get("ok"):
-            summary = _v21_import_summary_payload_from_validation(validation, filename=str(upload.name or temp_path.name))
+            summary = _v21_import_summary_payload_from_validation(
+                validation, filename=str(upload.name or temp_path.name)
+            )
             return None, summary, "Workbook validation found structural issues."
         draft = parse_vde_request_workbook(temp_path)
         current_state = _v2_state()
-        baseline_summary, printed_integrity, found_row, db_snapshot = _v21_import_baseline_reference_summary(draft, current_state=current_state)
+        baseline_summary, printed_integrity, found_row, db_snapshot = _v21_import_baseline_reference_summary(
+            draft, current_state=current_state
+        )
         imported_printed = deepcopy(dict(draft.get("baseline_printed") or {}))
         working_draft = deepcopy(draft)
         if found_row:
@@ -13714,7 +17162,10 @@ def _v21_import_uploaded_request(upload) -> tuple[dict | None, dict | None, str 
                     "severity": "review",
                     "scope": "baseline",
                     "code": "printed_snapshot_differs",
-                    "message": str(printed_integrity.get("message") or "Baseline / Printed differs from the current database baseline."),
+                    "message": str(
+                        printed_integrity.get("message")
+                        or "Baseline / Printed differs from the current database baseline."
+                    ),
                     "source_column": "Baseline",
                 }
             )
@@ -13741,7 +17192,9 @@ def _v21_apply_imported_request_state() -> None:
         st.error("Apply is blocked until structural workbook issues are resolved.")
         return
     baseline_reference = dict(pending_summary.get("baseline_reference") or {})
-    if baseline_reference.get("requires_confirmation") and not bool(st.session_state.get(V21_REQUEST_IMPORT_CONFIRM_BASELINE_KEY)):
+    if baseline_reference.get("requires_confirmation") and not bool(
+        st.session_state.get(V21_REQUEST_IMPORT_CONFIRM_BASELINE_KEY)
+    ):
         st.warning("Confirm 'Use baseline from imported request' before applying this import.")
         return
     _v21_clear_incompatible_import_widget_state()
@@ -13757,7 +17210,9 @@ def _v21_apply_imported_request_state() -> None:
         st.session_state["v21_detail_domain"] = domain
         st.session_state["v21_component_group"] = _v21_component_group_for_domain(domain)
     if baseline_reference.get("association_required"):
-        st.session_state["v21_flash_message"] = "Imported PPE Request applied. Associate a valid baseline before Preview & Save."
+        st.session_state["v21_flash_message"] = (
+            "Imported PPE Request applied. Associate a valid baseline before Preview & Save."
+        )
     else:
         st.session_state["v21_flash_message"] = "Imported PPE Request applied. The current unsaved draft was replaced."
     _v21_clear_request_runtime_state(clear_resolution=True)
@@ -13776,7 +17231,9 @@ def _v21_render_request_import_panel() -> None:
     confirmed = bool(st.session_state.get(V21_REQUEST_IMPORT_CONFIRM_BASELINE_KEY))
 
     with st.expander("Load filled PPE template", expanded=False):
-        st.caption("Load a completed PPE Request. After validation, applying it replaces the current unsaved request draft.")
+        st.caption(
+            "Load a completed PPE Request. After validation, applying it replaces the current unsaved request draft."
+        )
         cols = st.columns([1.5, 0.6, 0.8])
         upload = cols[0].file_uploader(
             "PPE Request workbook",
@@ -13784,13 +17241,26 @@ def _v21_render_request_import_panel() -> None:
             accept_multiple_files=False,
             key="v21_request_import_file",
         )
-        validate_clicked = cols[1].button("Validate", key="v21_request_import_validate_button", use_container_width=True)
+        validate_clicked = cols[1].button(
+            "Validate", key="v21_request_import_validate_button", use_container_width=True
+        )
         apply_disabled = (
             not bool(st.session_state.get(V21_REQUEST_IMPORT_PENDING_STATE_KEY))
-            or int(to_float(dict(st.session_state.get(V21_REQUEST_IMPORT_PENDING_SUMMARY_KEY) or {}).get("blocking_count"), 0) or 0) > 0
+            or int(
+                to_float(
+                    dict(st.session_state.get(V21_REQUEST_IMPORT_PENDING_SUMMARY_KEY) or {}).get("blocking_count"), 0
+                )
+                or 0
+            )
+            > 0
             or (needs_confirmation and not confirmed)
         )
-        apply_clicked = cols[2].button("Apply imported request", key="v21_request_import_apply_button", use_container_width=True, disabled=apply_disabled)
+        apply_clicked = cols[2].button(
+            "Apply imported request",
+            key="v21_request_import_apply_button",
+            use_container_width=True,
+            disabled=apply_disabled,
+        )
 
         if validate_clicked:
             _v21_clear_import_pending_state()
@@ -13799,8 +17269,12 @@ def _v21_render_request_import_panel() -> None:
                 st.session_state[V21_REQUEST_IMPORT_PENDING_SUMMARY_KEY] = next_summary
             if next_state:
                 st.session_state[V21_REQUEST_IMPORT_PENDING_STATE_KEY] = next_state
-                st.session_state[V21_REQUEST_IMPORT_PENDING_DRAFT_KEY] = deepcopy(dict(next_state.get("vde_request_draft") or {}))
-                st.session_state[V21_REQUEST_IMPORT_PENDING_SOURCE_KEY] = deepcopy(dict(next_state.get("vde_request_source") or {}))
+                st.session_state[V21_REQUEST_IMPORT_PENDING_DRAFT_KEY] = deepcopy(
+                    dict(next_state.get("vde_request_draft") or {})
+                )
+                st.session_state[V21_REQUEST_IMPORT_PENDING_SOURCE_KEY] = deepcopy(
+                    dict(next_state.get("vde_request_source") or {})
+                )
             if error_message:
                 st.session_state[V21_REQUEST_IMPORT_PENDING_ERROR_KEY] = error_message
             elif next_state:
@@ -13828,12 +17302,23 @@ def _v21_render_request_import_panel() -> None:
                 )
         baseline_reference = dict(summary.get("baseline_reference") or {})
         if baseline_reference.get("requires_confirmation"):
-            st.warning(str(baseline_reference.get("message") or "The imported request references a different baseline than the current page."))
+            st.warning(
+                str(
+                    baseline_reference.get("message")
+                    or "The imported request references a different baseline than the current page."
+                )
+            )
             confirm_cols = st.columns([1.1, 0.9, 3.0])
-            if confirm_cols[0].button("Use baseline from imported request", key="v21_request_import_confirm_baseline", use_container_width=True):
+            if confirm_cols[0].button(
+                "Use baseline from imported request",
+                key="v21_request_import_confirm_baseline",
+                use_container_width=True,
+            ):
                 st.session_state[V21_REQUEST_IMPORT_CONFIRM_BASELINE_KEY] = True
                 st.rerun()
-            if confirm_cols[1].button("Cancel import", key="v21_request_import_cancel_baseline_mismatch", use_container_width=True):
+            if confirm_cols[1].button(
+                "Cancel import", key="v21_request_import_cancel_baseline_mismatch", use_container_width=True
+            ):
                 _v21_clear_import_pending_state()
                 st.session_state["v21_flash_message"] = "Imported PPE Request was cancelled."
                 st.rerun()
@@ -13853,7 +17338,9 @@ def _v21_render_request_resolution_preview(state: dict | None = None) -> None:
 
     with st.container(border=True):
         st.markdown("**VDE Request Preview**")
-        st.caption("Validate the current request, resolve the proposals, and review the engineering results before saving.")
+        st.caption(
+            "Validate the current request, resolve the proposals, and review the engineering results before saving."
+        )
         action_cols = st.columns([0.9, 1.4, 1.2])
         validate_disabled = not available
         validate_clicked = action_cols[0].button(
@@ -13871,7 +17358,9 @@ def _v21_render_request_resolution_preview(state: dict | None = None) -> None:
                 st.session_state[V21_REQUEST_RESOLUTION_ERROR_KEY] = ""
                 proposal_results = list(resolution.get("proposal_results") or [])
                 if proposal_results:
-                    st.session_state[V21_REQUEST_RESOLUTION_SELECTED_PROPOSAL_KEY] = str(proposal_results[0].get("proposal_id") or "")
+                    st.session_state[V21_REQUEST_RESOLUTION_SELECTED_PROPOSAL_KEY] = str(
+                        proposal_results[0].get("proposal_id") or ""
+                    )
                 st.success("Request preview validated and refreshed.")
             else:
                 st.session_state[V21_REQUEST_RESOLUTION_ERROR_KEY] = error_message
@@ -13882,7 +17371,9 @@ def _v21_render_request_resolution_preview(state: dict | None = None) -> None:
         if not available and baseline_reference.get("association_required"):
             action_cols[1].warning("Preview blocked until a valid baseline is associated in Baseline Reference.")
         elif not available:
-            action_cols[1].info("No request-style draft is staged yet. Import a PPE Request or add requested proposals first.")
+            action_cols[1].info(
+                "No request-style draft is staged yet. Import a PPE Request or add requested proposals first."
+            )
         elif stale:
             action_cols[1].warning("Preview outdated — run Validate & Preview again.")
         elif resolution:
@@ -13892,7 +17383,9 @@ def _v21_render_request_resolution_preview(state: dict | None = None) -> None:
         action_cols[2].caption(f"Fingerprint: `{current_hash[:12]}`")
 
         cached_draft_bytes = st.session_state.get(V21_REQUEST_DRAFT_REPORT_BYTES_KEY)
-        cached_draft_name = str(st.session_state.get(V21_REQUEST_DRAFT_REPORT_NAME_KEY) or "EcoDrive_VDE_Request_DRAFT.xlsx")
+        cached_draft_name = str(
+            st.session_state.get(V21_REQUEST_DRAFT_REPORT_NAME_KEY) or "EcoDrive_VDE_Request_DRAFT.xlsx"
+        )
         cached_draft_fp = str(st.session_state.get(V21_REQUEST_DRAFT_REPORT_FINGERPRINT_KEY) or "")
 
         if error_message:
@@ -13915,9 +17408,13 @@ def _v21_render_request_resolution_preview(state: dict | None = None) -> None:
                 key=f"v21_request_download_draft__{current_hash[:12]}",
                 use_container_width=True,
             )
-            report_cols[1].caption("Draft export uses the current validated Preview snapshot only. It is marked as not committed to the VDE Database.")
+            report_cols[1].caption(
+                "Draft export uses the current validated Preview snapshot only. It is marked as not committed to the VDE Database."
+            )
         elif stale and cached_draft_bytes and cached_draft_fp == stored_hash:
-            st.info(f"Draft report for the last validated preview is still available (`{cached_draft_fp[:12]}`). Re-run Validate & Preview to refresh it.")
+            st.info(
+                f"Draft report for the last validated preview is still available (`{cached_draft_fp[:12]}`). Re-run Validate & Preview to refresh it."
+            )
             st.download_button(
                 "Download Last Draft Report",
                 data=cached_draft_bytes,
@@ -13955,7 +17452,9 @@ def _v21_render_request_resolution_preview(state: dict | None = None) -> None:
         }
         if proposal_results:
             proposal_ids = list(proposal_results)
-            current_selection = str(st.session_state.get(V21_REQUEST_RESOLUTION_SELECTED_PROPOSAL_KEY) or proposal_ids[0])
+            current_selection = str(
+                st.session_state.get(V21_REQUEST_RESOLUTION_SELECTED_PROPOSAL_KEY) or proposal_ids[0]
+            )
             if current_selection not in proposal_results:
                 current_selection = proposal_ids[0]
             selected_proposal_id = st.selectbox(
@@ -13969,7 +17468,9 @@ def _v21_render_request_resolution_preview(state: dict | None = None) -> None:
             model = build_proposal_preview_model(proposal_results[selected_proposal_id])
             header = dict(model.get("header") or {})
             header_cols = st.columns(5)
-            header_cols[0].metric("Request", str(header.get("requested_label") or header.get("source_column") or selected_proposal_id))
+            header_cols[0].metric(
+                "Request", str(header.get("requested_label") or header.get("source_column") or selected_proposal_id)
+            )
             header_cols[1].metric("Status", str(header.get("status") or "OK"))
             header_cols[2].metric("Walk From", str(header.get("walk_from") or "Baseline"))
             header_cols[3].metric("Source column", str(header.get("source_column") or "—"))
@@ -14031,7 +17532,9 @@ def _v21_render_request_review_save(state: dict | None = None, *, reset_ctx=None
 
     with st.container(border=True):
         st.markdown("**Review & Save**")
-        st.caption("Plan the save from the current validated request preview, confirm review and baseline update choices, then persist one row per proposal.")
+        st.caption(
+            "Plan the save from the current validated request preview, confirm review and baseline update choices, then persist one row per proposal."
+        )
         if not resolution:
             st.info("Run Validate & Preview before building a Save Plan for the request flow.")
             return
@@ -14040,7 +17543,11 @@ def _v21_render_request_review_save(state: dict | None = None, *, reset_ctx=None
             return
 
         proposal_results = list(resolution.get("proposal_results") or [])
-        proposal_ids = [str(item.get("proposal_id") or "") for item in proposal_results if str(item.get("proposal_id") or "").strip()]
+        proposal_ids = [
+            str(item.get("proposal_id") or "")
+            for item in proposal_results
+            if str(item.get("proposal_id") or "").strip()
+        ]
         save_mode = st.selectbox(
             "Save mode",
             list(SAVE_MODES),
@@ -14051,7 +17558,14 @@ def _v21_render_request_review_save(state: dict | None = None, *, reset_ctx=None
                 "Proposal selection",
                 proposal_ids,
                 default=[item for item in proposal_ids if item not in saved_proposals],
-                format_func=lambda value: next((str(item.get("source_column") or value) for item in proposal_results if str(item.get("proposal_id") or "") == value), value),
+                format_func=lambda value: next(
+                    (
+                        str(item.get("source_column") or value)
+                        for item in proposal_results
+                        if str(item.get("proposal_id") or "") == value
+                    ),
+                    value,
+                ),
                 key="v21_request_save_selected_ids",
             )
         else:
@@ -14059,7 +17573,8 @@ def _v21_render_request_review_save(state: dict | None = None, *, reset_ctx=None
 
         review_confirmations = {}
         review_rows = [
-            item for item in proposal_results
+            item
+            for item in proposal_results
             if str(item.get("status") or "").strip().lower() == "review"
             and dict(dict(item.get("vde_results") or {}).get("total") or {}).get("mj_per_km") not in (None, "")
         ]
@@ -14102,7 +17617,8 @@ def _v21_render_request_review_save(state: dict | None = None, *, reset_ctx=None
 
         component_creation_confirmations = {}
         component_rows = [
-            item for item in list(preliminary_plan.get("component_requests") or [])
+            item
+            for item in list(preliminary_plan.get("component_requests") or [])
             if str(item.get("action") or "") == "eligible_for_new_component"
         ]
         if component_rows:
@@ -14186,10 +17702,16 @@ def _v21_render_request_review_save(state: dict | None = None, *, reset_ctx=None
             result = execute_vde_request_save_plan(save_plan)
             st.session_state[V21_REQUEST_SAVE_RESULT_KEY] = deepcopy(result)
             if str(result.get("status") or "") in {"success", "partial"}:
-                saved_now = [str(item.get("proposal_id") or "") for item in list(result.get("saved_proposals") or []) if str(item.get("proposal_id") or "").strip()]
+                saved_now = [
+                    str(item.get("proposal_id") or "")
+                    for item in list(result.get("saved_proposals") or [])
+                    if str(item.get("proposal_id") or "").strip()
+                ]
                 st.session_state[V21_REQUEST_SAVE_FINGERPRINT_KEY] = current_hash
                 st.session_state[V21_REQUEST_SAVE_PROPOSALS_KEY] = sorted(set(saved_proposals) | set(saved_now))
-                saved_report_bytes, saved_report_name = _v21_build_request_report_bytes(state, resolution, save_result=result)
+                saved_report_bytes, saved_report_name = _v21_build_request_report_bytes(
+                    state, resolution, save_result=result
+                )
                 st.session_state[V21_REQUEST_SAVED_REPORT_BYTES_KEY] = saved_report_bytes
                 st.session_state[V21_REQUEST_SAVED_REPORT_NAME_KEY] = saved_report_name
                 st.session_state[V21_REQUEST_SAVED_REPORT_OPERATION_KEY] = str(result.get("operation_id") or "")
@@ -14221,9 +17743,13 @@ def _v21_render_request_review_save(state: dict | None = None, *, reset_ctx=None
             summary_cols[6].metric("Failures", int(post_summary.get("failures") or 0))
 
             saved_report_bytes = st.session_state.get(V21_REQUEST_SAVED_REPORT_BYTES_KEY)
-            saved_report_name = str(st.session_state.get(V21_REQUEST_SAVED_REPORT_NAME_KEY) or "EcoDrive_VDE_Request_SAVED.xlsx")
+            saved_report_name = str(
+                st.session_state.get(V21_REQUEST_SAVED_REPORT_NAME_KEY) or "EcoDrive_VDE_Request_SAVED.xlsx"
+            )
             if not saved_report_bytes:
-                saved_report_bytes, saved_report_name = _v21_build_request_report_bytes(state, resolution, save_result=save_result)
+                saved_report_bytes, saved_report_name = _v21_build_request_report_bytes(
+                    state, resolution, save_result=save_result
+                )
                 st.session_state[V21_REQUEST_SAVED_REPORT_BYTES_KEY] = saved_report_bytes
                 st.session_state[V21_REQUEST_SAVED_REPORT_NAME_KEY] = saved_report_name
                 st.session_state[V21_REQUEST_SAVED_REPORT_OPERATION_KEY] = str(save_result.get("operation_id") or "")
@@ -14248,7 +17774,9 @@ def _v21_render_request_review_save(state: dict | None = None, *, reset_ctx=None
                 key="v21_request_keep_reviewing_after_save",
                 use_container_width=True,
             ):
-                st.session_state["v21_preview_flash"] = "Current request and saved results were kept in place for further review/export."
+                st.session_state["v21_preview_flash"] = (
+                    "Current request and saved results were kept in place for further review/export."
+                )
                 st.rerun()
 
 
@@ -14275,23 +17803,44 @@ def _v21_preview_rows(state: dict | None = None, previews: dict[str, dict] | Non
         if field_id == "abc_total":
             return _compact_abc(dict(preview.get("abc_total") or {}))
         if field_id == "transmission_losses":
-            return _compact_abc(dict((preview.get("transmission_losses") or {}).get("abc") or {})) if (preview.get("transmission_losses") or {}).get("abc") else "Unavailable"
+            return (
+                _compact_abc(dict((preview.get("transmission_losses") or {}).get("abc") or {}))
+                if (preview.get("transmission_losses") or {}).get("abc")
+                else "Unavailable"
+            )
         if field_id == "abc_net":
             return _compact_abc(dict(preview.get("abc_net") or {})) if preview.get("abc_net") else "Unavailable"
         if field_id == "test_mass":
-            return _v2_format_value(effective.get("effective_test_mass_kg") or effective.get("test_mass_kg"), "mass") or "-"
+            return (
+                _v2_format_value(effective.get("effective_test_mass_kg") or effective.get("test_mass_kg"), "mass")
+                or "-"
+            )
         if field_id == "test_mass_basis":
             return str(effective.get("vde_mass_basis") or effective.get("test_mass_basis") or "-")
         if field_id == "vde_total":
-            return format_quantity(dict(preview.get("vde_total") or {}).get("mj_per_km"), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f")
+            return format_quantity(
+                dict(preview.get("vde_total") or {}).get("mj_per_km"),
+                "energy_per_distance",
+                include_unit=True,
+                unavailable="-",
+                format_str="%.3f",
+            )
         if field_id == "vde_net":
-            return format_quantity(dict(preview.get("vde_net") or {}).get("mj_per_km"), "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f")
+            return format_quantity(
+                dict(preview.get("vde_net") or {}).get("mj_per_km"),
+                "energy_per_distance",
+                include_unit=True,
+                unavailable="-",
+                format_str="%.3f",
+            )
         if field_id == "delta_vs_baseline":
             baseline_val = dict(previews.get("baseline") or {}).get("vde_net", {}).get("mj_per_km")
             current_val = dict(preview.get("vde_net") or {}).get("mj_per_km")
             if baseline_val is None or current_val is None:
                 return "-"
-            return format_quantity(current_val - baseline_val, "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f")
+            return format_quantity(
+                current_val - baseline_val, "energy_per_distance", include_unit=True, unavailable="-", format_str="%.3f"
+            )
         if field_id == "column_status":
             return str(resolved_column.get("effective_status") or _v2_column_status(column_id)[0])
         if field_id == "warnings":
@@ -14374,7 +17923,10 @@ def _v21_request_preview_rows(state: dict | None = None) -> list[dict]:
             display_fields = _v21_compact_fields_for_proposal(domain_key, proposal_type, details, context)
             for field_id in display_fields:
                 canonical = _v21_canonical_field_id(field_id)
-                if canonical in VDE_WORKBOOK_V21_SPECIAL_DETAIL_FIELDS or canonical == "baseline_component_reference_mode":
+                if (
+                    canonical in VDE_WORKBOOK_V21_SPECIAL_DETAIL_FIELDS
+                    or canonical == "baseline_component_reference_mode"
+                ):
                     continue
                 if not _v21_detail_field_editable(domain_key, proposal_type, canonical, details, context):
                     continue
@@ -14390,7 +17942,9 @@ def _v21_request_preview_rows(state: dict | None = None) -> list[dict]:
                     {
                         "field": _v21_detail_field_label(canonical),
                         "domain": str(config["label"]).replace(" proposal", ""),
-                        "Baseline / Printed": _v21_detail_display_text(baseline_value, baseline_field_id) if baseline_value not in (None, "") else "-",
+                        "Baseline / Printed": _v21_detail_display_text(baseline_value, baseline_field_id)
+                        if baseline_value not in (None, "")
+                        else "-",
                         "Baseline Override": "Yes" if baseline_override_active else "No",
                         "Requested #1 input": "-",
                         "Requested #1 delta": "-",
@@ -14398,13 +17952,20 @@ def _v21_request_preview_rows(state: dict | None = None) -> list[dict]:
                         "Requested #2 input": "-",
                         "Requested #2 delta": "-",
                         "Requested #2 status": "-",
-                        "notes": _v21_detail_field_note(canonical) or str(proposal.get("label") or _v21_proposal_type_label(proposal_type)),
+                        "notes": _v21_detail_field_note(canonical)
+                        or str(proposal.get("label") or _v21_proposal_type_label(proposal_type)),
                     },
                 )
-                row["Baseline / Printed"] = _v21_detail_display_text(baseline_value, baseline_field_id) if baseline_value not in (None, "") else "-"
+                row["Baseline / Printed"] = (
+                    _v21_detail_display_text(baseline_value, baseline_field_id)
+                    if baseline_value not in (None, "")
+                    else "-"
+                )
                 row["Baseline Override"] = "Yes" if baseline_override_active else "No"
                 request_label = column_labels.get(column_id, column_id)
-                row[f"{request_label} input"] = _v21_detail_display_text(requested_value, canonical) if requested_value not in (None, "") else "-"
+                row[f"{request_label} input"] = (
+                    _v21_detail_display_text(requested_value, canonical) if requested_value not in (None, "") else "-"
+                )
                 requested_numeric = to_float(requested_value)
                 baseline_numeric = to_float(baseline_value)
                 is_delta_input = canonical.startswith("delta_")
@@ -14533,7 +18094,9 @@ def render_vde_setup_workbook_v21(*, defaults_df_getter, defaults_path=None, res
         "Workbook v2.1 menu",
         VDE_WORKBOOK_V21_MENUS,
         horizontal=True,
-        index=VDE_WORKBOOK_V21_MENUS.index(str(state.get("menu_v21") or VDE_WORKBOOK_V21_MENUS[0])) if str(state.get("menu_v21") or VDE_WORKBOOK_V21_MENUS[0]) in VDE_WORKBOOK_V21_MENUS else 0,
+        index=VDE_WORKBOOK_V21_MENUS.index(str(state.get("menu_v21") or VDE_WORKBOOK_V21_MENUS[0]))
+        if str(state.get("menu_v21") or VDE_WORKBOOK_V21_MENUS[0]) in VDE_WORKBOOK_V21_MENUS
+        else 0,
         key="vde_workbook_v21_menu_selector",
         label_visibility="collapsed",
     )
@@ -14555,7 +18118,9 @@ def render_vde_setup_workbook_v2(*, defaults_df_getter, defaults_path=None, rese
         "Workbook v2 menu",
         VDE_WORKBOOK_V2_MENUS,
         horizontal=True,
-        index=VDE_WORKBOOK_V2_MENUS.index(str(state.get("menu") or VDE_WORKBOOK_V2_MENUS[0])) if str(state.get("menu") or VDE_WORKBOOK_V2_MENUS[0]) in VDE_WORKBOOK_V2_MENUS else 0,
+        index=VDE_WORKBOOK_V2_MENUS.index(str(state.get("menu") or VDE_WORKBOOK_V2_MENUS[0]))
+        if str(state.get("menu") or VDE_WORKBOOK_V2_MENUS[0]) in VDE_WORKBOOK_V2_MENUS
+        else 0,
         key="vde_workbook_v2_menu_selector",
         label_visibility="collapsed",
     )
@@ -14599,11 +18164,14 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
 
     base = dict(base_row or {})
     baseline_current = _saved_tire_reference_from_row(base)
-    current_reference = _resolve_tire_reference_from_ctx(
-        "tire_current_reference",
-        source_label="Scenario Current reference",
-        preview_ctx_key="tire_current_reference_preview_result",
-    ) or baseline_current
+    current_reference = (
+        _resolve_tire_reference_from_ctx(
+            "tire_current_reference",
+            source_label="Scenario Current reference",
+            preview_ctx_key="tire_current_reference_preview_result",
+        )
+        or baseline_current
+    )
     walked_reference = _resolve_tire_reference_from_ctx(
         "tire_walked_reference",
         source_label="Scenario Walked reference",
@@ -14640,9 +18208,13 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                 st.info("Inherited tire reference remains active. No tire adjustment is applied to this scenario.")
                 _render_tire_reference_metrics(baseline_current, title="Inherited tire reference")
             else:
-                st.info("No explicit tire reference is saved on the baseline, but this scenario is not applying an active tire adjustment.")
+                st.info(
+                    "No explicit tire reference is saved on the baseline, but this scenario is not applying an active tire adjustment."
+                )
             return
-        st.caption("A tire change is active for this scenario. Define the reference on the left and the active change on the right.")
+        st.caption(
+            "A tire change is active for this scenario. Define the reference on the left and the active change on the right."
+        )
 
     current_col, change_col = st.columns(2)
 
@@ -14656,7 +18228,9 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
             source_label="Scenario Current reference",
             base_row=base_row,
             inherited_reference=baseline_current,
-            save_to_baseline_label="Update baseline with this Current reference" if (saved_vde_id or base.get("id")) else None,
+            save_to_baseline_label="Update baseline with this Current reference"
+            if (saved_vde_id or base.get("id"))
+            else None,
             baseline_target_id=int(saved_vde_id or base.get("id")) if (saved_vde_id or base.get("id")) else None,
         )
 
@@ -14666,9 +18240,15 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
     suggested_delta_b = None
     suggested_delta_c = None
     if current_reference and walked_reference:
-        suggested_delta_a = float(to_float(walked_reference.get("A"), 0.0) or 0.0) - float(to_float(current_reference.get("A"), 0.0) or 0.0)
-        suggested_delta_b = float(to_float(walked_reference.get("B"), 0.0) or 0.0) - float(to_float(current_reference.get("B"), 0.0) or 0.0)
-        suggested_delta_c = float(to_float(walked_reference.get("C"), 0.0) or 0.0) - float(to_float(current_reference.get("C"), 0.0) or 0.0)
+        suggested_delta_a = float(to_float(walked_reference.get("A"), 0.0) or 0.0) - float(
+            to_float(current_reference.get("A"), 0.0) or 0.0
+        )
+        suggested_delta_b = float(to_float(walked_reference.get("B"), 0.0) or 0.0) - float(
+            to_float(current_reference.get("B"), 0.0) or 0.0
+        )
+        suggested_delta_c = float(to_float(walked_reference.get("C"), 0.0) or 0.0) - float(
+            to_float(current_reference.get("C"), 0.0) or 0.0
+        )
 
     equivalent_a = None
     equivalent_b = None
@@ -14691,7 +18271,10 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
             )
 
             if ctx["tire_change_method"] == "Manual tire adjustment":
-                change_intent_options = ["Scenario-only engineering adjustment", "Engineering target / supplier request"]
+                change_intent_options = [
+                    "Scenario-only engineering adjustment",
+                    "Engineering target / supplier request",
+                ]
                 current_change_intent = str(ctx.get("tire_manual_change_intent") or change_intent_options[0]).strip()
                 if current_change_intent not in change_intent_options:
                     current_change_intent = change_intent_options[0]
@@ -14774,13 +18357,18 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                         if current_rrc is None:
                             ctx["component_mode_tires"] = "Keep inherited"
                             ctx["delta_rr_N"] = 0.0
-                            st.warning("Engineering target / supplier request needs a Current Tire reference so the requested delta can be anchored to a reference final RRC.")
+                            st.warning(
+                                "Engineering target / supplier request needs a Current Tire reference so the requested delta can be anchored to a reference final RRC."
+                            )
                         else:
                             target_rrc = current_rrc + float(ctx["tire_manual_delta_rr_n_per_kn"])
                             t1, t2, t3 = st.columns(3)
                             t1.metric("Reference final RRC", format_quantity(current_rrc, "rrc", format_str="%.3f"))
                             t2.metric("Target final RRC", format_quantity(target_rrc, "rrc", format_str="%.3f"))
-                            t3.metric("Delta final RRC", format_quantity(ctx["tire_manual_delta_rr_n_per_kn"], "rrc", format_str="%.3f"))
+                            t3.metric(
+                                "Delta final RRC",
+                                format_quantity(ctx["tire_manual_delta_rr_n_per_kn"], "rrc", format_str="%.3f"),
+                            )
                     else:
                         st.caption(
                             f"Resolved with VDE tire calculation load = {load_kN:.2f} kN. "
@@ -14824,7 +18412,9 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                     if current_rrc is None:
                         ctx["component_mode_tires"] = "Keep inherited"
                         ctx["delta_rr_N"] = 0.0
-                        st.warning("Target final RRC needs a Current Tire reference so the scenario can derive a delta from the target.")
+                        st.warning(
+                            "Target final RRC needs a Current Tire reference so the scenario can derive a delta from the target."
+                        )
                     else:
                         target_rrc = float(to_float(ctx.get("tire_manual_target_rr_n_per_kn"), 0.0) or 0.0)
                         delta_rr_n_per_kn = target_rrc - current_rrc
@@ -14869,13 +18459,19 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                             t1, t2, t3 = st.columns(3)
                             t1.metric("Reference final RRC", format_quantity(current_rrc, "rrc", format_str="%.3f"))
                             t2.metric("Target final RRC", format_quantity(target_rrc, "rrc", format_str="%.3f"))
-                            t3.metric("Delta final RRC", format_quantity(target_rrc - current_rrc, "rrc", format_str="%.3f"))
+                            t3.metric(
+                                "Delta final RRC", format_quantity(target_rrc - current_rrc, "rrc", format_str="%.3f")
+                            )
                         else:
-                            st.caption("Equivalent ABC delta is derived from the Current Tire reference for traceability.")
+                            st.caption(
+                                "Equivalent ABC delta is derived from the Current Tire reference for traceability."
+                            )
                     else:
                         ctx["component_mode_tires"] = "Keep inherited"
                         ctx["delta_rr_N"] = 0.0
-                        st.warning("Current Tire is optional for manual setup, but it is still needed here to derive an equivalent ABC delta from Tire Improvement %.")
+                        st.warning(
+                            "Current Tire is optional for manual setup, but it is still needed here to derive an equivalent ABC delta from Tire Improvement %."
+                        )
             else:
                 walked_reference = _render_tire_reference_selector(
                     title="Walked Tire (Candidate)",
@@ -14900,9 +18496,15 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                         "Without a Current reference, no comparison delta is calculated."
                     )
                 elif walked_reference:
-                    suggested_delta_a = float(to_float(walked_reference.get("A"), 0.0) or 0.0) - float(to_float(current_reference.get("A"), 0.0) or 0.0)
-                    suggested_delta_b = float(to_float(walked_reference.get("B"), 0.0) or 0.0) - float(to_float(current_reference.get("B"), 0.0) or 0.0)
-                    suggested_delta_c = float(to_float(walked_reference.get("C"), 0.0) or 0.0) - float(to_float(current_reference.get("C"), 0.0) or 0.0)
+                    suggested_delta_a = float(to_float(walked_reference.get("A"), 0.0) or 0.0) - float(
+                        to_float(current_reference.get("A"), 0.0) or 0.0
+                    )
+                    suggested_delta_b = float(to_float(walked_reference.get("B"), 0.0) or 0.0) - float(
+                        to_float(current_reference.get("B"), 0.0) or 0.0
+                    )
+                    suggested_delta_c = float(to_float(walked_reference.get("C"), 0.0) or 0.0) - float(
+                        to_float(current_reference.get("C"), 0.0) or 0.0
+                    )
                     equivalent_a = suggested_delta_a
                     equivalent_b = suggested_delta_b
                     equivalent_c = suggested_delta_c
@@ -14925,8 +18527,14 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                 st.info("Method: Walked tire comparison. Effect is pending because Current Tire is still missing.")
             elif applied_method == "Walked tire comparison" and not walked_reference:
                 st.info("Method: Walked tire comparison. Effect is pending until a Walked Tire is selected.")
-            elif applied_method == "Tire Improvement %" and float(to_float(ctx.get("tire_improvement_pct"), 0.0) or 0.0) > 0.0 and not current_reference:
-                st.info("Method: Tire Improvement %. Effect is pending until a Current Tire reference is available for equivalent ABC derivation.")
+            elif (
+                applied_method == "Tire Improvement %"
+                and float(to_float(ctx.get("tire_improvement_pct"), 0.0) or 0.0) > 0.0
+                and not current_reference
+            ):
+                st.info(
+                    "Method: Tire Improvement %. Effect is pending until a Current Tire reference is available for equivalent ABC derivation."
+                )
             else:
                 st.info("Method: inherited. No tire adjustment is currently affecting the scenario.")
         else:
@@ -14936,7 +18544,11 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                 effect_text = f"{float(to_float(ctx.get('tire_improvement_pct'), 0.0) or 0.0):.1f}%"
             else:
                 effect_text = "Current vs Walked"
-            data_role = "engineering_target" if str(ctx.get("tire_manual_change_intent") or "").strip() == "Engineering target / supplier request" else "scenario_assumption"
+            data_role = (
+                "engineering_target"
+                if str(ctx.get("tire_manual_change_intent") or "").strip() == "Engineering target / supplier request"
+                else "scenario_assumption"
+            )
 
             c1, c2, c3, c4 = st.columns(4)
             c1.metric("Method", _display_tire_application_method(applied_method))
@@ -14965,13 +18577,17 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                     "Equivalent delta ABC",
                     _compact_abc({"A": equivalent_a, "B": equivalent_b or 0.0, "C": equivalent_c or 0.0}),
                 )
-                e2.metric("Reference final RRC", format_quantity(reference_rrc, "rrc", unavailable="-", format_str="%.3f"))
+                e2.metric(
+                    "Reference final RRC", format_quantity(reference_rrc, "rrc", unavailable="-", format_str="%.3f")
+                )
                 e3.metric(
                     "Target / compared final RRC",
                     (
                         format_quantity(target_rrc, "rrc", unavailable="-", format_str="%.3f")
                         if applied_method != "Walked tire comparison"
-                        else format_quantity((walked_reference or {}).get("rr_n_per_kn"), "rrc", unavailable="-", format_str="%.3f")
+                        else format_quantity(
+                            (walked_reference or {}).get("rr_n_per_kn"), "rrc", unavailable="-", format_str="%.3f"
+                        )
                     ),
                 )
 
@@ -14985,7 +18601,9 @@ def _render_tire_component_editor(*, base_row: dict | None = None, saved_vde_id:
                         _render_tire_reference_metrics(walked_reference, title="Candidate used")
                     elif applied_method != "Walked tire comparison":
                         st.caption("No comparison candidate is active for this method.")
-                st.caption("Equivalent ABC remains available for traceability. The inherited workflow still consumes the resolved tire effect through the existing delta-based calculation path.")
+                st.caption(
+                    "Equivalent ABC remains available for traceability. The inherited workflow still consumes the resolved tire effect through the existing delta-based calculation path."
+                )
         _sync_tire_scenario_snapshot_fields(
             applied_method=applied_method,
             current_reference=current_reference,
@@ -15012,7 +18630,9 @@ def _render_aero_component_editor(*, base_row: dict | None = None):
     reference_cda = to_float(ctx.get("aero_reference_cda_override"), to_float(base.get("cda_m2")))
     reference_defined = reference_cda is not None and abs(float(reference_cda)) > 0.0
     baseline_target_id = int(base.get("id") or ctx.get("vde_id_parent") or ctx.get("baseline_id") or 0) or None
-    reference_status = "Scenario override" if to_float(ctx.get("aero_reference_cda_override")) is not None else "Inherited"
+    reference_status = (
+        "Scenario override" if to_float(ctx.get("aero_reference_cda_override")) is not None else "Inherited"
+    )
     candidate_cda = None
 
     with st.container(border=True):
@@ -15030,7 +18650,9 @@ def _render_aero_component_editor(*, base_row: dict | None = None):
         else:
             st.warning("Reference status: Missing. No explicit baseline CdA is available for derived comparison.")
         if reference_cda is not None and not reference_defined:
-            st.warning("Reference CdA is currently zero. If that is only a missing baseline value, you can correct the baseline row here.")
+            st.warning(
+                "Reference CdA is currently zero. If that is only a missing baseline value, you can correct the baseline row here."
+            )
         if baseline_target_id:
             with st.expander("Set / update baseline reference aero", expanded=not reference_defined):
                 baseline_cda_default = to_float(ctx.get("aero_baseline_reference_cda"), reference_cda)
@@ -15152,8 +18774,13 @@ def _render_aero_component_editor(*, base_row: dict | None = None):
             ("Method", applied_method),
             ("Effect applied", format_quantity(delta_cda, "cda", format_str="%.3f")),
             ("New CdA", format_quantity(resolved_new_cda, "cda", format_str="%.3f", unavailable="Pending")),
-            ("Status", "Applied" if abs(delta_cda) > 0.0 or applied_method == 'Use candidate vs reference' else "Pending"),
-        ] if ctx.get("component_mode_aerodynamics") == "Apply delta" else None,
+            (
+                "Status",
+                "Applied" if abs(delta_cda) > 0.0 or applied_method == "Use candidate vs reference" else "Pending",
+            ),
+        ]
+        if ctx.get("component_mode_aerodynamics") == "Apply delta"
+        else None,
     )
 
 
@@ -15179,7 +18806,14 @@ def _render_brake_component_editor(*, base_row: dict | None = None):
     ref_c = to_float(ctx.get("brake_reference_C_override"), base.get("brake_C_coef_Npkph2"))
     baseline_target_id = int(base.get("id") or ctx.get("vde_id_parent") or ctx.get("baseline_id") or 0) or None
     reference_defined = any(abs(float(to_float(value, 0.0) or 0.0)) > 0.0 for value in (ref_a, ref_b, ref_c))
-    reference_status = "Scenario override" if any(ctx.get(key) is not None for key in ("brake_reference_A_override", "brake_reference_B_override", "brake_reference_C_override")) else "Inherited"
+    reference_status = (
+        "Scenario override"
+        if any(
+            ctx.get(key) is not None
+            for key in ("brake_reference_A_override", "brake_reference_B_override", "brake_reference_C_override")
+        )
+        else "Inherited"
+    )
 
     with st.container(border=True):
         _render_tire_editor_block_header(
@@ -15196,13 +18830,39 @@ def _render_brake_component_editor(*, base_row: dict | None = None):
                 caption="Current inherited workflow only consumes brake delta through A when baseline/coastdown is active.",
             )
         else:
-            st.warning("Reference status: Missing. No explicit baseline brake split is available for derived comparison.")
+            st.warning(
+                "Reference status: Missing. No explicit baseline brake split is available for derived comparison."
+            )
         if baseline_target_id:
             with st.expander("Set / update baseline reference brake drag", expanded=not reference_defined):
                 b1, b2, b3 = st.columns(3)
-                baseline_ref_a = quantity_input(b1, "Baseline brake A", to_float(ctx.get("brake_baseline_reference_A"), ref_a or 0.0), "force", key="brake_baseline_reference_A_input", step_canonical=0.1, format_str="%.3f")
-                baseline_ref_b = quantity_input(b2, "Baseline brake B", to_float(ctx.get("brake_baseline_reference_B"), ref_b or 0.0), "force_per_speed", key="brake_baseline_reference_B_input", step_canonical=0.0001, format_str="%.6f")
-                baseline_ref_c = quantity_input(b3, "Baseline brake C", to_float(ctx.get("brake_baseline_reference_C"), ref_c or 0.0), "force_per_speed_squared", key="brake_baseline_reference_C_input", step_canonical=0.000001, format_str="%.8f")
+                baseline_ref_a = quantity_input(
+                    b1,
+                    "Baseline brake A",
+                    to_float(ctx.get("brake_baseline_reference_A"), ref_a or 0.0),
+                    "force",
+                    key="brake_baseline_reference_A_input",
+                    step_canonical=0.1,
+                    format_str="%.3f",
+                )
+                baseline_ref_b = quantity_input(
+                    b2,
+                    "Baseline brake B",
+                    to_float(ctx.get("brake_baseline_reference_B"), ref_b or 0.0),
+                    "force_per_speed",
+                    key="brake_baseline_reference_B_input",
+                    step_canonical=0.0001,
+                    format_str="%.6f",
+                )
+                baseline_ref_c = quantity_input(
+                    b3,
+                    "Baseline brake C",
+                    to_float(ctx.get("brake_baseline_reference_C"), ref_c or 0.0),
+                    "force_per_speed_squared",
+                    key="brake_baseline_reference_C_input",
+                    step_canonical=0.000001,
+                    format_str="%.8f",
+                )
                 ctx["brake_baseline_reference_A"] = baseline_ref_a
                 ctx["brake_baseline_reference_B"] = baseline_ref_b
                 ctx["brake_baseline_reference_C"] = baseline_ref_c
@@ -15293,7 +18953,9 @@ def _render_brake_component_editor(*, base_row: dict | None = None):
             elif candidate and ref_a is None:
                 ctx["component_mode_brakes"] = "Keep inherited"
                 ctx["delta_brake_N"] = 0.0
-                st.warning("New brake drag is staged, but derived brake delta needs an explicit Reference Brake Drag. Use manual delta A instead.")
+                st.warning(
+                    "New brake drag is staged, but derived brake delta needs an explicit Reference Brake Drag. Use manual delta A instead."
+                )
             else:
                 ctx["component_mode_brakes"] = "Keep inherited"
                 ctx["delta_brake_N"] = 0.0
@@ -15320,8 +18982,16 @@ def _render_brake_component_editor(*, base_row: dict | None = None):
         metrics=[
             ("Method", str(ctx.get("brake_calculation_mode") or "Inherited")),
             ("Effect applied", format_quantity(delta_brake, "force", format_str="%.3f")),
-            ("Status", "Applied" if abs(delta_brake) > 0.0 or str(ctx.get("brake_calculation_mode") or "") == "Use candidate vs reference" else "Pending"),
-        ] if ctx.get("component_mode_brakes") == "Apply delta" else None,
+            (
+                "Status",
+                "Applied"
+                if abs(delta_brake) > 0.0
+                or str(ctx.get("brake_calculation_mode") or "") == "Use candidate vs reference"
+                else "Pending",
+            ),
+        ]
+        if ctx.get("component_mode_brakes") == "Apply delta"
+        else None,
     )
 
 
@@ -15343,7 +19013,18 @@ def _render_parasitic_component_editor(*, base_row: dict | None = None):
     ref_c = to_float(ctx.get("parasitic_reference_C_override"), base.get("parasitic_C_coef_Npkph2"))
     baseline_target_id = int(base.get("id") or ctx.get("vde_id_parent") or ctx.get("baseline_id") or 0) or None
     reference_defined = any(abs(float(to_float(value, 0.0) or 0.0)) > 0.0 for value in (ref_a, ref_b, ref_c))
-    reference_status = "Scenario override" if any(ctx.get(key) is not None for key in ("parasitic_reference_A_override", "parasitic_reference_B_override", "parasitic_reference_C_override")) else "Inherited"
+    reference_status = (
+        "Scenario override"
+        if any(
+            ctx.get(key) is not None
+            for key in (
+                "parasitic_reference_A_override",
+                "parasitic_reference_B_override",
+                "parasitic_reference_C_override",
+            )
+        )
+        else "Inherited"
+    )
 
     with st.container(border=True):
         _render_tire_editor_block_header(
@@ -15360,13 +19041,39 @@ def _render_parasitic_component_editor(*, base_row: dict | None = None):
                 caption="Current inherited/coastdown workflow only consumes parasitic adjustment through A.",
             )
         else:
-            st.warning("Reference status: Missing. No explicit baseline parasitic split is available for derived comparison.")
+            st.warning(
+                "Reference status: Missing. No explicit baseline parasitic split is available for derived comparison."
+            )
         if baseline_target_id:
             with st.expander("Set / update baseline reference parasitic losses", expanded=not reference_defined):
                 p1, p2, p3 = st.columns(3)
-                baseline_ref_a = quantity_input(p1, "Baseline parasitic A", to_float(ctx.get("parasitic_baseline_reference_A"), ref_a or 0.0), "force", key="parasitic_baseline_reference_A_input", step_canonical=0.1, format_str="%.3f")
-                baseline_ref_b = quantity_input(p2, "Baseline parasitic B", to_float(ctx.get("parasitic_baseline_reference_B"), ref_b or 0.0), "force_per_speed", key="parasitic_baseline_reference_B_input", step_canonical=0.0001, format_str="%.6f")
-                baseline_ref_c = quantity_input(p3, "Baseline parasitic C", to_float(ctx.get("parasitic_baseline_reference_C"), ref_c or 0.0), "force_per_speed_squared", key="parasitic_baseline_reference_C_input", step_canonical=0.000001, format_str="%.8f")
+                baseline_ref_a = quantity_input(
+                    p1,
+                    "Baseline parasitic A",
+                    to_float(ctx.get("parasitic_baseline_reference_A"), ref_a or 0.0),
+                    "force",
+                    key="parasitic_baseline_reference_A_input",
+                    step_canonical=0.1,
+                    format_str="%.3f",
+                )
+                baseline_ref_b = quantity_input(
+                    p2,
+                    "Baseline parasitic B",
+                    to_float(ctx.get("parasitic_baseline_reference_B"), ref_b or 0.0),
+                    "force_per_speed",
+                    key="parasitic_baseline_reference_B_input",
+                    step_canonical=0.0001,
+                    format_str="%.6f",
+                )
+                baseline_ref_c = quantity_input(
+                    p3,
+                    "Baseline parasitic C",
+                    to_float(ctx.get("parasitic_baseline_reference_C"), ref_c or 0.0),
+                    "force_per_speed_squared",
+                    key="parasitic_baseline_reference_C_input",
+                    step_canonical=0.000001,
+                    format_str="%.8f",
+                )
                 ctx["parasitic_baseline_reference_A"] = baseline_ref_a
                 ctx["parasitic_baseline_reference_B"] = baseline_ref_b
                 ctx["parasitic_baseline_reference_C"] = baseline_ref_c
@@ -15457,7 +19164,9 @@ def _render_parasitic_component_editor(*, base_row: dict | None = None):
             elif candidate and ref_a is None:
                 ctx["component_mode_parasitics_hubs_axle"] = "Keep inherited"
                 ctx["delta_parasitics_N"] = 0.0
-                st.warning("New parasitic losses are staged, but derived parasitic delta needs an explicit Reference Losses setup. Use manual delta A instead.")
+                st.warning(
+                    "New parasitic losses are staged, but derived parasitic delta needs an explicit Reference Losses setup. Use manual delta A instead."
+                )
             else:
                 ctx["component_mode_parasitics_hubs_axle"] = "Keep inherited"
                 ctx["delta_parasitics_N"] = 0.0
@@ -15484,8 +19193,16 @@ def _render_parasitic_component_editor(*, base_row: dict | None = None):
         metrics=[
             ("Method", str(ctx.get("parasitic_calculation_mode") or "Inherited")),
             ("Effect applied", format_quantity(delta_parasitics, "force", format_str="%.3f")),
-            ("Status", "Applied" if abs(delta_parasitics) > 0.0 or str(ctx.get("parasitic_calculation_mode") or "") == "Use candidate vs reference" else "Pending"),
-        ] if ctx.get("component_mode_parasitics_hubs_axle") == "Apply delta" else None,
+            (
+                "Status",
+                "Applied"
+                if abs(delta_parasitics) > 0.0
+                or str(ctx.get("parasitic_calculation_mode") or "") == "Use candidate vs reference"
+                else "Pending",
+            ),
+        ]
+        if ctx.get("component_mode_parasitics_hubs_axle") == "Apply delta"
+        else None,
     )
 
 
@@ -15498,7 +19215,9 @@ def render_component_build_up_panel(*, base_row: dict | None = None, saved_vde_i
     ctx["component_editor_active"] = active
 
     if _current_vde_input_mode(ctx) == "Spreadsheet":
-        st.caption("Spreadsheet mode edits the active TOTAL components in one compact table. Tire DB still uses the existing preview flow and feeds the Tires row.")
+        st.caption(
+            "Spreadsheet mode edits the active TOTAL components in one compact table. Tire DB still uses the existing preview flow and feeds the Tires row."
+        )
         component_df = _build_component_spreadsheet_df(ctx)
         editor_key = f"vde_component_spreadsheet_{str(ctx.get('mode') or 'default').replace(' ', '_')}"
         edited_df = st.data_editor(
@@ -15538,7 +19257,9 @@ def render_component_build_up_panel(*, base_row: dict | None = None, saved_vde_i
             elif ctx["component_editor_active"] == "Parasitics / Hubs / Axle":
                 _render_parasitic_component_editor(base_row=base_row)
             else:
-                st.info("Trailer stays as a reserved slot in Sprint 5. The visual slot exists now so future component DBs can follow the same pattern.")
+                st.info(
+                    "Trailer stays as a reserved slot in Sprint 5. The visual slot exists now so future component DBs can follow the same pattern."
+                )
 
     summary = summarize_component_build_up_from_ctx(ctx)
     if summary.get("enabled"):
@@ -15567,6 +19288,7 @@ def render_component_build_up_panel(*, base_row: dict | None = None, saved_vde_i
             with st.expander("Resolved components", expanded=False):
                 st.dataframe(pd.DataFrame(component_rows), use_container_width=True, hide_index=True)
 
+
 def render_baseline_picker_and_editor_panel():
     ctx = st.session_state.ctx
 
@@ -15583,7 +19305,9 @@ def render_baseline_picker_and_editor_panel():
     df = ensure_baseline_aliases(pd.DataFrame(rows))
 
     filter_opts = baseline_filter_options(df)
-    leg = st.session_state.get("vde_baseline_filter_legislation", filter_opts["legislation"][0] if filter_opts["legislation"] else "(all)")
+    leg = st.session_state.get(
+        "vde_baseline_filter_legislation", filter_opts["legislation"][0] if filter_opts["legislation"] else "(all)"
+    )
     make = st.session_state.get("vde_baseline_filter_make", filter_opts["make"][0] if filter_opts["make"] else "(all)")
     cat_contains = str(st.session_state.get("vde_baseline_filter_category_contains") or "")
     year_eq = str(st.session_state.get("vde_baseline_filter_year_eq") or "")
@@ -15603,26 +19327,79 @@ def render_baseline_picker_and_editor_panel():
         return
 
     cols_to_show = [
-        "id", "created_at", "updated_at",
-        "legislation", "category", "make", "model", "year", "notes",
-        "engine_type", "engine_model", "engine_size_l", "engine_aspiration",
-        "transmission_type", "transmission_model", "drive_type",
-        "mass_kg", "test_mass_kg", "test_mass_low_kg", "test_mass_high_kg", "test_mass_basis", "inertia_class", "cda_m2", "weight_dist_fr_pct", "payload_kg",
-        "mro_kg", "options_kg", "wltp_category",
-        "tire_size", "tire_rr_note", "smerf", "front_pressure_psi", "rear_pressure_psi",
-        "rrc_N_per_kN", "crr1_frac_at_120kph", "rr_load_kpa",
-        "coast_A_N", "coast_B_N_per_kph", "coast_C_N_per_kph2",
-        "trans_A_coef_N", "trans_B_Npkph", "trans_C_coef_Npkph2",
-        "brake_A_coef_N", "brake_B_Npkph", "brake_C_coef_Npkph2",
+        "id",
+        "created_at",
+        "updated_at",
+        "legislation",
+        "category",
+        "make",
+        "model",
+        "year",
+        "notes",
+        "engine_type",
+        "engine_model",
+        "engine_size_l",
+        "engine_aspiration",
+        "transmission_type",
+        "transmission_model",
+        "drive_type",
+        "mass_kg",
+        "test_mass_kg",
+        "test_mass_low_kg",
+        "test_mass_high_kg",
+        "test_mass_basis",
+        "inertia_class",
+        "cda_m2",
+        "weight_dist_fr_pct",
+        "payload_kg",
+        "mro_kg",
+        "options_kg",
+        "wltp_category",
+        "tire_size",
+        "tire_rr_note",
+        "smerf",
+        "front_pressure_psi",
+        "rear_pressure_psi",
+        "rrc_N_per_kN",
+        "crr1_frac_at_120kph",
+        "rr_load_kpa",
+        "coast_A_N",
+        "coast_B_N_per_kph",
+        "coast_C_N_per_kph2",
+        "trans_A_coef_N",
+        "trans_B_Npkph",
+        "trans_C_coef_Npkph2",
+        "brake_A_coef_N",
+        "brake_B_Npkph",
+        "brake_C_coef_Npkph2",
         "aero_C_coef_Npkph2",
-        "rr_alpha_N", "rr_beta_Npkph", "rr_a_Npkph2", "rr_b_N", "rr_c_Npkph",
-        "cycle_name", "cycle_source",
-        "vde_urb_mj", "vde_hw_mj",
-        "vde_net_mj_per_km", "vde_total_mj_per_km",
-        "vde_urb_mj_per_km", "vde_hw_mj_per_km",
-        "vde_low_mj_per_km", "vde_mid_mj_per_km", "vde_high_mj_per_km", "vde_extra_high_mj_per_km",
-        "vde_id_parent", "baseline_A_N", "baseline_B_N_per_kph", "baseline_C_N_per_kph2", "baseline_mass_kg",
-        "delta_rr_N", "delta_brake_N", "delta_parasitics_N", "delta_aero_Npkph2", "delta_mass_kg",
+        "rr_alpha_N",
+        "rr_beta_Npkph",
+        "rr_a_Npkph2",
+        "rr_b_N",
+        "rr_c_Npkph",
+        "cycle_name",
+        "cycle_source",
+        "vde_urb_mj",
+        "vde_hw_mj",
+        "vde_net_mj_per_km",
+        "vde_total_mj_per_km",
+        "vde_urb_mj_per_km",
+        "vde_hw_mj_per_km",
+        "vde_low_mj_per_km",
+        "vde_mid_mj_per_km",
+        "vde_high_mj_per_km",
+        "vde_extra_high_mj_per_km",
+        "vde_id_parent",
+        "baseline_A_N",
+        "baseline_B_N_per_kph",
+        "baseline_C_N_per_kph2",
+        "baseline_mass_kg",
+        "delta_rr_N",
+        "delta_brake_N",
+        "delta_parasitics_N",
+        "delta_aero_Npkph2",
+        "delta_mass_kg",
     ]
     cols_to_show = [c for c in cols_to_show if c in dfv.columns]
     options_df = dfv.sort_values("id", ascending=False).copy()
@@ -15709,7 +19486,11 @@ def render_baseline_picker_and_editor_panel():
             key="vde_baseline_filter_year_eq",
         )
         st.caption("Matching baseline scenarios")
-        display_df = options_df[cols_to_show + ["baseline_label"]] if "baseline_label" not in cols_to_show else options_df[cols_to_show]
+        display_df = (
+            options_df[cols_to_show + ["baseline_label"]]
+            if "baseline_label" not in cols_to_show
+            else options_df[cols_to_show]
+        )
         display_df = display_df.copy()
         rename_map = {}
         if "mass_kg" in display_df.columns:
@@ -15719,25 +19500,37 @@ def render_baseline_picker_and_editor_panel():
             display_df["test_mass_kg"] = display_df["test_mass_kg"].apply(lambda value: to_display(value, "mass"))
             rename_map["test_mass_kg"] = f"test_mass [{unit_label('mass')}]"
         if "test_mass_low_kg" in display_df.columns:
-            display_df["test_mass_low_kg"] = display_df["test_mass_low_kg"].apply(lambda value: to_display(value, "mass"))
+            display_df["test_mass_low_kg"] = display_df["test_mass_low_kg"].apply(
+                lambda value: to_display(value, "mass")
+            )
             rename_map["test_mass_low_kg"] = f"test_mass_low [{unit_label('mass')}]"
         if "test_mass_high_kg" in display_df.columns:
-            display_df["test_mass_high_kg"] = display_df["test_mass_high_kg"].apply(lambda value: to_display(value, "mass"))
+            display_df["test_mass_high_kg"] = display_df["test_mass_high_kg"].apply(
+                lambda value: to_display(value, "mass")
+            )
             rename_map["test_mass_high_kg"] = f"test_mass_high [{unit_label('mass')}]"
         if "coast_A_N" in display_df.columns:
             display_df["coast_A_N"] = display_df["coast_A_N"].apply(lambda value: to_display(value, "force"))
             rename_map["coast_A_N"] = f"coast_A [{unit_label('force')}]"
         if "coast_B_N_per_kph" in display_df.columns:
-            display_df["coast_B_N_per_kph"] = display_df["coast_B_N_per_kph"].apply(lambda value: to_display(value, "force_per_speed"))
+            display_df["coast_B_N_per_kph"] = display_df["coast_B_N_per_kph"].apply(
+                lambda value: to_display(value, "force_per_speed")
+            )
             rename_map["coast_B_N_per_kph"] = f"coast_B [{unit_label('force_per_speed')}]"
         if "coast_C_N_per_kph2" in display_df.columns:
-            display_df["coast_C_N_per_kph2"] = display_df["coast_C_N_per_kph2"].apply(lambda value: to_display(value, "force_per_speed_squared"))
+            display_df["coast_C_N_per_kph2"] = display_df["coast_C_N_per_kph2"].apply(
+                lambda value: to_display(value, "force_per_speed_squared")
+            )
             rename_map["coast_C_N_per_kph2"] = f"coast_C [{unit_label('force_per_speed_squared')}]"
         if "vde_net_mj_per_km" in display_df.columns:
-            display_df["vde_net_mj_per_km"] = display_df["vde_net_mj_per_km"].apply(lambda value: to_display(value, "energy_per_distance"))
+            display_df["vde_net_mj_per_km"] = display_df["vde_net_mj_per_km"].apply(
+                lambda value: to_display(value, "energy_per_distance")
+            )
             rename_map["vde_net_mj_per_km"] = f"vde_net [{unit_label('energy_per_distance')}]"
         if "vde_total_mj_per_km" in display_df.columns:
-            display_df["vde_total_mj_per_km"] = display_df["vde_total_mj_per_km"].apply(lambda value: to_display(value, "energy_per_distance"))
+            display_df["vde_total_mj_per_km"] = display_df["vde_total_mj_per_km"].apply(
+                lambda value: to_display(value, "energy_per_distance")
+            )
             rename_map["vde_total_mj_per_km"] = f"vde_total [{unit_label('energy_per_distance')}]"
         if rename_map:
             display_df = display_df.rename(columns=rename_map)
@@ -15751,7 +19544,9 @@ def render_baseline_picker_and_editor_panel():
     if source_ui == "Baseline ABC":
         ctx["from_delta"] = "Deltas"
         ctx.update(build_delta_mode_ctx_updates(base))
-        st.info("Baseline scenario loaded. Roadload Basis in Roadload Build-up now decides whether ABC_TOTAL stays inherited, switches to measured/test coastdown, or is rebuilt from components.")
+        st.info(
+            "Baseline scenario loaded. Roadload Basis in Roadload Build-up now decides whether ABC_TOTAL stays inherited, switches to measured/test coastdown, or is rebuilt from components."
+        )
     elif source_ui == "Component Build-up":
         ctx["from_delta"] = "Change Parameters"
         st.success(f"Editing baseline #{base.get('id', '')} with full parameter override.")
@@ -15764,13 +19559,30 @@ def render_baseline_picker_and_editor_panel():
         st.caption("Roadload component editors are available in Roadload Build-up.")
     else:
         ctx["from_delta"] = "From test"
-        st.info("Baseline row remains selected as scenario context, but ABC_TOTAL will be replaced by measured coastdown inputs in Roadload Build-up.")
+        st.info(
+            "Baseline row remains selected as scenario context, but ABC_TOTAL will be replaced by measured coastdown inputs in Roadload Build-up."
+        )
 
     with st.expander("Inherited baseline snapshot", expanded=False):
         key_cols = [
-            "id", "legislation", "category", "make", "model", "year", "mass_kg", "test_mass_kg", "A", "B", "C",
-            "vde_net_mj_per_km", "vde_urb_mj_per_km", "vde_hw_mj_per_km",
-            "vde_low_mj_per_km", "vde_mid_mj_per_km", "vde_high_mj_per_km", "vde_extra_high_mj_per_km",
+            "id",
+            "legislation",
+            "category",
+            "make",
+            "model",
+            "year",
+            "mass_kg",
+            "test_mass_kg",
+            "A",
+            "B",
+            "C",
+            "vde_net_mj_per_km",
+            "vde_urb_mj_per_km",
+            "vde_hw_mj_per_km",
+            "vde_low_mj_per_km",
+            "vde_mid_mj_per_km",
+            "vde_high_mj_per_km",
+            "vde_extra_high_mj_per_km",
         ]
         snapshot = {k: base.get(k) for k in key_cols if k in base}
         if "mass_kg" in snapshot:
@@ -15780,11 +19592,17 @@ def render_baseline_picker_and_editor_panel():
         if {"A", "B", "C"} <= set(snapshot.keys()):
             snapshot["ABC_TOTAL"] = _compact_abc(snapshot)
         if "vde_net_mj_per_km" in snapshot:
-            snapshot["vde_net"] = format_quantity(snapshot.pop("vde_net_mj_per_km"), "energy_per_distance", format_str="%.4f")
+            snapshot["vde_net"] = format_quantity(
+                snapshot.pop("vde_net_mj_per_km"), "energy_per_distance", format_str="%.4f"
+            )
         if "vde_urb_mj_per_km" in snapshot:
-            snapshot["vde_urb"] = format_quantity(snapshot.pop("vde_urb_mj_per_km"), "energy_per_distance", format_str="%.4f")
+            snapshot["vde_urb"] = format_quantity(
+                snapshot.pop("vde_urb_mj_per_km"), "energy_per_distance", format_str="%.4f"
+            )
         if "vde_hw_mj_per_km" in snapshot:
-            snapshot["vde_hw"] = format_quantity(snapshot.pop("vde_hw_mj_per_km"), "energy_per_distance", format_str="%.4f")
+            snapshot["vde_hw"] = format_quantity(
+                snapshot.pop("vde_hw_mj_per_km"), "energy_per_distance", format_str="%.4f"
+            )
         st.write(snapshot)
 
 
@@ -15805,7 +19623,7 @@ def render_compute_and_save_panel(*, defaults_df_getter, reset_ctx):
     )
 
     errs, warns = validate_core(ctx["A"], ctx["B"], ctx["C"], ctx["mass_kg"])
-    for warning in (warns or []):
+    for warning in warns or []:
         st.warning(warning)
     spreadsheet_errors = _spreadsheet_validation_errors(ctx) if _current_vde_input_mode(ctx) == "Spreadsheet" else []
     for error in spreadsheet_errors:
@@ -15813,7 +19631,7 @@ def render_compute_and_save_panel(*, defaults_df_getter, reset_ctx):
     errs.extend(spreadsheet_errors)
     if ctx.get("cycle_df") is None:
         errs.append("Cycle not loaded. Pick default or upload a CSV.")
-    for error in (errs or []):
+    for error in errs or []:
         st.error(error)
     disabled_actions = bool(errs)
     workflow_preview = None
@@ -15888,7 +19706,9 @@ def render_compute_and_save_panel(*, defaults_df_getter, reset_ctx):
     if target_vde_id is None and not disabled_actions:
         st.caption("No baseline target is selected, so only Save as new is available in this workflow.")
     else:
-        st.caption("Use Save as new to preserve provenance as a separate row. Use Update existing only when you intentionally want to overwrite the selected baseline snapshot.")
+        st.caption(
+            "Use Save as new to preserve provenance as a separate row. Use Update existing only when you intentionally want to overwrite the selected baseline snapshot."
+        )
 
     save_mode = None
     if save_as_new_clicked:
@@ -15910,9 +19730,13 @@ def render_compute_and_save_panel(*, defaults_df_getter, reset_ctx):
             row = dict(saved.get("row") or {})
             vde_total_mj_km = to_float(row.get("vde_total_mj_per_km"))
             vde_net_mj_km = to_float(row.get("vde_net_mj_per_km"))
-            by_phase = dict((workflow_preview.get("vde_net") or workflow_preview.get("vde_total") or {}).get("by_phase") or {})
+            by_phase = dict(
+                (workflow_preview.get("vde_net") or workflow_preview.get("vde_total") or {}).get("by_phase") or {}
+            )
 
-            total_label = format_quantity(vde_total_mj_km, "energy_per_distance") if vde_total_mj_km is not None else "-"
+            total_label = (
+                format_quantity(vde_total_mj_km, "energy_per_distance") if vde_total_mj_km is not None else "-"
+            )
             net_label = format_quantity(vde_net_mj_km, "energy_per_distance", unavailable="Unavailable")
             st.info(f"Saved VDE_TOTAL: **{total_label}**")
             st.info(f"Saved VDE_NET: **{net_label}**")
@@ -16087,8 +19911,10 @@ def render_vde_results_review_panel():
         st.subheader("Review Worksheet")
         target_vde_id = staged_payload.get("target_vde_id")
         basis_label = (
-            "Baseline ABC_TOTAL" if str(working_summary.get("roadload_basis") or "") == "BASELINE"
-            else "Component Build-up" if str(working_summary.get("roadload_basis") or "") in {"COMPONENT_BUILD_UP", "COMPONENTS"}
+            "Baseline ABC_TOTAL"
+            if str(working_summary.get("roadload_basis") or "") == "BASELINE"
+            else "Component Build-up"
+            if str(working_summary.get("roadload_basis") or "") in {"COMPONENT_BUILD_UP", "COMPONENTS"}
             else "Measured/test coastdown"
         )
         r1, r2, r3 = st.columns(3)
@@ -16127,7 +19953,10 @@ def render_vde_results_review_panel():
         quiet_rows = []
         for row in baseline_rows:
             compact = dict(row)
-            if str(compact.get("Change") or "").strip().lower() == "not applicable" or "not needed" in str(compact.get("Change") or "").strip().lower():
+            if (
+                str(compact.get("Change") or "").strip().lower() == "not applicable"
+                or "not needed" in str(compact.get("Change") or "").strip().lower()
+            ):
                 quiet_rows.append(compact)
             else:
                 main_rows.append(compact)
@@ -16164,10 +19993,18 @@ def render_vde_results_review_panel():
             )
         with st.expander("Save payload / provenance", expanded=False):
             st.caption("Insert row")
-            st.dataframe(pd.DataFrame(_dict_to_rows(staged_payload.get("insert_row"))), use_container_width=True, hide_index=True)
+            st.dataframe(
+                pd.DataFrame(_dict_to_rows(staged_payload.get("insert_row"))), use_container_width=True, hide_index=True
+            )
             st.caption("Update row")
-            st.dataframe(pd.DataFrame(_dict_to_rows(staged_payload.get("update_row"))), use_container_width=True, hide_index=True)
-            target_label = f"VDE-{int(staged_payload['target_vde_id']):03d}" if staged_payload.get("target_vde_id") is not None else "None"
+            st.dataframe(
+                pd.DataFrame(_dict_to_rows(staged_payload.get("update_row"))), use_container_width=True, hide_index=True
+            )
+            target_label = (
+                f"VDE-{int(staged_payload['target_vde_id']):03d}"
+                if staged_payload.get("target_vde_id") is not None
+                else "None"
+            )
             st.caption(f"Target VDE id: {target_label}")
             if phase_update_row:
                 st.caption("Phase update row")
@@ -16185,7 +20022,9 @@ def render_vde_results_review_panel():
             with st.expander("Legacy preview (debug)", expanded=False):
                 total_mj_km = float(legacy_preview["total_mj_km"])
                 phases = legacy_preview.get("phases", {})
-                st.caption(f"Legacy NET preview: {format_quantity(total_mj_km, 'energy_per_distance', format_str='%.4f')}")
+                st.caption(
+                    f"Legacy NET preview: {format_quantity(total_mj_km, 'energy_per_distance', format_str='%.4f')}"
+                )
                 _render_phase_metrics("Legacy phase outputs", phases)
 
 
@@ -16361,7 +20200,9 @@ def render_cycle_section(*, include_preview_snapshot: bool = True):
     if include_preview_snapshot:
         st.divider()
         st.caption("Cycle-linked VDE Preview")
-        st.caption("This view keeps cycle selection and phase preview together so URB/CITY and HWY impacts stay visible while you adjust the scenario.")
+        st.caption(
+            "This view keeps cycle selection and phase preview together so URB/CITY and HWY impacts stay visible while you adjust the scenario."
+        )
         _render_cycle_preview_snapshot()
 
 
@@ -16469,9 +20310,39 @@ def render_from_test_section():
         return
 
     colA, colB, colC = st.columns(3)
-    A = quantity_input(colA, "A", to_float(ctx.get("A"), 30.0), "force", key="from_test_A", min_canonical=0.0, max_canonical=500.0, step_canonical=0.1, format_str="%.2f")
-    B = quantity_input(colB, "B", to_float(ctx.get("B"), 0.80), "force_per_speed", key="from_test_B", min_canonical=-1.0, max_canonical=5.0, step_canonical=0.01, format_str="%.5f")
-    C = quantity_input(colC, "C", to_float(ctx.get("C"), 0.011), "force_per_speed_squared", key="from_test_C", min_canonical=0.0, max_canonical=0.100, step_canonical=0.001, format_str="%.6f")
+    A = quantity_input(
+        colA,
+        "A",
+        to_float(ctx.get("A"), 30.0),
+        "force",
+        key="from_test_A",
+        min_canonical=0.0,
+        max_canonical=500.0,
+        step_canonical=0.1,
+        format_str="%.2f",
+    )
+    B = quantity_input(
+        colB,
+        "B",
+        to_float(ctx.get("B"), 0.80),
+        "force_per_speed",
+        key="from_test_B",
+        min_canonical=-1.0,
+        max_canonical=5.0,
+        step_canonical=0.01,
+        format_str="%.5f",
+    )
+    C = quantity_input(
+        colC,
+        "C",
+        to_float(ctx.get("C"), 0.011),
+        "force_per_speed_squared",
+        key="from_test_C",
+        min_canonical=0.0,
+        max_canonical=0.100,
+        step_canonical=0.001,
+        format_str="%.6f",
+    )
     ctx["A"], ctx["B"], ctx["C"] = to_float(A), to_float(B), to_float(C)
 
     st.session_state["abc"] = {"A": float(A), "B": float(B), "C": float(C)}
@@ -16489,7 +20360,9 @@ def render_aero_section(*, prefill=None):
     st.subheader("Aerodynamics")
 
     cda0 = to_float(prefill.get("cda_m2"), ctx.get("cda_m2")) if prefill else to_float(ctx.get("cda_m2"), None)
-    cda = quantity_input(st, "CdA", to_float(cda0, 0.0), "cda", key="aero_section_cda", step_canonical=0.01, format_str="%.3f")
+    cda = quantity_input(
+        st, "CdA", to_float(cda0, 0.0), "cda", key="aero_section_cda", step_canonical=0.01, format_str="%.3f"
+    )
     ctx["cda_m2"] = to_float(cda)
 
     rho = 1.2
@@ -16520,7 +20393,7 @@ def render_rr_section(*, prefill=None, tires_df=None):
         sel = st.selectbox("Tire size", sizes, index=idx0)
         ctx["tire_size"] = sel
         trow = tires_df.loc[tires_df["tire_size"] == sel].iloc[0].to_dict()
-        st.caption(f'Diameter {trow["tire_circ_mm"]:.0f} mm ')
+        st.caption(f"Diameter {trow['tire_circ_mm']:.0f} mm ")
         ctx["tire_circ_m"] = float(trow["tire_circ_mm"]) / 1000.0
 
     if prefill:
@@ -16535,7 +20408,9 @@ def render_rr_section(*, prefill=None, tires_df=None):
         weight_dist0 = to_float(ctx.get("weight_dist_fr_pct"), 50.0)
 
     c1, c2 = st.columns(2)
-    ctx["rrc_N_per_kN"] = quantity_input(c1, "Final RRC", to_float(rrc0, 0.0), "rrc", key="rr_section_rrc", step_canonical=0.1, format_str="%.2f")
+    ctx["rrc_N_per_kN"] = quantity_input(
+        c1, "Final RRC", to_float(rrc0, 0.0), "rrc", key="rr_section_rrc", step_canonical=0.1, format_str="%.2f"
+    )
     ctx["crr1_frac_at_120kph"] = c2.number_input(
         "Linear RR fraction at 120 kph [-]",
         value=float(frac0),
@@ -16593,9 +20468,33 @@ def render_parasitic_section(*, prefill=None):
         parC0 = to_float(ctx.get("parasitic_C_coef_Npkph2"), 0.0)
 
     p1, p2, p3 = st.columns(3)
-    ctx["parasitic_A_coef_N"] = quantity_input(p1, "Parasitic A", to_float(parA0, 0.0), "force", key="parasitic_A_coef_N", step_canonical=0.1, format_str="%.2f")
-    ctx["parasitic_B_Npkph"] = quantity_input(p2, "Parasitic B", to_float(parB0, 0.0), "force_per_speed", key="parasitic_B_Npkph", step_canonical=0.001, format_str="%.5f")
-    ctx["parasitic_C_coef_Npkph2"] = quantity_input(p3, "Parasitic C", to_float(parC0, 0.0), "force_per_speed_squared", key="parasitic_C_coef_Npkph2", step_canonical=0.0001, format_str="%.6f")
+    ctx["parasitic_A_coef_N"] = quantity_input(
+        p1,
+        "Parasitic A",
+        to_float(parA0, 0.0),
+        "force",
+        key="parasitic_A_coef_N",
+        step_canonical=0.1,
+        format_str="%.2f",
+    )
+    ctx["parasitic_B_Npkph"] = quantity_input(
+        p2,
+        "Parasitic B",
+        to_float(parB0, 0.0),
+        "force_per_speed",
+        key="parasitic_B_Npkph",
+        step_canonical=0.001,
+        format_str="%.5f",
+    )
+    ctx["parasitic_C_coef_Npkph2"] = quantity_input(
+        p3,
+        "Parasitic C",
+        to_float(parC0, 0.0),
+        "force_per_speed_squared",
+        key="parasitic_C_coef_Npkph2",
+        step_canonical=0.0001,
+        format_str="%.6f",
+    )
 
     c1, c2, c3 = st.columns(3)
     quantity_metric(c1, "Parasitic A", ctx["parasitic_A_coef_N"], "force", format_str="%.2f")
@@ -16619,9 +20518,27 @@ def render_brake_section(*, prefill=None):
         brC0 = to_float(ctx.get("brake_C_coef_Npkph2"), 0.0)
 
     b1, b2, b3 = st.columns(3)
-    ctx["brake_A_coef_N"] = quantity_input(b1, "Brake A", to_float(brA0, 0.0), "force", key="brake_A_coef_N", step_canonical=0.1, format_str="%.2f")
-    ctx["brake_B_Npkph"] = quantity_input(b2, "Brake B", to_float(brB0, 0.0), "force_per_speed", key="brake_B_Npkph", step_canonical=0.001, format_str="%.5f")
-    ctx["brake_C_coef_Npkph2"] = quantity_input(b3, "Brake C", to_float(brC0, 0.0), "force_per_speed_squared", key="brake_C_coef_Npkph2", step_canonical=0.0001, format_str="%.6f")
+    ctx["brake_A_coef_N"] = quantity_input(
+        b1, "Brake A", to_float(brA0, 0.0), "force", key="brake_A_coef_N", step_canonical=0.1, format_str="%.2f"
+    )
+    ctx["brake_B_Npkph"] = quantity_input(
+        b2,
+        "Brake B",
+        to_float(brB0, 0.0),
+        "force_per_speed",
+        key="brake_B_Npkph",
+        step_canonical=0.001,
+        format_str="%.5f",
+    )
+    ctx["brake_C_coef_Npkph2"] = quantity_input(
+        b3,
+        "Brake C",
+        to_float(brC0, 0.0),
+        "force_per_speed_squared",
+        key="brake_C_coef_Npkph2",
+        step_canonical=0.0001,
+        format_str="%.6f",
+    )
 
     c1, c2, c3 = st.columns(3)
     quantity_metric(c1, "Brake A", ctx["brake_A_coef_N"], "force", format_str="%.2f")
@@ -16640,11 +20557,15 @@ def render_transmission_losses_section(*, prefill=None):
     """
     ctx = st.session_state.ctx
     st.subheader("Transmission Losses / Neutral Drag")
-    st.caption("Transmission is configured separately from Components because it bridges ABC_TOTAL to ABC_NET, but it behaves like a technical component with explicit reference and explicit application.")
+    st.caption(
+        "Transmission is configured separately from Components because it bridges ABC_TOTAL to ABC_NET, but it behaves like a technical component with explicit reference and explicit application."
+    )
 
     prefill = dict(prefill or {})
     if _current_vde_input_mode(ctx) == "Spreadsheet":
-        st.caption("Edit the applied transmission losses in a compact table. The existing preview remains the source of truth for TOTAL -> NET.")
+        st.caption(
+            "Edit the applied transmission losses in a compact table. The existing preview remains the source of truth for TOTAL -> NET."
+        )
         transmission_df = _build_transmission_spreadsheet_df(ctx, prefill=prefill)
         editor_key = f"vde_transmission_spreadsheet_{str(ctx.get('mode') or 'default').replace(' ', '_')}"
         edited_df = st.data_editor(
@@ -16657,7 +20578,9 @@ def render_transmission_losses_section(*, prefill=None):
                 "loss_set": st.column_config.TextColumn("loss_set"),
                 "A_loss": st.column_config.NumberColumn(f"A_loss [{unit_label('force')}]", format="%.6f"),
                 "B_loss": st.column_config.NumberColumn(f"B_loss [{unit_label('force_per_speed')}]", format="%.6f"),
-                "C_loss": st.column_config.NumberColumn(f"C_loss [{unit_label('force_per_speed_squared')}]", format="%.6f"),
+                "C_loss": st.column_config.NumberColumn(
+                    f"C_loss [{unit_label('force_per_speed_squared')}]", format="%.6f"
+                ),
                 "source": st.column_config.TextColumn("source"),
                 "apply": st.column_config.CheckboxColumn("apply"),
                 "status": st.column_config.TextColumn("status"),
@@ -16698,10 +20621,14 @@ def render_transmission_losses_section(*, prefill=None):
         return
 
     source_options = ["Missing", "Baseline", "Manual"]
-    source_default = str(
-        ctx.get("transmission_losses_source")
-        or ("Baseline" if prefill.get("trans_A_coef_N") is not None else "Missing")
-    ).strip().title()
+    source_default = (
+        str(
+            ctx.get("transmission_losses_source")
+            or ("Baseline" if prefill.get("trans_A_coef_N") is not None else "Missing")
+        )
+        .strip()
+        .title()
+    )
     if source_default not in source_options:
         source_default = "Missing"
 
@@ -16789,9 +20716,13 @@ def render_transmission_losses_section(*, prefill=None):
                                 c_value=float(baseline_ref_c),
                                 baseline_target_id=baseline_target_id,
                             )
-                            if baseline_target_id and int(ctx.get("vde_id_parent") or ctx.get("baseline_id") or 0) == int(baseline_target_id):
+                            if baseline_target_id and int(
+                                ctx.get("vde_id_parent") or ctx.get("baseline_id") or 0
+                            ) == int(baseline_target_id):
                                 ctx["trans_B_coef_Npkph"] = float(baseline_ref_b)
-                            st.success(f"Baseline reference transmission losses updated on VDE id={baseline_target_id}.")
+                            st.success(
+                                f"Baseline reference transmission losses updated on VDE id={baseline_target_id}."
+                            )
                             st.rerun()
                         except Exception as exc:
                             st.error(f"Could not update baseline reference transmission losses: {exc}")
@@ -16819,20 +20750,42 @@ def render_transmission_losses_section(*, prefill=None):
             if baseline_available:
                 st.info("Calculation status: baseline transmission losses are active.")
             else:
-                st.warning("Baseline source is selected, but no baseline transmission losses are available. VDE_NET will remain unavailable.")
+                st.warning(
+                    "Baseline source is selected, but no baseline transmission losses are available. VDE_NET will remain unavailable."
+                )
         elif source == "Missing":
             ctx["trans_A_coef_N"] = 0.0
             ctx["trans_B_coef_Npkph"] = 0.0
             ctx["trans_C_coef_Npkph2"] = 0.0
-            st.warning("VDE_TOTAL remains available; VDE_NET will remain unavailable until transmission losses are provided.")
+            st.warning(
+                "VDE_TOTAL remains available; VDE_NET will remain unavailable until transmission losses are provided."
+            )
         else:
             a0 = to_float(ctx.get("trans_A_coef_N"), base_a)
             b0 = to_float(ctx.get("trans_B_coef_Npkph"), base_b)
             c0 = to_float(ctx.get("trans_C_coef_Npkph2"), base_c)
             c1, c2, c3 = st.columns(3)
-            ctx["trans_A_coef_N"] = quantity_input(c1, "A_TRANS", to_float(a0, 0.0), "force", key="trans_A_coef_N", step_canonical=0.1, format_str="%.2f")
-            ctx["trans_B_coef_Npkph"] = quantity_input(c2, "B_TRANS", to_float(b0, 0.0), "force_per_speed", key="trans_B_coef_Npkph", step_canonical=0.001, format_str="%.5f")
-            ctx["trans_C_coef_Npkph2"] = quantity_input(c3, "C_TRANS", to_float(c0, 0.0), "force_per_speed_squared", key="trans_C_coef_Npkph2", step_canonical=0.0001, format_str="%.6f")
+            ctx["trans_A_coef_N"] = quantity_input(
+                c1, "A_TRANS", to_float(a0, 0.0), "force", key="trans_A_coef_N", step_canonical=0.1, format_str="%.2f"
+            )
+            ctx["trans_B_coef_Npkph"] = quantity_input(
+                c2,
+                "B_TRANS",
+                to_float(b0, 0.0),
+                "force_per_speed",
+                key="trans_B_coef_Npkph",
+                step_canonical=0.001,
+                format_str="%.5f",
+            )
+            ctx["trans_C_coef_Npkph2"] = quantity_input(
+                c3,
+                "C_TRANS",
+                to_float(c0, 0.0),
+                "force_per_speed_squared",
+                key="trans_C_coef_Npkph2",
+                step_canonical=0.0001,
+                format_str="%.6f",
+            )
             st.info("Calculation status: manual transmission losses are active.")
 
     # Keep the legacy alias in sync with the DB-oriented name used by Sprint 5 services.
@@ -16884,7 +20837,7 @@ def render_vde_edit_delete_panel(*, defaults_path, reset_ctx, defaults_df_getter
             return
 
         labels = [
-            f'#{r["id"]} - {r["legislation"]} | {r["category"]} | {r["make"]} {r["model"]} ({r.get("year","")})'
+            f"#{r['id']} - {r['legislation']} | {r['category']} | {r['make']} {r['model']} ({r.get('year', '')})"
             for r in rows
         ]
         idx = st.selectbox("Pick a VDE to edit/delete", list(range(len(labels))), format_func=lambda i: labels[i])
@@ -16900,10 +20853,50 @@ def render_vde_edit_delete_panel(*, defaults_path, reset_ctx, defaults_df_getter
 
         with st.form(key=f"edit_vde_{vde_id_edit}"):
             c1, c2, c3, c4 = st.columns(4)
-            a_edit = quantity_input(c1, "A", to_float(sel["coast_A_N"], 0.0), "force", key=f"edit_vde_a_{vde_id_edit}", min_canonical=0.0, max_canonical=5000.0, step_canonical=0.1, format_str="%.2f")
-            b_edit = quantity_input(c2, "B", to_float(sel["coast_B_N_per_kph"], 0.0), "force_per_speed", key=f"edit_vde_b_{vde_id_edit}", min_canonical=-5.0, max_canonical=5.0, step_canonical=0.01, format_str="%.5f")
-            c_edit = quantity_input(c3, "C", to_float(sel["coast_C_N_per_kph2"], 0.0), "force_per_speed_squared", key=f"edit_vde_c_{vde_id_edit}", min_canonical=0.0, max_canonical=1.0, step_canonical=0.000001, format_str="%.6f")
-            m_edit = quantity_input(c4, "Curb weight", to_float(sel["mass_kg"], 0.0), "mass", key=f"edit_vde_mass_{vde_id_edit}", min_canonical=1.0, max_canonical=4000.0, step_canonical=1.0, format_str="%.1f")
+            a_edit = quantity_input(
+                c1,
+                "A",
+                to_float(sel["coast_A_N"], 0.0),
+                "force",
+                key=f"edit_vde_a_{vde_id_edit}",
+                min_canonical=0.0,
+                max_canonical=5000.0,
+                step_canonical=0.1,
+                format_str="%.2f",
+            )
+            b_edit = quantity_input(
+                c2,
+                "B",
+                to_float(sel["coast_B_N_per_kph"], 0.0),
+                "force_per_speed",
+                key=f"edit_vde_b_{vde_id_edit}",
+                min_canonical=-5.0,
+                max_canonical=5.0,
+                step_canonical=0.01,
+                format_str="%.5f",
+            )
+            c_edit = quantity_input(
+                c3,
+                "C",
+                to_float(sel["coast_C_N_per_kph2"], 0.0),
+                "force_per_speed_squared",
+                key=f"edit_vde_c_{vde_id_edit}",
+                min_canonical=0.0,
+                max_canonical=1.0,
+                step_canonical=0.000001,
+                format_str="%.6f",
+            )
+            m_edit = quantity_input(
+                c4,
+                "Curb weight",
+                to_float(sel["mass_kg"], 0.0),
+                "mass",
+                key=f"edit_vde_mass_{vde_id_edit}",
+                min_canonical=1.0,
+                max_canonical=4000.0,
+                step_canonical=1.0,
+                format_str="%.1f",
+            )
 
             test_mass_prefill = to_float(sel.get("test_mass_kg"))
             test_mass_default = resolve_test_mass_kg(
@@ -16915,7 +20908,11 @@ def render_vde_edit_delete_panel(*, defaults_path, reset_ctx, defaults_df_getter
             )
             use_default_edit = st.checkbox(
                 "Use default test mass",
-                value=not (test_mass_prefill is not None and test_mass_default is not None and abs(test_mass_prefill - test_mass_default) > 1e-9),
+                value=not (
+                    test_mass_prefill is not None
+                    and test_mass_default is not None
+                    and abs(test_mass_prefill - test_mass_default) > 1e-9
+                ),
                 key=f"edit_vde_use_default_{vde_id_edit}",
             )
             if use_default_edit:
@@ -16963,10 +20960,15 @@ def render_vde_edit_delete_panel(*, defaults_path, reset_ctx, defaults_df_getter
             make_edit = c5.text_input("Make", value=sel["make"] or "")
             model_edit = c6.text_input("Model", value=sel["model"] or "")
             year_edit = c7.number_input("Year", 1990, 2100, int(sel["year"] or 2020))
-            cycle_name_edit = c8.text_input("Cycle name", value=str(sel.get("cycle_name") or default_cycle_for_legislation(sel.get("legislation", "EPA")) or ""))
+            cycle_name_edit = c8.text_input(
+                "Cycle name",
+                value=str(sel.get("cycle_name") or default_cycle_for_legislation(sel.get("legislation", "EPA")) or ""),
+            )
 
             extra1, extra2, extra3, extra4 = st.columns(4)
-            cda_edit = extra1.number_input("CdA [m^2]", value=float(to_float(sel.get("cda_m2"), 0.0) or 0.0), step=0.001, format="%.4f")
+            cda_edit = extra1.number_input(
+                "CdA [m^2]", value=float(to_float(sel.get("cda_m2"), 0.0) or 0.0), step=0.001, format="%.4f"
+            )
             tire_size_edit = extra2.text_input("Tire size", value=str(sel.get("tire_size") or ""))
             weight_dist_edit = extra3.number_input(
                 "Front weight distribution [%]",
@@ -17044,9 +21046,7 @@ def render_vde_edit_delete_panel(*, defaults_path, reset_ctx, defaults_df_getter
 
                     try:
                         defaults_df = (
-                            defaults_df_getter()
-                            if callable(defaults_df_getter)
-                            else load_vde_defaults(defaults_path)
+                            defaults_df_getter() if callable(defaults_df_getter) else load_vde_defaults(defaults_path)
                         )
                         decomp = estimate_aux_from_coastdown(
                             A_N=a_edit,
@@ -17054,8 +21054,10 @@ def render_vde_edit_delete_panel(*, defaults_path, reset_ctx, defaults_df_getter
                             C_N_per_kph2=c_edit,
                             mass_kg=m_edit,
                             category=extra_edit_updates.get("category") or sel.get("category", ""),
-                            electrification=extra_edit_updates.get("electrification") or sel.get("electrification", "ICE"),
-                            transmission_type=extra_edit_updates.get("transmission_type") or sel.get("transmission_type", "AT"),
+                            electrification=extra_edit_updates.get("electrification")
+                            or sel.get("electrification", "ICE"),
+                            transmission_type=extra_edit_updates.get("transmission_type")
+                            or sel.get("transmission_type", "AT"),
                             cdA_override_m2=extra_edit_updates.get("cda_m2"),
                             defaults_df=defaults_df,
                         )
@@ -17128,7 +21130,7 @@ def render_vde_edit_delete_panel(*, defaults_path, reset_ctx, defaults_df_getter
         with st.container(border=True):
             st.warning("Delete is irreversible. Linked fuelcons_db rows will be deleted as well.")
             confirm_text = st.text_input("Type DELETE to confirm:")
-            delete_disabled = (str(confirm_text).strip().upper() != "DELETE")
+            delete_disabled = str(confirm_text).strip().upper() != "DELETE"
             if st.button(f"Delete VDE id={vde_id_edit}", type="secondary", disabled=delete_disabled):
                 try:
                     deleted = delete_vde_snapshot(vde_id_edit)
@@ -17140,5 +21142,3 @@ def render_vde_edit_delete_panel(*, defaults_path, reset_ctx, defaults_df_getter
                         st.warning(f"VDE id={vde_id_edit} was not found (no row deleted).")
                 except Exception as e:
                     st.error(f"Failed to delete: {e}")
-
-

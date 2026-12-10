@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime
 from .services import autoresolve_test_mass
+
 # -----------------------------------------------------------------------------
 # EN: Database file path. We make sure the folder "data/db" exists.
 # PT: Caminho do arquivo do banco. Garantimos que a pasta "data/db" exista.
@@ -124,15 +125,13 @@ def prepare_canonical_vde_insert(con, payload: dict) -> dict:
     if row.get("vehicle_configuration_id") not in (None, ""):
         if row.get("source_semantic_status") in (None, "") and parent_id in (None, ""):
             raise ValueError(
-                "Canonical VDE insert with an explicit vehicle_configuration_id "
-                "also requires source_semantic_status."
+                "Canonical VDE insert with an explicit vehicle_configuration_id also requires source_semantic_status."
             )
         if parent_id in (None, ""):
             return row
     if parent_id in (None, ""):
         raise ValueError(
-            "Canonical VDE insert requires vehicle_configuration_id or a "
-            "deterministic vde_id_parent baseline."
+            "Canonical VDE insert requires vehicle_configuration_id or a deterministic vde_id_parent baseline."
         )
     parent = con.execute(
         "SELECT vehicle_configuration_id,source_semantic_status FROM vde WHERE id=?",
@@ -159,6 +158,7 @@ def prepare_canonical_fuelcons_write(con, payload: dict) -> dict:
     if electrification == "NONE":
         row["electrification"] = "NONE"
     return row
+
 
 # --- Lightweight, idempotent migrations -------------------------------------
 def ensure_columns(table: str, spec: dict[str, str]) -> list[str]:
@@ -199,9 +199,7 @@ def ensure_data_change_log_table() -> None:
             )
             """
         )
-        con.execute(
-            "CREATE INDEX IF NOT EXISTS idx_change_log_operation ON data_change_log(operation_id)"
-        )
+        con.execute("CREATE INDEX IF NOT EXISTS idx_change_log_operation ON data_change_log(operation_id)")
         con.execute(
             "CREATE INDEX IF NOT EXISTS idx_change_log_entity_record ON data_change_log(entity_type, record_id)"
         )
@@ -255,10 +253,7 @@ def ensure_component_table() -> None:
             )
             """
         )
-        con.execute(
-            "CREATE INDEX IF NOT EXISTS idx_component_domain_status "
-            "ON component_db(domain, record_status)"
-        )
+        con.execute("CREATE INDEX IF NOT EXISTS idx_component_domain_status ON component_db(domain, record_status)")
         con.execute(
             "CREATE INDEX IF NOT EXISTS idx_component_source_identity "
             "ON component_db(domain, source_name, source_record_id)"
@@ -287,117 +282,149 @@ def _backfill_database_management_defaults() -> None:
                     (default,),
                 )
 
+
 def ensure_migrations() -> None:
     """Aplica migracoes idempotentes necessarias ao schema atual."""
     added = []
-    added += ensure_columns("vde_db", {
-        "drive_type": "TEXT",
-        "mro_kg": "REAL",
-        "options_kg": "REAL",
-        "wltp_category": "INT",
-        "test_mass_low_kg": "REAL",
-        "test_mass_high_kg": "REAL",
-        "test_mass_basis": "TEXT",
-        "vde_urb_mj_per_km": "REAL",
-        "vde_hw_mj_per_km": "REAL",
-        "parasitic_A_coef_N": "REAL",
-        "parasitic_B_coef_Npkph": "REAL",
-        "parasitic_C_coef_Npkph2": "REAL",
-        "rrc_N_per_kN": "REAL",
-        "crr1_frac_at_120kph": "REAL",
-    })
-    added += ensure_columns("fuelcons_db", {
-        "energy_basis": "TEXT",
-        "engine_method": "TEXT",
-        "engine_version": "TEXT",
-        "source_vde_revision": "TEXT",
-        "assumptions_json": "TEXT",
-        "provenance_json": "TEXT",
-    })
-    added += ensure_columns("vde_db", {
-        "record_origin": "TEXT DEFAULT 'LEGACY'",
-        "record_status": "TEXT DEFAULT 'ACTIVE'",
-        "source_name": "TEXT",
-        "source_record_id": "TEXT",
-    })
-    added += ensure_columns("fuelcons_db", {
-        "updated_at": "TEXT",
-        "record_origin": "TEXT DEFAULT 'LEGACY'",
-        "record_status": "TEXT DEFAULT 'ACTIVE'",
-        "source_name": "TEXT",
-        "source_record_id": "TEXT",
-        "review_status": "TEXT DEFAULT 'CURRENT'",
-    })
+    added += ensure_columns(
+        "vde_db",
+        {
+            "drive_type": "TEXT",
+            "mro_kg": "REAL",
+            "options_kg": "REAL",
+            "wltp_category": "INT",
+            "test_mass_low_kg": "REAL",
+            "test_mass_high_kg": "REAL",
+            "test_mass_basis": "TEXT",
+            "vde_urb_mj_per_km": "REAL",
+            "vde_hw_mj_per_km": "REAL",
+            "parasitic_A_coef_N": "REAL",
+            "parasitic_B_coef_Npkph": "REAL",
+            "parasitic_C_coef_Npkph2": "REAL",
+            "rrc_N_per_kN": "REAL",
+            "crr1_frac_at_120kph": "REAL",
+        },
+    )
+    added += ensure_columns(
+        "fuelcons_db",
+        {
+            "energy_basis": "TEXT",
+            "engine_method": "TEXT",
+            "engine_version": "TEXT",
+            "source_vde_revision": "TEXT",
+            "assumptions_json": "TEXT",
+            "provenance_json": "TEXT",
+        },
+    )
+    added += ensure_columns(
+        "vde_db",
+        {
+            "record_origin": "TEXT DEFAULT 'LEGACY'",
+            "record_status": "TEXT DEFAULT 'ACTIVE'",
+            "source_name": "TEXT",
+            "source_record_id": "TEXT",
+        },
+    )
+    added += ensure_columns(
+        "fuelcons_db",
+        {
+            "updated_at": "TEXT",
+            "record_origin": "TEXT DEFAULT 'LEGACY'",
+            "record_status": "TEXT DEFAULT 'ACTIVE'",
+            "source_name": "TEXT",
+            "source_record_id": "TEXT",
+            "review_status": "TEXT DEFAULT 'CURRENT'",
+        },
+    )
     # Tires keep ``is_active`` as the only status source. Database Management
     # projects it to ACTIVE/ARCHIVED instead of adding an independent column.
-    added += ensure_columns("tire_roadload_db", {
-        "record_origin": "TEXT DEFAULT 'LEGACY'",
-        "source_name": "TEXT",
-        "source_record_id": "TEXT",
-    })
-    added += ensure_columns("vde_db", {
-        "test_mass_kg": "REAL",
-        "vde_id_parent": "INTEGER",
-        "baseline_A_N": "REAL",
-        "baseline_B_N_per_kph": "REAL",
-        "baseline_C_N_per_kph2": "REAL",
-        "baseline_mass_kg": "REAL",
-        "delta_rr_N": "REAL",
-        "delta_brake_N": "REAL",
-        "delta_parasitics_N": "REAL",
-        "delta_aero_Npkph2": "REAL",
-        "delta_mass_kg": "REAL",
-    })
-    added += ensure_columns("vde_db", {
-        "front_tire_id": "INTEGER",
-        "rear_tire_id": "INTEGER",
-        "tire_improvement_pct": "REAL",
-        "tire_load_mass_basis": "TEXT",
-        "tire_load_mass_used_kg": "REAL",
-        "tire_A_final": "REAL",
-        "tire_B_final": "REAL",
-        "tire_C_final": "REAL",
-        "tire_calc_source": "TEXT",
-        "tire_calc_notes": "TEXT",
-    })
-    added += ensure_columns("vde_db", {
-        "gvwr_kg": "REAL",
-        "gcwr_kg": "REAL",
-        "trailer_mass_kg": "REAL",
-        "trailer_code": "TEXT",
-        "trailer_roadload_source": "TEXT",
-        "trailer_A_coef_N": "REAL",
-        "trailer_B_coef_Npkph": "REAL",
-        "trailer_C_coef_Npkph2": "REAL",
-        "mass_rule_status": "TEXT",
-        "mass_rule_notes": "TEXT",
-    })
-    added += ensure_columns("vde_db", {
-        "review_status": "TEXT DEFAULT 'CURRENT'",
-    })
-    added += ensure_columns("tire_roadload_db", {
-        "calculation_mode": "TEXT",
-        "effective_circumference_override_mm": "REAL",
-        "sae_reference_pressure_kpa": "REAL",
-        "sae_reference_load_n": "REAL",
-        "sae_pressure_unit": "TEXT",
-        "sae_load_unit": "TEXT",
-        "sae_speed_unit": "TEXT",
-        "sae_force_unit": "TEXT",
-        "rr_method": "TEXT",
-        "rr_source": "TEXT",
-        "rr_quality": "TEXT",
-        "conditioning_notes": "TEXT",
-        "test_pressure_value": "REAL",
-        "test_load_value": "REAL",
-        "test_speed_value": "REAL",
-        "smerf": "REAL",
-    })
+    added += ensure_columns(
+        "tire_roadload_db",
+        {
+            "record_origin": "TEXT DEFAULT 'LEGACY'",
+            "source_name": "TEXT",
+            "source_record_id": "TEXT",
+        },
+    )
+    added += ensure_columns(
+        "vde_db",
+        {
+            "test_mass_kg": "REAL",
+            "vde_id_parent": "INTEGER",
+            "baseline_A_N": "REAL",
+            "baseline_B_N_per_kph": "REAL",
+            "baseline_C_N_per_kph2": "REAL",
+            "baseline_mass_kg": "REAL",
+            "delta_rr_N": "REAL",
+            "delta_brake_N": "REAL",
+            "delta_parasitics_N": "REAL",
+            "delta_aero_Npkph2": "REAL",
+            "delta_mass_kg": "REAL",
+        },
+    )
+    added += ensure_columns(
+        "vde_db",
+        {
+            "front_tire_id": "INTEGER",
+            "rear_tire_id": "INTEGER",
+            "tire_improvement_pct": "REAL",
+            "tire_load_mass_basis": "TEXT",
+            "tire_load_mass_used_kg": "REAL",
+            "tire_A_final": "REAL",
+            "tire_B_final": "REAL",
+            "tire_C_final": "REAL",
+            "tire_calc_source": "TEXT",
+            "tire_calc_notes": "TEXT",
+        },
+    )
+    added += ensure_columns(
+        "vde_db",
+        {
+            "gvwr_kg": "REAL",
+            "gcwr_kg": "REAL",
+            "trailer_mass_kg": "REAL",
+            "trailer_code": "TEXT",
+            "trailer_roadload_source": "TEXT",
+            "trailer_A_coef_N": "REAL",
+            "trailer_B_coef_Npkph": "REAL",
+            "trailer_C_coef_Npkph2": "REAL",
+            "mass_rule_status": "TEXT",
+            "mass_rule_notes": "TEXT",
+        },
+    )
+    added += ensure_columns(
+        "vde_db",
+        {
+            "review_status": "TEXT DEFAULT 'CURRENT'",
+        },
+    )
+    added += ensure_columns(
+        "tire_roadload_db",
+        {
+            "calculation_mode": "TEXT",
+            "effective_circumference_override_mm": "REAL",
+            "sae_reference_pressure_kpa": "REAL",
+            "sae_reference_load_n": "REAL",
+            "sae_pressure_unit": "TEXT",
+            "sae_load_unit": "TEXT",
+            "sae_speed_unit": "TEXT",
+            "sae_force_unit": "TEXT",
+            "rr_method": "TEXT",
+            "rr_source": "TEXT",
+            "rr_quality": "TEXT",
+            "conditioning_notes": "TEXT",
+            "test_pressure_value": "REAL",
+            "test_load_value": "REAL",
+            "test_speed_value": "REAL",
+            "smerf": "REAL",
+        },
+    )
     ensure_component_table()
     ensure_data_change_log_table()
     _backfill_database_management_defaults()
     if added:
         print("[db] migracoes aplicadas:", added)
+
 
 def ensure_db():
     """
@@ -699,7 +726,9 @@ def ensure_db():
         cur.execute("CREATE INDEX IF NOT EXISTS idx_tire_rl_code ON tire_roadload_db(tire_test_code);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_tire_rl_active ON tire_roadload_db(is_active);")
         cur.execute("CREATE INDEX IF NOT EXISTS idx_tire_rl_family ON tire_roadload_db(standard_family);")
-        cur.execute("CREATE INDEX IF NOT EXISTS idx_tire_rl_make_model ON tire_roadload_db(manufacturer, model, size_code);")
+        cur.execute(
+            "CREATE INDEX IF NOT EXISTS idx_tire_rl_make_model ON tire_roadload_db(manufacturer, model, size_code);"
+        )
 
         con.commit()
 
@@ -709,10 +738,10 @@ def ensure_db():
         ensure_migrations()
 
 
-
 # -----------------------------------------------------------------------------
 # INSERT / UPDATE helpers (CS50 style)
 # -----------------------------------------------------------------------------
+
 
 def insert_vde(row: dict) -> int:
     """
@@ -783,6 +812,7 @@ def insert_fuelcons(row: dict) -> int:
 # READ helpers (return dicts, like CS50 Row â†’ dict)
 # -----------------------------------------------------------------------------
 
+
 def fetchone(sql: str, params=()):
     """
     EN: Run a SELECT that returns only one row (or None). Returns a dict.
@@ -821,6 +851,7 @@ def df_query(sql: str, params=()):
     with _con() as con:
         return pd.read_sql_query(sql, con, params=params)
 
+
 def table_columns(table: str) -> list[str]:
     """Lista as colunas de uma tabela usando PRAGMA table_info."""
     ensure_db()
@@ -828,6 +859,7 @@ def table_columns(table: str) -> list[str]:
         cur = con.cursor()
         cur.execute(f"PRAGMA table_info({table})")
         return [row[1] for row in cur.fetchall()]  # row[1] = name
+
 
 def select_where(
     table: str,
@@ -892,6 +924,7 @@ def select_where(
 
     return df_query(sql, params)
 
+
 def delete_row(table: str, row_id: int) -> int:
     """
     Delete one row from a given table by id.
@@ -905,6 +938,7 @@ def delete_row(table: str, row_id: int) -> int:
     with _con() as con:
         cur = con.execute(f'DELETE FROM "{table}" WHERE id=?', (rid,))
         return int(cur.rowcount or 0)
+
 
 def update_row(table: str, row_id: int, updates: dict) -> None:
     """
@@ -923,8 +957,10 @@ def update_row(table: str, row_id: int, updates: dict) -> None:
         vals = list(updates.values()) + [row_id]
         con.execute(f'UPDATE "{table}" SET {set_clause} WHERE id=?', vals)
 
+
 # --- Dangerous helpers (explicit db_path): truncate or delete the DB file ----
 PathLike = str | os.PathLike
+
 
 def truncate_db(db_path: PathLike, *, legacy_fixture: bool = False) -> None:
     """
@@ -950,6 +986,7 @@ def truncate_db(db_path: PathLike, *, legacy_fixture: bool = False) -> None:
         con.commit()
         cur.execute("VACUUM;")  # compacta arquivo
     print(f"âœ”ï¸ DB truncado: {db_path}")
+
 
 def delete_db_file(db_path: PathLike) -> None:
     """

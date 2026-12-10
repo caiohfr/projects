@@ -121,7 +121,9 @@ def _vehicle_demand_request_from_comparison_item(item: ComparisonItem) -> Vehicl
         return None
     net_boundary = item.roadload["net"]
 
-    roadload_total = RoadloadCoefficients(A_N=total_boundary.A, B_N_per_kph=total_boundary.B, C_N_per_kph2=total_boundary.C)
+    roadload_total = RoadloadCoefficients(
+        A_N=total_boundary.A, B_N_per_kph=total_boundary.B, C_N_per_kph2=total_boundary.C
+    )
     roadload_net = (
         RoadloadCoefficients(A_N=net_boundary.A, B_N_per_kph=net_boundary.B, C_N_per_kph2=net_boundary.C)
         if net_boundary.available
@@ -169,7 +171,9 @@ def get_vehicle_demand_result(item: ComparisonItem) -> VehicleDemandOutcome:
     if request is None:
         return VehicleDemandOutcome(result=None, unavailable_reason="Roadload TOTAL is unavailable for this scenario.")
     if request.test_mass_kg is None:
-        return VehicleDemandOutcome(result=None, unavailable_reason="Effective test mass is unavailable for this scenario.")
+        return VehicleDemandOutcome(
+            result=None, unavailable_reason="Effective test mass is unavailable for this scenario."
+        )
 
     cycle_frame = resolve_vehicle_demand_cycle(item.vehicle)
     if cycle_frame is None:
@@ -214,7 +218,12 @@ def _engine_warning_for(summary: VehicleDemandSummary, unavailable_reason: str) 
 
 
 def _kpi_cell(
-    kpi: _VehicleDemandKpi, summary: VehicleDemandSummary | None, outcome: VehicleDemandOutcome, basis: RoadloadBasis, *, unit_system: str
+    kpi: _VehicleDemandKpi,
+    summary: VehicleDemandSummary | None,
+    outcome: VehicleDemandOutcome,
+    basis: RoadloadBasis,
+    *,
+    unit_system: str,
 ) -> ScorecardCell:
     if summary is None:
         # outcome.unavailable_reason is set when the whole computation failed
@@ -321,7 +330,9 @@ def build_vehicle_demand_comparison_rows(
     for kpi in _VEHICLE_DEMAND_KPIS:
         if reference is not None:
             reference_outcome = outcomes[id(reference)]
-            reference_cell = _kpi_cell(kpi, _summary_for_basis(reference_outcome, basis), reference_outcome, basis, unit_system=unit_system)
+            reference_cell = _kpi_cell(
+                kpi, _summary_for_basis(reference_outcome, basis), reference_outcome, basis, unit_system=unit_system
+            )
             comparison_cells = []
             for item in items:
                 if item is reference:
@@ -336,7 +347,9 @@ def build_vehicle_demand_comparison_rows(
             cells = []
             for item in items:
                 outcome = outcomes[id(item)]
-                cells.append(_kpi_cell(kpi, _summary_for_basis(outcome, basis), outcome, basis, unit_system=unit_system))
+                cells.append(
+                    _kpi_cell(kpi, _summary_for_basis(outcome, basis), outcome, basis, unit_system=unit_system)
+                )
             reference_cell, comparison_cells = cells[0], cells[1:]
 
         rows.append(
@@ -379,7 +392,12 @@ def build_vehicle_demand_breakdown_rows(
         outcome = outcomes[id(item)]
         summary = _summary_for_basis(outcome, basis)
         if summary is None:
-            excluded.append({"label": item.label or "Unknown vehicle", "reason": outcome.unavailable_reason or "Vehicle Demand unavailable."})
+            excluded.append(
+                {
+                    "label": item.label or "Unknown vehicle",
+                    "reason": outcome.unavailable_reason or "Vehicle Demand unavailable.",
+                }
+            )
             continue
         rows.append(
             {

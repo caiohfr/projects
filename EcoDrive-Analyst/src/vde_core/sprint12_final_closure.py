@@ -36,8 +36,7 @@ def _quote(identifier: str) -> str:
 
 def schema_sha256(connection: sqlite3.Connection) -> str:
     rows = connection.execute(
-        "SELECT type,name,tbl_name,sql FROM sqlite_master "
-        "WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name"
+        "SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name"
     ).fetchall()
     payload = json.dumps([list(row) for row in rows], ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest().upper()
@@ -64,17 +63,24 @@ def audit_database(path: Path) -> dict[str, Any]:
             name = str(obj["name"])
             info = list(connection.execute(f"PRAGMA table_info({_quote(name)})"))
             pk = [str(row[1]) for row in sorted(info, key=lambda row: row[5] or 9999) if row[5]]
-            tables.append({
-                "table": name,
-                "row_count": int(connection.execute(f"SELECT COUNT(*) FROM {_quote(name)}").fetchone()[0]),
-                "column_count": len(info),
-                "primary_key_columns": pk,
-            })
+            tables.append(
+                {
+                    "table": name,
+                    "row_count": int(connection.execute(f"SELECT COUNT(*) FROM {_quote(name)}").fetchone()[0]),
+                    "column_count": len(info),
+                    "primary_key_columns": pk,
+                }
+            )
         audit = {
-            "db_path": str(path), "sha256": before, "size_bytes": path.stat().st_size,
-            "quick_check": quick, "foreign_key_issue_count": len(fk_issues),
-            "foreign_key_issues": fk_issues, "schema_sha256": schema_sha256(connection),
-            "objects": objects, "tables": tables,
+            "db_path": str(path),
+            "sha256": before,
+            "size_bytes": path.stat().st_size,
+            "quick_check": quick,
+            "foreign_key_issue_count": len(fk_issues),
+            "foreign_key_issues": fk_issues,
+            "schema_sha256": schema_sha256(connection),
+            "objects": objects,
+            "tables": tables,
         }
     finally:
         connection.close()
@@ -166,35 +172,92 @@ def coverage_summary(
     metrics: list[dict[str, Any]] = []
 
     def add(metric: str, value: int, source: str, note: str, *, is_vde_count: bool = True) -> None:
-        metrics.append({
-            "metric": metric, "value": int(value),
-            "pct_total_vde": round(100.0 * int(value) / total, 6) if total and is_vde_count else None,
-            "source": source, "interpretation": note,
-        })
+        metrics.append(
+            {
+                "metric": metric,
+                "value": int(value),
+                "pct_total_vde": round(100.0 * int(value) / total, 6) if total and is_vde_count else None,
+                "source": source,
+                "interpretation": note,
+            }
+        )
 
     add("TOTAL_VDE", total, "final DB", "Authoritative VDE population")
-    add("MACRO_RESOLVED", total - status["UNRESOLVED"], "final DB links", "At least one complete adopted macro solution")
+    add(
+        "MACRO_RESOLVED", total - status["UNRESOLVED"], "final DB links", "At least one complete adopted macro solution"
+    )
     add("MACRO_SUPPORTED", status["SUPPORTED"], "final DB links", "Existing estimator status SUPPORTED")
     add("MACRO_CONDITIONAL", status["CONDITIONAL"], "final DB links", "Existing estimator status CONDITIONAL")
-    add("MACRO_UNRESOLVED", status["UNRESOLVED"], "final DB links", "No adopted macro solution; intentionally unresolved")
-    add("MACRO_PROJECTED_TO_HISTORICAL_SLOTS", sum(int(row["projected_to_historical_slots"]) for row in rows), "vde.provenance_json", "Macro decomposition projected with explicit slot semantics")
-    add("EDRIVE_AGGREGATE_RETAINED_WITHOUT_TRANSMISSION_PROJECTION", sum(bool(row["edrive_resolution_id"]) and not int(row["projected_to_historical_slots"]) for row in rows), "final DB links + VDE provenance", "EDrive aggregate retained outside historical Transmission slot")
-    fine_supporting_links = int(connection.execute("SELECT COUNT(*) FROM vde_component_resolution WHERE adoption_role='SUPPORTING'").fetchone()[0])
-    fine_adopted_links = int(connection.execute(
-        "SELECT COUNT(*) FROM vde_component_resolution WHERE adoption_role='ADOPTED' "
-        "AND boundary IN ('TIRE','BRAKE','HUB_BEARING','HUB','TRANSMISSION','AXLE','AXLE_HUBS')"
-    ).fetchone()[0])
-    add("FINE_SUPPORTING_LINKS", fine_supporting_links, "final DB links", "Supporting/reference evidence; not adopted physical decomposition", is_vde_count=False)
-    add("FINE_ADOPTED_LINKS", fine_adopted_links, "final DB links", "Independently adopted fine links", is_vde_count=False)
+    add(
+        "MACRO_UNRESOLVED",
+        status["UNRESOLVED"],
+        "final DB links",
+        "No adopted macro solution; intentionally unresolved",
+    )
+    add(
+        "MACRO_PROJECTED_TO_HISTORICAL_SLOTS",
+        sum(int(row["projected_to_historical_slots"]) for row in rows),
+        "vde.provenance_json",
+        "Macro decomposition projected with explicit slot semantics",
+    )
+    add(
+        "EDRIVE_AGGREGATE_RETAINED_WITHOUT_TRANSMISSION_PROJECTION",
+        sum(bool(row["edrive_resolution_id"]) and not int(row["projected_to_historical_slots"]) for row in rows),
+        "final DB links + VDE provenance",
+        "EDrive aggregate retained outside historical Transmission slot",
+    )
+    fine_supporting_links = int(
+        connection.execute("SELECT COUNT(*) FROM vde_component_resolution WHERE adoption_role='SUPPORTING'").fetchone()[
+            0
+        ]
+    )
+    fine_adopted_links = int(
+        connection.execute(
+            "SELECT COUNT(*) FROM vde_component_resolution WHERE adoption_role='ADOPTED' "
+            "AND boundary IN ('TIRE','BRAKE','HUB_BEARING','HUB','TRANSMISSION','AXLE','AXLE_HUBS')"
+        ).fetchone()[0]
+    )
+    add(
+        "FINE_SUPPORTING_LINKS",
+        fine_supporting_links,
+        "final DB links",
+        "Supporting/reference evidence; not adopted physical decomposition",
+        is_vde_count=False,
+    )
+    add(
+        "FINE_ADOPTED_LINKS",
+        fine_adopted_links,
+        "final DB links",
+        "Independently adopted fine links",
+        is_vde_count=False,
+    )
     for domain, field in (
-        ("TIRE", "tire_supporting"), ("BRAKE", "brake_supporting"),
-        ("HUB_BEARING", "hub_supporting"), ("TRANSMISSION", "transmission_supporting"),
+        ("TIRE", "tire_supporting"),
+        ("BRAKE", "brake_supporting"),
+        ("HUB_BEARING", "hub_supporting"),
+        ("TRANSMISSION", "transmission_supporting"),
         ("AXLE", "axle_supporting"),
     ):
-        add(f"VDE_WITH_{domain}_SUPPORTING_EVIDENCE", sum(int(row[field]) > 0 for row in rows), "final DB links", f"VDEs with {domain} supporting evidence")
-    add("BOUNDARY_UNKNOWN_REPRESENTABLE", sum(int(row["boundary_unknown"]) for row in rows), "final DB supporting links", "Transmission/Axle supporting evidence remains boundary-uncertain")
+        add(
+            f"VDE_WITH_{domain}_SUPPORTING_EVIDENCE",
+            sum(int(row[field]) > 0 for row in rows),
+            "final DB links",
+            f"VDEs with {domain} supporting evidence",
+        )
+    add(
+        "BOUNDARY_UNKNOWN_REPRESENTABLE",
+        sum(int(row["boundary_unknown"]) for row in rows),
+        "final DB supporting links",
+        "Transmission/Axle supporting evidence remains boundary-uncertain",
+    )
     deferred = int((research_agent_summary or {}).get("deferred_no_current_model_value", 0))
-    add("DEFERRED_RESEARCH_NO_CURRENT_MODEL_VALUE_GOLDEN_TASKS", deferred, "Research Agent freeze manifest", "Golden-task count; not a fleet/VDE materialization", is_vde_count=False)
+    add(
+        "DEFERRED_RESEARCH_NO_CURRENT_MODEL_VALUE_GOLDEN_TASKS",
+        deferred,
+        "Research Agent freeze manifest",
+        "Golden-task count; not a fleet/VDE materialization",
+        is_vde_count=False,
+    )
 
     architecture = Counter((str(row["architecture_route"] or "UNRESOLVED"), str(row["macro_status"])) for row in rows)
     by_architecture = [
@@ -206,30 +269,37 @@ def coverage_summary(
         for row in rows
     )
     year_rows = [
-        {"model_year": key[0], "macro_status": key[1], "vde_count": value}
-        for key, value in sorted(by_year.items())
+        {"model_year": key[0], "macro_status": key[1], "vde_count": value} for key, value in sorted(by_year.items())
     ]
     domain_rows = []
     for domain, field in (
-        ("TIRE", "tire_supporting"), ("BRAKE", "brake_supporting"),
-        ("HUB_BEARING", "hub_supporting"), ("TRANSMISSION", "transmission_supporting"),
+        ("TIRE", "tire_supporting"),
+        ("BRAKE", "brake_supporting"),
+        ("HUB_BEARING", "hub_supporting"),
+        ("TRANSMISSION", "transmission_supporting"),
         ("AXLE", "axle_supporting"),
     ):
-        domain_rows.append({
-            "component_domain": domain,
-            "supporting_link_count": sum(int(row[field]) for row in rows),
-            "unique_vde_count": sum(int(row[field]) > 0 for row in rows),
-        })
+        domain_rows.append(
+            {
+                "component_domain": domain,
+                "supporting_link_count": sum(int(row[field]) for row in rows),
+                "unique_vde_count": sum(int(row[field]) > 0 for row in rows),
+            }
+        )
     method_counts = Counter()
     for row in rows:
-        method_counts[(str(row["macro_method"] or ""), str(row["macro_estimator_version"] or ""), str(row["macro_status"]))] += 1
+        method_counts[
+            (str(row["macro_method"] or ""), str(row["macro_estimator_version"] or ""), str(row["macro_status"]))
+        ] += 1
     method_rows = [
         {"method": key[0], "estimator_version": key[1], "macro_status": key[2], "vde_count": value}
         for key, value in sorted(method_counts.items())
     ]
     return metrics, {
-        "architecture": by_architecture, "model_year": year_rows,
-        "component_domain": domain_rows, "method": method_rows,
+        "architecture": by_architecture,
+        "model_year": year_rows,
+        "component_domain": domain_rows,
+        "method": method_rows,
     }
 
 
@@ -246,8 +316,10 @@ def write_coverage_reports(
         writer.writeheader()
         writer.writerows(metrics)
     lines = [
-        "# Component Population — Final Sprint 12 Coverage", "",
-        "## Headline metrics", "",
+        "# Component Population — Final Sprint 12 Coverage",
+        "",
+        "## Headline metrics",
+        "",
         "| Metric | Value | % total VDE | Source | Interpretation |",
         "|---|---:|---:|---|---|",
     ]
@@ -264,19 +336,29 @@ def write_coverage_reports(
         lines.append("|" + "|".join("---:" if field.endswith(("count", "year")) else "---" for field in fields) + "|")
         for row in rows:
             lines.append("| " + " | ".join(str(row[field]) for field in fields) + " |")
-    lines.extend([
-        "", "## Frozen interpretation", "",
-        "- Macro coverage is not fine hardware identification.",
-        "- Fine supporting/reference evidence is not an adopted physical decomposition.",
-        "- Vector search was not validated for vehicle-specific fine identity.",
-        "- Research Agent v0 is experimental, partial, and frozen for owner review.",
-        "- Unresolved, boundary-unknown, and deferred states are intentional scientific outputs; no gaps were silently filled.",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Frozen interpretation",
+            "",
+            "- Macro coverage is not fine hardware identification.",
+            "- Fine supporting/reference evidence is not an adopted physical decomposition.",
+            "- Vector search was not validated for vehicle-specific fine identity.",
+            "- Research Agent v0 is experimental, partial, and frozen for owner review.",
+            "- Unresolved, boundary-unknown, and deferred states are intentional scientific outputs; no gaps were silently filled.",
+        ]
+    )
     (output_dir / "COMPONENT_POPULATION_FINAL_COVERAGE.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 __all__ = [
-    "EXPECTED_FINAL_SHA256", "MACRO_ESTIMATOR_VERSION", "audit_database",
-    "component_coverage_rows", "coverage_summary", "file_sha256", "open_read_only",
-    "schema_sha256", "write_coverage_reports",
+    "EXPECTED_FINAL_SHA256",
+    "MACRO_ESTIMATOR_VERSION",
+    "audit_database",
+    "component_coverage_rows",
+    "coverage_summary",
+    "file_sha256",
+    "open_read_only",
+    "schema_sha256",
+    "write_coverage_reports",
 ]

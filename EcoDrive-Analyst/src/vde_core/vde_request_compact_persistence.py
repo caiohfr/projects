@@ -153,9 +153,7 @@ _ROW_TRIPLETS = {
 
 
 def _connection_table_exists(con: sqlite3.Connection, table: str) -> bool:
-    return con.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
-    ).fetchone() is not None
+    return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() is not None
 
 
 def _connection_columns(con: sqlite3.Connection, table: str) -> set[str]:
@@ -234,14 +232,10 @@ def _assert_resolution_adoptable(
         raise ValueError(f"Component resolution not found: {resolution_id}")
     boundary = str(row[0] or "").strip().upper()
     if boundary not in _LINEAGE_BOUNDARIES[domain]:
-        raise ValueError(
-            f"Resolution boundary {boundary!r} is incompatible with domain {domain!r}."
-        )
+        raise ValueError(f"Resolution boundary {boundary!r} is incompatible with domain {domain!r}.")
     estimate_status = str(row[1] or "").strip().upper() if len(row) > 1 else ""
     if estimate_status in {"REJECTED_PRIMARY_MODEL", "NOT_IDENTIFIABLE", "REJECTED_MODEL"}:
-        raise ValueError(
-            f"Resolution {resolution_id} cannot be adopted with estimate_status={estimate_status}."
-        )
+        raise ValueError(f"Resolution {resolution_id} cannot be adopted with estimate_status={estimate_status}.")
     return boundary
 
 
@@ -321,8 +315,7 @@ def _persist_component_resolution_lineage(
                     resolution_payload["vehicle_configuration_id"] = owner[0] if owner else None
             names = [name for name in resolution_payload if name in resolution_columns]
             con.execute(
-                f"INSERT INTO component_resolution ({','.join(names)}) "
-                f"VALUES ({','.join('?' for _ in names)})",
+                f"INSERT INTO component_resolution ({','.join(names)}) VALUES ({','.join('?' for _ in names)})",
                 [resolution_payload[name] for name in names],
             )
             created = True
@@ -505,12 +498,18 @@ def build_v22_save_plan(state: dict) -> dict:
             "can_execute": False,
             "proposals": [],
             "proposals_to_save": [],
-            "blocking_issues": [{"code": "preview_not_fresh", "severity": "blocked", "message": "Run Validate & Preview before saving."}],
+            "blocking_issues": [
+                {"code": "preview_not_fresh", "severity": "blocked", "message": "Run Validate & Preview before saving."}
+            ],
             "warnings": [],
         }
 
     resolution = deepcopy(dict(bundle.get("resolution_result") or {}))
-    proposal_ids = [str(item.get("proposal_id") or "") for item in list(resolution.get("proposal_results") or []) if _clean_text(item.get("proposal_id"))]
+    proposal_ids = [
+        str(item.get("proposal_id") or "")
+        for item in list(resolution.get("proposal_results") or [])
+        if _clean_text(item.get("proposal_id"))
+    ]
     fingerprint = _fingerprint_from_state(normalized, bundle)
     baseline_effective = deepcopy(dict(dict(normalized.get("baseline") or {}).get("effective") or {}))
     baseline_update_choices = None
@@ -531,8 +530,7 @@ def build_v22_save_plan(state: dict) -> dict:
     )
     contexts = resolve_v22_metadata_contexts(normalized)
     summaries_by_id = {
-        str(item.get("proposal_id") or ""): dict(item)
-        for item in build_scenario_configuration_summaries(normalized)
+        str(item.get("proposal_id") or ""): dict(item) for item in build_scenario_configuration_summaries(normalized)
     }
     for row in list(plan.get("proposals") or []):
         proposal_id = str(row.get("proposal_id") or "")
@@ -567,10 +565,14 @@ def save_v22_request(state: dict, *, services: dict | None = None) -> dict:
         "issues": [],
     }
     if str(preview.get("status") or "") != "fresh" or not bundle:
-        result["issues"].append({"code": "preview_not_fresh", "severity": "error", "message": "Run Validate & Preview before saving."})
+        result["issues"].append(
+            {"code": "preview_not_fresh", "severity": "error", "message": "Run Validate & Preview before saving."}
+        )
         return result
 
-    validation = dict(bundle.get("validation_summary") or build_validation_summary(dict(bundle.get("resolution_result") or {})))
+    validation = dict(
+        bundle.get("validation_summary") or build_validation_summary(dict(bundle.get("resolution_result") or {}))
+    )
     if not validation_allows_save(validation):
         result["issues"].append(
             {
@@ -582,7 +584,11 @@ def save_v22_request(state: dict, *, services: dict | None = None) -> dict:
         return result
 
     resolution = deepcopy(dict(bundle.get("resolution_result") or {}))
-    proposal_ids = [str(item.get("proposal_id") or "") for item in list(resolution.get("proposal_results") or []) if _clean_text(item.get("proposal_id"))]
+    proposal_ids = [
+        str(item.get("proposal_id") or "")
+        for item in list(resolution.get("proposal_results") or [])
+        if _clean_text(item.get("proposal_id"))
+    ]
     proposal_results_by_id = {
         str(item.get("proposal_id") or ""): dict(item)
         for item in list(resolution.get("proposal_results") or [])
@@ -662,7 +668,10 @@ def save_v22_request(state: dict, *, services: dict | None = None) -> dict:
             for proposal_row in list(save_plan.get("proposals_to_save") or []):
                 proposal_id = str(proposal_row.get("proposal_id") or "")
                 row_payload = dict(proposal_row.get("row_payload") or {})
-                if str(dict(normalized.get("baseline") or {}).get("source_type") or "").strip().upper() == "NEW_TEST" and _clean_text(row_payload.get("mass_kg")) == "":
+                if (
+                    str(dict(normalized.get("baseline") or {}).get("source_type") or "").strip().upper() == "NEW_TEST"
+                    and _clean_text(row_payload.get("mass_kg")) == ""
+                ):
                     history_only_proposal_ids.add(proposal_id)
                     continue
                 saved_vde_row_ids[proposal_id] = int(
@@ -740,7 +749,9 @@ def save_v22_request(state: dict, *, services: dict | None = None) -> dict:
                     {
                         "proposal_id": proposal_row.get("proposal_id"),
                         "vde_row_id": saved_vde_row_ids.get(str(proposal_row.get("proposal_id") or "")),
-                        "status": "history_only" if str(proposal_row.get("proposal_id") or "") in history_only_proposal_ids else "saved",
+                        "status": "history_only"
+                        if str(proposal_row.get("proposal_id") or "") in history_only_proposal_ids
+                        else "saved",
                     }
                     for proposal_row in list(save_plan.get("proposals_to_save") or [])
                 ],
@@ -889,7 +900,9 @@ def prepare_v22_maintenance_recalculation(
     }
     blocking = []
     if not validation_allows_save(validation):
-        blocking.append({"code": "validation_not_savable", "message": "Recalculation contains blocking validation issues."})
+        blocking.append(
+            {"code": "validation_not_savable", "message": "Recalculation contains blocking validation issues."}
+        )
     if not save_plan.get("can_execute"):
         blocking.extend(list(save_plan.get("blocking_issues") or []))
     missing_vde_ids = [
@@ -941,15 +954,11 @@ def persist_v22_maintenance_recalculation(
     historical_state = _build_history_state(state, bundle, fingerprint)
     source = deepcopy(dict(draft.get("source") or {}))
     baseline_effective = deepcopy(dict(dict(state.get("baseline") or {}).get("effective") or {}))
-    proposal_ids = [
-        str(row.get("proposal_id") or "")
-        for row in list(save_plan.get("proposals_to_save") or [])
-    ]
+    proposal_ids = [str(row.get("proposal_id") or "") for row in list(save_plan.get("proposals_to_save") or [])]
     record_key = _build_record_key(fingerprint, proposal_ids)
     _ensure_request_history_tables(con)
     supported_columns = {
-        str(row[1])
-        for row in con.execute(f"PRAGMA table_info({db_module.VDE_WRITE_TABLE})").fetchall()
+        str(row[1]) for row in con.execute(f"PRAGMA table_info({db_module.VDE_WRITE_TABLE})").fetchall()
     }
 
     cursor = con.execute(
@@ -991,9 +1000,7 @@ def persist_v22_maintenance_recalculation(
             target_id = old_vde_ids.get(proposal_id)
             if target_id is None:
                 raise ValueError(f"Saved VDE link is missing for {proposal_id}.")
-            before_row = con.execute(
-                f"SELECT * FROM {db_module.VDE_WRITE_TABLE} WHERE id=?", (target_id,)
-            ).fetchone()
+            before_row = con.execute(f"SELECT * FROM {db_module.VDE_WRITE_TABLE} WHERE id=?", (target_id,)).fetchone()
             if before_row is None:
                 raise ValueError(f"Saved VDE {target_id} no longer exists.")
             _update_vde_row_for_maintenance(con, target_id, row_payload, supported_columns)
@@ -1048,7 +1055,11 @@ def persist_v22_maintenance_recalculation(
         "save_plan_operation_id": save_plan.get("operation_id"),
         "executed_at": _utc_now_iso(),
         "saved_proposals": [
-            {"proposal_id": proposal_id, "vde_row_id": row_id, "status": "updated" if normalized_strategy == "RECALCULATE_UPDATE" else "saved"}
+            {
+                "proposal_id": proposal_id,
+                "vde_row_id": row_id,
+                "status": "updated" if normalized_strategy == "RECALCULATE_UPDATE" else "saved",
+            }
             for proposal_id, row_id in saved_vde_row_ids.items()
         ],
         "stale_fuel_row_ids": stale_fuel_row_ids,
@@ -1121,10 +1132,7 @@ def _state_with_catalog_replacement(
 
 
 def _maintenance_comparisons(loaded: dict, bundle: dict) -> list[dict]:
-    before_by_id = {
-        str(row.get("proposal_id") or ""): dict(row)
-        for row in list(loaded.get("proposal_records") or [])
-    }
+    before_by_id = {str(row.get("proposal_id") or ""): dict(row) for row in list(loaded.get("proposal_records") or [])}
     comparisons = []
     for after in list(dict(bundle.get("resolution_result") or {}).get("proposal_results") or []):
         proposal_id = str(after.get("proposal_id") or "")
@@ -1157,10 +1165,7 @@ def _maintenance_comparisons(loaded: dict, bundle: dict) -> list[dict]:
 
 
 def _proposal_status(proposal_record: dict) -> str | None:
-    blocking = [
-        str(item.get("severity") or "").strip().lower()
-        for item in list(proposal_record.get("issues") or [])
-    ]
+    blocking = [str(item.get("severity") or "").strip().lower() for item in list(proposal_record.get("issues") or [])]
     if "blocked" in blocking:
         return "Blocked"
     if "invalid" in blocking:

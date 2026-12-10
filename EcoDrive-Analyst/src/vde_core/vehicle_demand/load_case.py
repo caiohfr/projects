@@ -343,7 +343,9 @@ def resolve_mass_state(
         if spec.payload_delta_kg is None:
             raise ValueError("mass.payload_delta_kg is required for PAYLOAD_DELTA.")
         target = baseline_vehicle + _finite(spec.payload_delta_kg, "mass.payload_delta_kg")
-        proposal = resolve_mass_proposal(source, "CUSTOM_MASS", {"test_mass_kg": target, "test_mass_basis": "PAYLOAD_DELTA"})
+        proposal = resolve_mass_proposal(
+            source, "CUSTOM_MASS", {"test_mass_kg": target, "test_mass_basis": "PAYLOAD_DELTA"}
+        )
         vehicle_mass = target
         mass_basis = "PAYLOAD_DELTA"
     elif mode is LoadCaseMassMode.TARGET_PAYLOAD:
@@ -562,10 +564,7 @@ def resolve_load_dependent_rolling_delta(
         rule_key=prior.matched_rule_key,
         status="APPLIED",
         delta_abc=delta,
-        match=(
-            f"{prior.lookup_category} / {prior.resolved_electrification} / "
-            f"{prior.resolved_transmission_key}"
-        ),
+        match=(f"{prior.lookup_category} / {prior.resolved_electrification} / {prior.resolved_transmission_key}"),
         confidence="Estimated prior",
         diagnostic=prior,
         baseline_rolling_abc=baseline_rolling,
@@ -617,7 +616,11 @@ def resolve_tire_pressure_delta(
     front_psi = _row_float(vde_row, "front_pressure_psi")
     rear_psi = _row_float(vde_row, "rear_pressure_psi")
     if front_psi is None or rear_psi is None:
-        return None, ("Tire-pressure correction unavailable: saved front/rear pressures are missing.",), Provenance.UNAVAILABLE.value
+        return (
+            None,
+            ("Tire-pressure correction unavailable: saved front/rear pressures are missing.",),
+            Provenance.UNAVAILABLE.value,
+        )
     front_kpa = front_psi * KPA_PER_PSI + delta
     rear_kpa = rear_psi * KPA_PER_PSI + delta
     if front_kpa <= 0 or rear_kpa <= 0:
@@ -641,7 +644,11 @@ def resolve_tire_pressure_delta(
     baseline_abc = (baseline.get("calculation") or {}).get("total_final_abc") or {}
     scenario_abc = (scenario.get("calculation") or {}).get("total_final_abc") or {}
     if any(abc.get(key) is None for abc in (baseline_abc, scenario_abc) for key in ("A", "B", "C")):
-        return None, ("Tire-pressure correction unavailable: Tire Roadload owner returned incomplete ABC.",), Provenance.UNAVAILABLE.value
+        return (
+            None,
+            ("Tire-pressure correction unavailable: Tire Roadload owner returned incomplete ABC.",),
+            Provenance.UNAVAILABLE.value,
+        )
     delta_abc = RoadloadCoefficients(
         A_N=_finite(scenario_abc["A"], "scenario_tire.A") - _finite(baseline_abc["A"], "baseline_tire.A"),
         B_N_per_kph=_finite(scenario_abc["B"], "scenario_tire.B") - _finite(baseline_abc["B"], "baseline_tire.B"),
@@ -661,9 +668,20 @@ def _add_coefficients(
     if baseline is None:
         return None
     return RoadloadCoefficients(
-        A_N=float(baseline.A_N) + (float(rolling_delta.A_N) if rolling_delta else 0.0) + (float(trailer.A_N) if trailer else 0.0) + grade_N + (float(tire_delta.A_N) if tire_delta else 0.0),
-        B_N_per_kph=float(baseline.B_N_per_kph) + (float(rolling_delta.B_N_per_kph) if rolling_delta else 0.0) + (float(trailer.B_N_per_kph) if trailer else 0.0) + (float(tire_delta.B_N_per_kph) if tire_delta else 0.0),
-        C_N_per_kph2=float(baseline.C_N_per_kph2) + (float(rolling_delta.C_N_per_kph2) if rolling_delta else 0.0) + (float(trailer.C_N_per_kph2) if trailer else 0.0) + condition_delta_C + (float(tire_delta.C_N_per_kph2) if tire_delta else 0.0),
+        A_N=float(baseline.A_N)
+        + (float(rolling_delta.A_N) if rolling_delta else 0.0)
+        + (float(trailer.A_N) if trailer else 0.0)
+        + grade_N
+        + (float(tire_delta.A_N) if tire_delta else 0.0),
+        B_N_per_kph=float(baseline.B_N_per_kph)
+        + (float(rolling_delta.B_N_per_kph) if rolling_delta else 0.0)
+        + (float(trailer.B_N_per_kph) if trailer else 0.0)
+        + (float(tire_delta.B_N_per_kph) if tire_delta else 0.0),
+        C_N_per_kph2=float(baseline.C_N_per_kph2)
+        + (float(rolling_delta.C_N_per_kph2) if rolling_delta else 0.0)
+        + (float(trailer.C_N_per_kph2) if trailer else 0.0)
+        + condition_delta_C
+        + (float(tire_delta.C_N_per_kph2) if tire_delta else 0.0),
     )
 
 
@@ -759,12 +777,28 @@ def _steady_point(
     tire_delta: RoadloadCoefficients | None,
 ) -> SteadyStateDemandPoint:
     total = _steady_boundary(
-        baseline_request, scenario_request, RoadloadBasis.TOTAL, speed_kph, rolling_delta, trailer, grade_N, condition_delta_C, tire_delta
+        baseline_request,
+        scenario_request,
+        RoadloadBasis.TOTAL,
+        speed_kph,
+        rolling_delta,
+        trailer,
+        grade_N,
+        condition_delta_C,
+        tire_delta,
     )
     if total is None:  # TOTAL is mandatory in VehicleDemandRequest.
         raise ValueError("TOTAL steady-state demand could not be calculated.")
     net = _steady_boundary(
-        baseline_request, scenario_request, RoadloadBasis.NET, speed_kph, rolling_delta, trailer, grade_N, condition_delta_C, tire_delta
+        baseline_request,
+        scenario_request,
+        RoadloadBasis.NET,
+        speed_kph,
+        rolling_delta,
+        trailer,
+        grade_N,
+        condition_delta_C,
+        tire_delta,
     )
     return SteadyStateDemandPoint(speed_kph=speed_kph, total=total, net=net)
 
@@ -818,8 +852,7 @@ def _build_force_curve(
                 condition_force_N=condition_force,
                 scenario_force_N=scenario_force,
                 selected_operating_point=(
-                    selected_speed is not None
-                    and math.isclose(speed, selected_speed, rel_tol=0.0, abs_tol=1e-9)
+                    selected_speed is not None and math.isclose(speed, selected_speed, rel_tol=0.0, abs_tol=1e-9)
                 ),
             )
         )
@@ -889,10 +922,20 @@ def calculate_roadload_load_case(
         baseline_request,
         test_mass_kg=mass_state.system_mass_kg,
         roadload_total=_add_coefficients(
-            baseline_request.roadload_total, rolling_state.delta_abc, trailer_state.roadload, 0.0, condition_delta_C, tire_delta
+            baseline_request.roadload_total,
+            rolling_state.delta_abc,
+            trailer_state.roadload,
+            0.0,
+            condition_delta_C,
+            tire_delta,
         ),
         roadload_net=_add_coefficients(
-            baseline_request.roadload_net, rolling_state.delta_abc, trailer_state.roadload, 0.0, condition_delta_C, tire_delta
+            baseline_request.roadload_net,
+            rolling_state.delta_abc,
+            trailer_state.roadload,
+            0.0,
+            condition_delta_C,
+            tire_delta,
         ),
         ambient=scenario_ambient,
         rrc_n_per_kn=None if trailer_state.enabled else baseline_request.rrc_n_per_kn,
@@ -946,8 +989,7 @@ def calculate_roadload_load_case(
         abs_tol=1e-9,
     )
     force_curve_unchanged = all(
-        math.isclose(point.baseline_force_N, point.scenario_force_N, rel_tol=0.0, abs_tol=1e-9)
-        for point in force_curve
+        math.isclose(point.baseline_force_N, point.scenario_force_N, rel_tol=0.0, abs_tol=1e-9) for point in force_curve
     )
     if (
         request.analysis_mode in {LoadCaseAnalysisMode.FIXED_SPEED, LoadCaseAnalysisMode.SPEED_SWEEP}
@@ -960,9 +1002,13 @@ def calculate_roadload_load_case(
             "Mass changed, but steady-state force is unchanged at 0% grade because no active force "
             "contribution currently depends on the mass override."
         )
-    if tire_status == "APPLIED" and tire_delta is not None and all(
-        math.isclose(value, 0.0, rel_tol=0.0, abs_tol=1e-12)
-        for value in (tire_delta.A_N, tire_delta.B_N_per_kph, tire_delta.C_N_per_kph2)
+    if (
+        tire_status == "APPLIED"
+        and tire_delta is not None
+        and all(
+            math.isclose(value, 0.0, rel_tol=0.0, abs_tol=1e-12)
+            for value in (tire_delta.A_N, tire_delta.B_N_per_kph, tire_delta.C_N_per_kph2)
+        )
     ):
         explanatory_notes.append(
             "Tire-pressure override was APPLIED by the Tire Roadload owner; the resolved ABC force delta is zero."
@@ -974,9 +1020,7 @@ def calculate_roadload_load_case(
             raise ValueError("No canonical drive cycle is available for the selected VDE.")
         baseline_result = calculate_vehicle_demand(baseline_request, active_cycle)
         scenario_result = calculate_vehicle_demand(scenario_engine_request, active_cycle)
-        baseline_total_profile = build_vehicle_demand_profile(
-            baseline_request, active_cycle, RoadloadBasis.TOTAL
-        )
+        baseline_total_profile = build_vehicle_demand_profile(baseline_request, active_cycle, RoadloadBasis.TOTAL)
         scenario_total_profile = build_vehicle_demand_profile(
             scenario_engine_request, active_cycle, RoadloadBasis.TOTAL
         )
@@ -999,12 +1043,32 @@ def calculate_roadload_load_case(
         if request.fixed_speed is None:
             raise ValueError("fixed_speed is required for FIXED_SPEED mode.")
         speed = _positive(request.fixed_speed.speed_kph, "fixed_speed.speed_kph")
-        points = (_steady_point(baseline_request, scenario_engine_request, speed, rolling_state.delta_abc, trailer_state, grade_N, condition_delta_C, tire_delta),)
+        points = (
+            _steady_point(
+                baseline_request,
+                scenario_engine_request,
+                speed,
+                rolling_state.delta_abc,
+                trailer_state,
+                grade_N,
+                condition_delta_C,
+                tire_delta,
+            ),
+        )
     elif request.analysis_mode is LoadCaseAnalysisMode.SPEED_SWEEP:
         if request.speed_sweep is None:
             raise ValueError("speed_sweep is required for SPEED_SWEEP mode.")
         points = tuple(
-            _steady_point(baseline_request, scenario_engine_request, speed, rolling_state.delta_abc, trailer_state, grade_N, condition_delta_C, tire_delta)
+            _steady_point(
+                baseline_request,
+                scenario_engine_request,
+                speed,
+                rolling_state.delta_abc,
+                trailer_state,
+                grade_N,
+                condition_delta_C,
+                tire_delta,
+            )
             for speed in speed_sweep_values(request.speed_sweep)
         )
     else:  # pragma: no cover

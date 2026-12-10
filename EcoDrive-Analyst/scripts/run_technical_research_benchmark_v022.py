@@ -53,9 +53,7 @@ MATCH_RANK = {"UNKNOWN": 0, "MISMATCH": 1, "PARTIAL": 2, "STRONG": 3, "EXACT": 4
 
 def _hashes() -> dict[str, str]:
     return {
-        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in DB_PATHS
-        if path.exists()
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in DB_PATHS if path.exists()
     }
 
 
@@ -125,9 +123,7 @@ def _result_row(case: Any, result: Any, attempt_number: int, retry_reason: str) 
         "drive_type": request.known_fields.get("drive_type"),
         "transmission_hardware_designation": candidate.identity,
         "transmission_family": _field_value(candidate, "transmission_family"),
-        "transmission_marketing_description": _field_value(
-            candidate, "transmission_marketing_description"
-        ),
+        "transmission_marketing_description": _field_value(candidate, "transmission_marketing_description"),
         "transmission_supplier": _field_value(candidate, "transmission_supplier"),
         "identity_confidence": candidate.confidence.value,
         "gear_ratios": _text(_field_value(candidate, "gear_ratios")),
@@ -168,9 +164,7 @@ def _error_row(case: Any, attempt_number: int, retry_reason: str, exc: Exception
         "model_year": request.known_fields.get("model_year"),
         "request_consistency_status": request_audit.status.value,
         "raw_transmission_type": request.known_fields.get("transmission_type"),
-        "normalized_transmission_type": normalize_transmission_type(
-            request.known_fields.get("transmission_type")
-        ),
+        "normalized_transmission_type": normalize_transmission_type(request.known_fields.get("transmission_type")),
         "gears": request.known_fields.get("gears"),
         "original_final_drive_ratio": request.known_fields.get("final_drive_ratio"),
         "original_nv_ratio": request.known_fields.get("nv_ratio"),
@@ -228,9 +222,7 @@ def _audit_result(
                 "support_status": support.support_status.value if support else "UNKNOWN",
                 "source_ids": ";".join(support.source_ids) if support else "",
                 "strongest_source_tier": (
-                    support.strongest_source_tier.value
-                    if support and support.strongest_source_tier
-                    else ""
+                    support.strongest_source_tier.value if support and support.strongest_source_tier else ""
                 ),
                 "application_match": support.application_match.value if support else "UNKNOWN",
                 "conflict_status": support.conflict_status if support else "NONE",
@@ -255,8 +247,7 @@ def _group_rows(cases: tuple[Any, ...], final_rows: list[dict[str, Any]]) -> lis
                 ),
                 marketing_description=row.get("transmission_marketing_description") or None,
                 source_ids=tuple(filter(None, str(row.get("source_ids", "")).split(";"))),
-                material_hardware_conflict=str(row.get("material_hardware_conflict", "")).lower()
-                == "true",
+                material_hardware_conflict=str(row.get("material_hardware_conflict", "")).lower() == "true",
             )
             for row in rows
         ]
@@ -270,12 +261,7 @@ def _group_rows(cases: tuple[Any, ...], final_rows: list[dict[str, Any]]) -> lis
                 "n_unique_models": len({str(row.get("model", "")) for row in rows}),
                 "n_unique_model_years": len({str(row.get("model_year", "")) for row in rows}),
                 "n_unique_external_sources": len(
-                    {
-                        source_id
-                        for row in rows
-                        for source_id in str(row.get("source_ids", "")).split(";")
-                        if source_id
-                    }
+                    {source_id for row in rows for source_id in str(row.get("source_ids", "")).split(";") if source_id}
                 ),
                 "researched_hardware_identities": ";".join(evaluation.hardware_identities),
                 "identity_confidences": ";".join(evaluation.identity_confidences),
@@ -362,12 +348,9 @@ def run(
                 )
                 break
             except Exception as exc:
-                attempt_rows.append(
-                    _error_row(case_attempt, attempt_number, retry_reason, exc)
-                )
+                attempt_rows.append(_error_row(case_attempt, attempt_number, retry_reason, exc))
                 print(
-                    f"CASE_ERROR {case.vde_id} attempt={attempt_number} "
-                    f"error={type(exc).__name__}",
+                    f"CASE_ERROR {case.vde_id} attempt={attempt_number} error={type(exc).__name__}",
                     flush=True,
                 )
                 retry_reason = type(exc).__name__
@@ -402,50 +385,83 @@ def run(
         output_dir / "SOURCE_AUDIT_V022.csv",
         source_rows,
         [
-            "request_id", "vde_id", "attempt_number", "source_id", "url", "title",
-            "publisher", "source_classification", "publisher_type", "document_type",
-            "classification_reason", "policy_decision", "policy_reason", "fetched",
-            "search_round", "landing_source_id", "discovered_from_source_id",
+            "request_id",
+            "vde_id",
+            "attempt_number",
+            "source_id",
+            "url",
+            "title",
+            "publisher",
+            "source_classification",
+            "publisher_type",
+            "document_type",
+            "classification_reason",
+            "policy_decision",
+            "policy_reason",
+            "fetched",
+            "search_round",
+            "landing_source_id",
+            "discovered_from_source_id",
         ],
     )
     _write_csv(
         output_dir / "CONFLICT_AUDIT_V022.csv",
         conflict_rows,
         [
-            "request_id", "vde_id", "attempt_number", "field", "competing_values",
-            "sources", "source_tiers", "application_matches", "conflict_kind",
-            "resolution", "resolution_reason",
+            "request_id",
+            "vde_id",
+            "attempt_number",
+            "field",
+            "competing_values",
+            "sources",
+            "source_tiers",
+            "application_matches",
+            "conflict_kind",
+            "resolution",
+            "resolution_reason",
         ],
     )
     _write_csv(
         output_dir / "VEHICLE_ENRICHMENT_AUDIT_V022.csv",
         enrichment_rows,
         [
-            "request_id", "vde_id", "attempt_number", "field", "value",
-            "normalized_value", "support_status", "source_ids", "strongest_source_tier",
-            "application_match", "conflict_status",
+            "request_id",
+            "vde_id",
+            "attempt_number",
+            "field",
+            "value",
+            "normalized_value",
+            "support_status",
+            "source_ids",
+            "strongest_source_tier",
+            "application_match",
+            "conflict_status",
         ],
     )
     _write_csv(
         output_dir / "LIVE_SEARCH_AUDIT_V022.csv",
         search_rows,
         [
-            "request_id", "vde_id", "attempt_number", "retrieved_at", "provider",
-            "query", "sources_returned", "status", "error",
+            "request_id",
+            "vde_id",
+            "attempt_number",
+            "retrieved_at",
+            "provider",
+            "query",
+            "sources_returned",
+            "status",
+            "error",
         ],
     )
 
     confidence_counts = Counter(row.get("identity_confidence", "UNRESOLVED") for row in final_rows)
     group_counts = Counter(row["group_status"] for row in groups)
     request_counts = Counter(row["status"] for row in request_audit_rows)
-    final_attempt_by_request = {
-        str(row["request_id"]): int(row["attempt_number"]) for row in final_rows
-    }
+    final_attempt_by_request = {str(row["request_id"]): int(row["attempt_number"]) for row in final_rows}
     final_enrichment = [
         row
         for row in enrichment_rows
-        if int(row["attempt_number"])
-        == final_attempt_by_request.get(str(row["request_id"]))
+        if int(row["attempt_number"]) == final_attempt_by_request.get(str(row["request_id"]))
     ]
 
     def field_count(field: str, support_status: str) -> int:
@@ -453,9 +469,7 @@ def run(
             {
                 str(row["request_id"])
                 for row in final_enrichment
-                if row["field"] == field
-                and row["value"]
-                and row["support_status"] == support_status
+                if row["field"] == field and row["value"] and row["support_status"] == support_status
             }
         )
 
@@ -468,48 +482,35 @@ def run(
             "frontal_area_m2",
         )
     }
-    partial_field_counts = {
-        field: field_count(field, "PARTIALLY_SUPPORTED")
-        for field in field_counts
-    }
+    partial_field_counts = {field: field_count(field, "PARTIALLY_SUPPORTED") for field in field_counts}
     tire_fields = {"tire_size_front", "tire_size_rear", "tire_size_general"}
     field_counts["tire_specs"] = len(
         {
             str(row["request_id"])
             for row in final_enrichment
-            if row["field"] in tire_fields
-            and row["value"]
-            and row["support_status"] == "SUPPORTED"
+            if row["field"] in tire_fields and row["value"] and row["support_status"] == "SUPPORTED"
         }
     )
     partial_field_counts["tire_specs"] = len(
         {
             str(row["request_id"])
             for row in final_enrichment
-            if row["field"] in tire_fields
-            and row["value"]
-            and row["support_status"] == "PARTIALLY_SUPPORTED"
+            if row["field"] in tire_fields and row["value"] and row["support_status"] == "PARTIALLY_SUPPORTED"
         }
     )
     repeated_ready = group_counts["HARDWARE_CONFIRMED"] > 0
     useful_hardware = confidence_counts["DIRECT"] + confidence_counts["STRONG"] > 0
     retry_count = sum(int(row.get("attempt_number", 1)) > 1 for row in attempt_rows)
     recovery_count = sum(
-        row.get("first_status") == "ERROR" and row.get("final_status") != "ERROR"
-        for row in final_rows
+        row.get("first_status") == "ERROR" and row.get("final_status") != "ERROR" for row in final_rows
     )
     fetched = [row for row in source_rows if str(row.get("fetched", "")).lower() == "true"]
     attachments = sum(bool(row.get("discovered_from_source_id")) for row in fetched)
-    bmw_service = sum(
-        "bmwtechinfo.bmwgroup.com" in str(row.get("url", "")).lower() for row in fetched
-    )
-    supplier_sources = sum(
-        "zf.com" in str(row.get("url", "")).lower() for row in fetched
-    )
+    bmw_service = sum("bmwtechinfo.bmwgroup.com" in str(row.get("url", "")).lower() for row in fetched)
+    supplier_sources = sum("zf.com" in str(row.get("url", "")).lower() for row in fetched)
     hardware_resolved = sum(bool(row.get("transmission_hardware_designation")) for row in final_rows)
     family_only = sum(
-        bool(row.get("transmission_family")) and not row.get("transmission_hardware_designation")
-        for row in final_rows
+        bool(row.get("transmission_family")) and not row.get("transmission_hardware_designation") for row in final_rows
     )
     marketing_only = sum(
         bool(row.get("transmission_marketing_description"))
@@ -518,28 +519,41 @@ def run(
         for row in final_rows
     )
     same_sample = [case.vde_id for case in cases] == [
-        "4018", "4573", "8268", "1281", "5079", "10106", "8341", "153",
-        "2712", "3074", "8535", "6849", "9234", "1786", "3150",
+        "4018",
+        "4573",
+        "8268",
+        "1281",
+        "5079",
+        "10106",
+        "8341",
+        "153",
+        "2712",
+        "3074",
+        "8535",
+        "6849",
+        "9234",
+        "1786",
+        "3150",
     ]
     summary = f"""# BMW Transmission Hardware Identity Benchmark v0.2.2
 
 ## A. Benchmark continuity
 
 - Benchmark applications: {len(cases)}
-- Same sample as v0.2/v0.2.1: {'YES' if same_sample else 'NO'}
+- Same sample as v0.2/v0.2.1: {"YES" if same_sample else "NO"}
 
 ## B. Request quality
 
-- CONSISTENT: {request_counts['CONSISTENT']}
-- CONFLICTING_SOURCE_FIELDS: {request_counts['CONFLICTING_SOURCE_FIELDS']}
-- INCOMPLETE: {request_counts['INCOMPLETE']}
+- CONSISTENT: {request_counts["CONSISTENT"]}
+- CONFLICTING_SOURCE_FIELDS: {request_counts["CONFLICTING_SOURCE_FIELDS"]}
+- INCOMPLETE: {request_counts["INCOMPLETE"]}
 
 ## C. Identity results
 
-- DIRECT: {confidence_counts['DIRECT']}
-- STRONG: {confidence_counts['STRONG']}
-- WEAK: {confidence_counts['WEAK']}
-- UNRESOLVED: {confidence_counts['UNRESOLVED']}
+- DIRECT: {confidence_counts["DIRECT"]}
+- STRONG: {confidence_counts["STRONG"]}
+- WEAK: {confidence_counts["WEAK"]}
+- UNRESOLVED: {confidence_counts["UNRESOLVED"]}
 - Hardware designations resolved: {hardware_resolved}
 - Family-only resolutions: {family_only}
 - Marketing-description-only cases: {marketing_only}
@@ -550,17 +564,17 @@ def run(
 
 ## E. Independent technical evidence
 
-- Gear-ratio sets: {field_counts['gear_ratios']}
-- Final-drive confirmations: {field_counts['final_drive_ratio']}
-- Cd values: {field_counts['drag_coefficient_cd']}
-- Frontal-area values: {field_counts['frontal_area_m2']}
-- Tire specifications: {field_counts['tire_specs']}
+- Gear-ratio sets: {field_counts["gear_ratios"]}
+- Final-drive confirmations: {field_counts["final_drive_ratio"]}
+- Cd values: {field_counts["drag_coefficient_cd"]}
+- Frontal-area values: {field_counts["frontal_area_m2"]}
+- Tire specifications: {field_counts["tire_specs"]}
 - Partial application candidates retained: {json.dumps(partial_field_counts, sort_keys=True)}
 
 ## F. Retrieval
 
 - Search attempts: {len(search_rows)}
-- Completed search rounds: {sum(int(row.get('search_rounds') or 0) for row in final_rows)}
+- Completed search rounds: {sum(int(row.get("search_rounds") or 0) for row in final_rows)}
 - Technical attachments fetched: {attachments}
 - BMW technical/service sources fetched: {bmw_service}
 - Supplier sources fetched: {supplier_sources}
@@ -584,34 +598,33 @@ FINAL_BENCHMARK_CONSOLIDATION_READY = YES
 
 BMW_BENCHMARK_CONFIGURATIONS = {len(cases)}
 
-DIRECT_IDENTITIES = {confidence_counts['DIRECT']}
-STRONG_IDENTITIES = {confidence_counts['STRONG']}
-WEAK_IDENTITIES = {confidence_counts['WEAK']}
-UNRESOLVED_IDENTITIES = {confidence_counts['UNRESOLVED']}
+DIRECT_IDENTITIES = {confidence_counts["DIRECT"]}
+STRONG_IDENTITIES = {confidence_counts["STRONG"]}
+WEAK_IDENTITIES = {confidence_counts["WEAK"]}
+UNRESOLVED_IDENTITIES = {confidence_counts["UNRESOLVED"]}
 
-HARDWARE_CONFIRMED_GROUPS = {group_counts['HARDWARE_CONFIRMED']}
-HARDWARE_SPLIT_GROUPS = {group_counts['HARDWARE_SPLIT']}
-PARTIALLY_RESOLVED_GROUPS = {group_counts['PARTIALLY_RESOLVED']}
-DESCRIPTIVE_ONLY_GROUPS = {group_counts['DESCRIPTIVE_ONLY']}
-UNRESOLVED_GROUPS = {group_counts['UNRESOLVED']}
+HARDWARE_CONFIRMED_GROUPS = {group_counts["HARDWARE_CONFIRMED"]}
+HARDWARE_SPLIT_GROUPS = {group_counts["HARDWARE_SPLIT"]}
+PARTIALLY_RESOLVED_GROUPS = {group_counts["PARTIALLY_RESOLVED"]}
+DESCRIPTIVE_ONLY_GROUPS = {group_counts["DESCRIPTIVE_ONLY"]}
+UNRESOLVED_GROUPS = {group_counts["UNRESOLVED"]}
 
-INDEPENDENT_FDR_VALUES = {field_counts['final_drive_ratio']}
-INDEPENDENT_GEAR_RATIO_SETS = {field_counts['gear_ratios']}
-INDEPENDENT_CD_VALUES = {field_counts['drag_coefficient_cd']}
-INDEPENDENT_FRONTAL_AREA_VALUES = {field_counts['frontal_area_m2']}
-INDEPENDENT_TIRE_SPECS = {field_counts['tire_specs']}
+INDEPENDENT_FDR_VALUES = {field_counts["final_drive_ratio"]}
+INDEPENDENT_GEAR_RATIO_SETS = {field_counts["gear_ratios"]}
+INDEPENDENT_CD_VALUES = {field_counts["drag_coefficient_cd"]}
+INDEPENDENT_FRONTAL_AREA_VALUES = {field_counts["frontal_area_m2"]}
+INDEPENDENT_TIRE_SPECS = {field_counts["tire_specs"]}
 
-REPEATED_HARDWARE_GROUP_READY = {'YES' if repeated_ready else 'NO'}
-READY_FOR_CROSS_OEM_BENCHMARK = {'YES' if useful_hardware and db_unchanged else 'NO'}
-READY_TO_RE_RUN_TRANSMISSION_SIGNAL_EXPERIMENT = {'YES' if repeated_ready else 'NO'}
+REPEATED_HARDWARE_GROUP_READY = {"YES" if repeated_ready else "NO"}
+READY_FOR_CROSS_OEM_BENCHMARK = {"YES" if useful_hardware and db_unchanged else "NO"}
+READY_TO_RE_RUN_TRANSMISSION_SIGNAL_EXPERIMENT = {"YES" if repeated_ready else "NO"}
 
 CANONICAL_WRITE_DISABLED = YES
-PRODUCTION_DB_CHANGED = {'NO' if db_unchanged else 'YES'}
+PRODUCTION_DB_CHANGED = {"NO" if db_unchanged else "YES"}
 """
     (output_dir / "BENCHMARK_SUMMARY_V022.md").write_text(summary, encoding="utf-8")
     print(
-        f"BENCHMARK_DONE output={output_dir} db_unchanged={db_unchanged} "
-        f"repeated_hardware_ready={repeated_ready}",
+        f"BENCHMARK_DONE output={output_dir} db_unchanged={db_unchanged} repeated_hardware_ready={repeated_ready}",
         flush=True,
     )
     if not db_unchanged:
@@ -619,9 +632,7 @@ PRODUCTION_DB_CHANGED = {'NO' if db_unchanged else 'YES'}
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Run EcoDrive BMW technical research benchmark v0.2.2"
-    )
+    parser = argparse.ArgumentParser(description="Run EcoDrive BMW technical research benchmark v0.2.2")
     parser.add_argument("--sample", type=Path, default=DEFAULT_SAMPLE)
     parser.add_argument("--groups", type=Path, default=DEFAULT_GROUPS)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)

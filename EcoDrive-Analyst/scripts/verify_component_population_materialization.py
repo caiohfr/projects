@@ -37,9 +37,13 @@ def main() -> int:
         after = protected_snapshot(temp)
         after_hash = {row["column"]: row["sha256"] for row in after}
         protected = [
-            {"table": row["table"], "column": row["column"],
-             "sha256_before": row["sha256"], "sha256_after": after_hash[row["column"]],
-             "unchanged": row["sha256"] == after_hash[row["column"]]}
+            {
+                "table": row["table"],
+                "column": row["column"],
+                "sha256_before": row["sha256"],
+                "sha256_after": after_hash[row["column"]],
+                "unchanged": row["sha256"] == after_hash[row["column"]],
+            }
             for row in before
         ]
         if args.protected_csv:
@@ -63,15 +67,26 @@ def main() -> int:
             projected += 1
             macro = resolutions[int(row["id"])]
             expected = (
-                macro["ROLLING_MINOR"]["resolved_A_N"], macro["ROLLING_MINOR"]["resolved_B_N_per_kph"],
-                macro["ROLLING_MINOR"]["resolved_C_N_per_kph2"], macro["AERO"]["resolved_C_N_per_kph2"],
-                macro["DRIVETRAIN_AGGREGATE"]["resolved_A_N"], macro["DRIVETRAIN_AGGREGATE"]["resolved_B_N_per_kph"],
+                macro["ROLLING_MINOR"]["resolved_A_N"],
+                macro["ROLLING_MINOR"]["resolved_B_N_per_kph"],
+                macro["ROLLING_MINOR"]["resolved_C_N_per_kph2"],
+                macro["AERO"]["resolved_C_N_per_kph2"],
+                macro["DRIVETRAIN_AGGREGATE"]["resolved_A_N"],
+                macro["DRIVETRAIN_AGGREGATE"]["resolved_B_N_per_kph"],
                 macro["DRIVETRAIN_AGGREGATE"]["resolved_C_N_per_kph2"],
             )
-            actual = tuple(row[name] for name in (
-                "tire_A_final", "tire_B_final", "tire_C_final", "aero_C_coef_Npkph2",
-                "trans_A_coef_N", "trans_B_coef_Npkph", "trans_C_coef_Npkph2",
-            ))
+            actual = tuple(
+                row[name]
+                for name in (
+                    "tire_A_final",
+                    "tire_B_final",
+                    "tire_C_final",
+                    "aero_C_coef_Npkph2",
+                    "trans_A_coef_N",
+                    "trans_B_coef_Npkph",
+                    "trans_C_coef_Npkph2",
+                )
+            )
             mismatches += actual != expected
             provenance = json.loads(row["provenance_json"])["component_population_projection"]
             bad_provenance += not (
@@ -103,12 +118,19 @@ def main() -> int:
             ).fetchone()[0],
             "protected_columns_changed": sum(not row["unchanged"] for row in protected),
         }
-        result["semantic_checks_passed"] = all((
-            result["quick_check"] == "ok", result["foreign_key_issues"] == 0,
-            projected > 0, mismatches == 0, bad_provenance == 0,
-            result["brake_populated_rows"] == 0, result["parasitic_populated_rows"] == 0,
-            result["fine_adopted_links"] == 0, result["protected_columns_changed"] == 0,
-        ))
+        result["semantic_checks_passed"] = all(
+            (
+                result["quick_check"] == "ok",
+                result["foreign_key_issues"] == 0,
+                projected > 0,
+                mismatches == 0,
+                bad_provenance == 0,
+                result["brake_populated_rows"] == 0,
+                result["parasitic_populated_rows"] == 0,
+                result["fine_adopted_links"] == 0,
+                result["protected_columns_changed"] == 0,
+            )
+        )
     finally:
         source.close()
         temp.close()

@@ -358,7 +358,9 @@ def domain_typically_applicable(architecture: ArchitectureClass, domain: DomainK
 # defaults to OPTIONAL, never NOT_APPLICABLE, so an unlisted combination
 # never silently hides a domain that simply wasn't called out by name in
 # the spec's broad semantics (Sec 9).
-_DOMAIN_APPLICABILITY_OVERRIDES_BY_ARCHITECTURE: Mapping[ArchitectureClass, Mapping[DomainKind, DomainApplicability]] = {
+_DOMAIN_APPLICABILITY_OVERRIDES_BY_ARCHITECTURE: Mapping[
+    ArchitectureClass, Mapping[DomainKind, DomainApplicability]
+] = {
     ArchitectureClass.ICE: {
         DomainKind.ENGINE_FUEL_CONVERTER: DomainApplicability.REQUIRED,
         DomainKind.ELECTRIC_DRIVE: DomainApplicability.NOT_APPLICABLE,

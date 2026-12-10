@@ -45,7 +45,11 @@ def cycle_summary(df_cycle: pd.DataFrame):
 
 def load_cycle_csv(name_no_ext: str) -> pd.DataFrame:
     cycle_name = str(name_no_ext or "").strip()
-    if not cycle_name or Path(cycle_name).name != cycle_name or any(separator in cycle_name for separator in ("/", "\\")):
+    if (
+        not cycle_name
+        or Path(cycle_name).name != cycle_name
+        or any(separator in cycle_name for separator in ("/", "\\"))
+    ):
         raise ValueError("Cycle name must be a plain file stem without path separators.")
 
     file_name = f"{cycle_name}.csv"

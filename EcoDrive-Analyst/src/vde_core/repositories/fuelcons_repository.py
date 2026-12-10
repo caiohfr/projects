@@ -18,11 +18,14 @@ def fetch_fuelcons_allowed_columns(exclude_keys: tuple[str, ...] = ("id",)) -> l
 
 
 def fetch_fuelcons_distinct_electrifications() -> list[str]:
-    rows = fetchall(
-        "SELECT DISTINCT electrification FROM fuelcons_db "
-        "WHERE electrification IS NOT NULL AND electrification <> '' "
-        "ORDER BY electrification;"
-    ) or []
+    rows = (
+        fetchall(
+            "SELECT DISTINCT electrification FROM fuelcons_db "
+            "WHERE electrification IS NOT NULL AND electrification <> '' "
+            "ORDER BY electrification;"
+        )
+        or []
+    )
     vals = [r["electrification"] for r in rows]
     return vals or ["ICE", "MHEV", "HEV", "PHEV", "BEV"]
 
@@ -71,12 +74,15 @@ def fetch_fuelcons_by_id(fuelcons_id: int) -> dict | None:
 def fetch_fuelcons_baseline_labels() -> list[dict]:
     """Load only selector fields for FuelCons-first System Scenario discovery."""
 
-    return fetchall(
-        "SELECT f.id AS fuelcons_id, f.vde_id, f.electrification, f.fuel_type, "
-        "v.make, v.model, v.year "
-        "FROM fuelcons_db f JOIN vde_db v ON v.id = f.vde_id "
-        "ORDER BY f.id DESC"
-    ) or []
+    return (
+        fetchall(
+            "SELECT f.id AS fuelcons_id, f.vde_id, f.electrification, f.fuel_type, "
+            "v.make, v.model, v.year "
+            "FROM fuelcons_db f JOIN vde_db v ON v.id = f.vde_id "
+            "ORDER BY f.id DESC"
+        )
+        or []
+    )
 
 
 def fetch_fuelcons_rows(filters: dict[str, Any]) -> list[dict]:

@@ -385,9 +385,7 @@ def apply_delta_stack_to_baseline(
 
     highest_maturity = "-"
     if deltas:
-        highest_maturity = max(
-            (str(delta.get("maturity_level") or "-") for delta in deltas), key=maturity_rank
-        )
+        highest_maturity = max((str(delta.get("maturity_level") or "-") for delta in deltas), key=maturity_rank)
     return {
         "status": status,
         "baseline": baseline,

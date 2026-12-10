@@ -157,8 +157,16 @@ _FE_VDE_Y_TITLE = {
     "electrical": "Electrical energy [Wh/km]",
 }
 _DELTA_METRIC_OPTIONS = (
-    "vde_total", "vde_net", "fuel_l_per_100km", "fuel_km_per_l",
-    "energy_wh_per_km", "gco2_per_km", "eta_pt_est", "mass_kg", "cda_m2", "rrc_n_per_kn",
+    "vde_total",
+    "vde_net",
+    "fuel_l_per_100km",
+    "fuel_km_per_l",
+    "energy_wh_per_km",
+    "gco2_per_km",
+    "eta_pt_est",
+    "mass_kg",
+    "cda_m2",
+    "rrc_n_per_kn",
 )
 _LINEAGE_WARNING_MESSAGES = {
     "broken_lineage_reference": "This lineage chain references a parent VDE that no longer exists in the database.",
@@ -556,9 +564,7 @@ def _render_availability_and_presets(rows: list[dict]) -> list[dict]:
         width="stretch",
     ):
         st.session_state["comparison_filter_active_preset"] = "complete_engineering_data"
-    if preset_row1_col2.button(
-        "Roadload Ready", key="comparison_preset_roadload_ready", width="stretch"
-    ):
+    if preset_row1_col2.button("Roadload Ready", key="comparison_preset_roadload_ready", width="stretch"):
         st.session_state["comparison_filter_active_preset"] = "roadload_ready"
 
     preset_row2_col1, preset_row2_col2 = st.columns(2)
@@ -731,7 +737,9 @@ def _render_selection(catalog_rows: list[dict]) -> SelectionState:
     reference_choice = st.selectbox(
         "Reference",
         options=reference_ids,
-        format_func=lambda fid: "Select a reference scenario..." if fid is None else _option_label(fid, all_options_by_id),
+        format_func=lambda fid: "Select a reference scenario..."
+        if fid is None
+        else _option_label(fid, all_options_by_id),
         index=_index_of(state.reference_fuelcons_id, reference_ids),
         key="comparison_reference_select",
     )
@@ -814,7 +822,10 @@ def _render_presentation_roles(dataset: ComparisonDataset) -> None:
             "context only; it is the canonical selection role, not a presentation tag."
         )
         current_ids = ["None"] + [canonical_identity(item) for item in items]
-        current_labels = {"None": "None", **{canonical_identity(item): _presentation_display_label(item) for item in items}}
+        current_labels = {
+            "None": "None",
+            **{canonical_identity(item): _presentation_display_label(item) for item in items},
+        }
         current_choice = st.radio(
             "Current",
             current_ids,
@@ -869,7 +880,9 @@ def _render_primary_kpi_and_target() -> str:
         current_target = get_target(target_state, metric_key)
 
         col1, col2 = st.columns([1, 3])
-        has_target = col1.checkbox("Set a target", value=current_target is not None, key=f"comparison_target_enabled_{metric_key}")
+        has_target = col1.checkbox(
+            "Set a target", value=current_target is not None, key=f"comparison_target_enabled_{metric_key}"
+        )
         new_value = col2.number_input(
             f"Target value ({metric.label if metric else metric_key})",
             value=float(current_target) if current_target is not None else 0.0,
@@ -922,7 +935,8 @@ def _render_walk_configuration(
     config: dict[str, dict] = {
         identity: dict(
             stored_config.get(
-                identity, {"display_mode": "ABSOLUTE", "delta_base": None, "explicit_item_id": None, "advances_anchor": True}
+                identity,
+                {"display_mode": "ABSOLUTE", "delta_base": None, "explicit_item_id": None, "advances_anchor": True},
             )
         )
         for identity in order
@@ -1031,7 +1045,9 @@ def _render_walk_configuration(
     return WalkViewSpec(metric_key=metric_key, steps=steps, target_value=target_value)
 
 
-def _render_walk_callouts(result, items_by_identity: dict, dataset: ComparisonDataset, metric, unit_system: str) -> None:
+def _render_walk_callouts(
+    result, items_by_identity: dict, dataset: ComparisonDataset, metric, unit_system: str
+) -> None:
     if metric is None:
         return
     current_row = next((row for row in result.rows if row.is_current), None)
@@ -1045,11 +1061,17 @@ def _render_walk_callouts(result, items_by_identity: dict, dataset: ComparisonDa
             ref_result = compare_metric(dataset.reference, current_item, metric.key)
             if ref_result["available"] and ref_result["compatible"]:
                 callouts.append(
-                    ("Δ vs Reference", format_value(ref_result["absolute_delta"], metric.unit_family, unit_system, signed=True))
+                    (
+                        "Δ vs Reference",
+                        format_value(ref_result["absolute_delta"], metric.unit_family, unit_system, signed=True),
+                    )
                 )
     if current_row.target_gap is not None:
         callouts.append(
-            ("Gap vs Target", format_value(current_row.target_gap.absolute_gap, metric.unit_family, unit_system, signed=True))
+            (
+                "Gap vs Target",
+                format_value(current_row.target_gap.absolute_gap, metric.unit_family, unit_system, signed=True),
+            )
         )
     if current_row.provenance:
         callouts.append(("Provenance", current_row.provenance))
@@ -1185,9 +1207,7 @@ _DELTA_COLOR_BY_DIRECTION = {
 }
 
 
-def _summary_metric_cell(
-    col, metric, item: ComparisonItem, reference: ComparisonItem | None, unit_system: str
-) -> None:
+def _summary_metric_cell(col, metric, item: ComparisonItem, reference: ComparisonItem | None, unit_system: str) -> None:
     """One compact st.metric cell: absolute value is the primary number,
     %-delta vs Reference is the secondary/colored figure -- never
     concatenated into one equal-weight string. Absolute delta is available
@@ -1225,7 +1245,7 @@ def _summary_metric_cell(
 
 
 def _render_energy_demand_summary(dataset: ComparisonDataset, metric_key: str, unit_system: str) -> None:
-    """"Who is better, by how much, and does the gap look more like demand or
+    """\"Who is better, by how much, and does the gap look more like demand or
     efficiency" -- a few state KPIs per item, never a mini Technical
     Scorecard. Mass/RRC/CdA/ABC/phase/power stay in Energy Drivers; this is
     Primary KPI + selected VDE boundary + PSE (when available) + Target gap
@@ -1253,13 +1273,18 @@ def _render_energy_demand_summary(dataset: ComparisonDataset, metric_key: str, u
         if target_value is not None and primary_metric is not None:
             gap = evaluate_target_gap(metric_key, extract_metric_value(item, metric_key), target_value)
             if gap is not None:
-                col.metric("Gap to Target", format_value(gap.absolute_gap, primary_metric.unit_family, unit_system, signed=True))
+                col.metric(
+                    "Gap to Target",
+                    format_value(gap.absolute_gap, primary_metric.unit_family, unit_system, signed=True),
+                )
 
 
 def _render_fe_vde(dataset: ComparisonDataset, unit_system: str) -> None:
     st.markdown("**Demand vs Efficiency**")
     mode_label = st.selectbox("Mode", ["Volumetric", "Energy-normalized", "Electrical"], key="dashboard_fe_vde_mode")
-    mode = {"Volumetric": "volumetric", "Energy-normalized": "energy_normalized", "Electrical": "electrical"}[mode_label]
+    mode = {"Volumetric": "volumetric", "Energy-normalized": "energy_normalized", "Electrical": "electrical"}[
+        mode_label
+    ]
     boundary = st.radio("VDE boundary", ["TOTAL", "NET"], horizontal=True, key="dashboard_fe_vde_boundary")
 
     points_result = build_fe_vde_points(dataset, boundary=boundary, mode=mode)
@@ -1436,9 +1461,7 @@ def _render_temporary_transmission_controls(dataset: ComparisonDataset, temp_by_
         if item.vde_id is not None and not item.roadload["net"].available and item.vde_id not in temp_by_vde
     ]
     active_ids = [
-        item.vde_id
-        for item in dataset_items(dataset)
-        if item.vde_id is not None and item.vde_id in temp_by_vde
+        item.vde_id for item in dataset_items(dataset) if item.vde_id is not None and item.vde_id in temp_by_vde
     ]
 
     for vde_id in dict.fromkeys(active_ids):
@@ -1465,7 +1488,10 @@ def _render_temporary_transmission_controls(dataset: ComparisonDataset, temp_by_
                     st.caption("No transmission components available.")
                     continue
                 choice = st.selectbox(
-                    "Transmission component", options, format_func=lambda opt: opt[1], key=f"temp_trans_component_{item.vde_id}"
+                    "Transmission component",
+                    options,
+                    format_func=lambda opt: opt[1],
+                    key=f"temp_trans_component_{item.vde_id}",
                 )
                 if st.button("Apply", key=f"apply_temp_trans_component_{item.vde_id}"):
                     resolved = resolve_temporary_transmission_from_component(choice[0])
@@ -1478,7 +1504,9 @@ def _render_temporary_transmission_controls(dataset: ComparisonDataset, temp_by_
             else:
                 unit_system = normalize_unit_system(st.session_state.get("unit_system"))
                 a = quantity_input(st, "A", 0.0, "force", key=f"temp_trans_a_{item.vde_id}", unit_system=unit_system)
-                b = quantity_input(st, "B", 0.0, "force_per_speed", key=f"temp_trans_b_{item.vde_id}", unit_system=unit_system)
+                b = quantity_input(
+                    st, "B", 0.0, "force_per_speed", key=f"temp_trans_b_{item.vde_id}", unit_system=unit_system
+                )
                 c = quantity_input(
                     st, "C", 0.0, "force_per_speed_squared", key=f"temp_trans_c_{item.vde_id}", unit_system=unit_system
                 )
@@ -1539,7 +1567,9 @@ def _render_roadload_curve_section(dataset: ComparisonDataset, boundaries: list[
         excluded_all += result["excluded"]
         suffix = f" · {boundary}" if len(boundaries) > 1 else ""
         for row in result["rows"]:
-            curves.append({"label": f"{row['label']}{suffix}", **{k: row[k] for k in ("A_N", "B_N_per_kph", "C_N_per_kph2")}})
+            curves.append(
+                {"label": f"{row['label']}{suffix}", **{k: row[k] for k in ("A_N", "B_N_per_kph", "C_N_per_kph2")}}
+            )
     _render_exclusions(excluded_all)
     if not curves:
         return
@@ -1567,14 +1597,16 @@ def _render_cycle_phase_section(dataset: ComparisonDataset, boundaries: list[str
             st.caption(f"{family_block['family']} · {boundary}")
             st.plotly_chart(build_grouped_bar_figure(family_block["rows"], y_title=y_title), width="stretch")
     if not any_rendered:
-        st.caption("No recognized phase breakdown (EPA City/Highway or WLTP Low/Mid/High/Extra High) is available for the selected items.")
+        st.caption(
+            "No recognized phase breakdown (EPA City/Highway or WLTP Low/Mid/High/Extra High) is available for the selected items."
+        )
 
 
 _ROADLOAD_BASIS_BY_LABEL = {"TOTAL": RoadloadBasis.TOTAL, "NET": RoadloadBasis.NET}
 
 
 def _render_vehicle_demand_summary_section(dataset: ComparisonDataset, boundaries: list[str], unit_system: str) -> None:
-    """"Why is vehicle demand different?" (Sprint 9D) -- a compact table from
+    """\"Why is vehicle demand different?" (Sprint 9D) -- a compact table from
     the frozen Vehicle Demand Core (Sprint 9A-9C), complementing (never
     replacing) VDE by Cycle/Phase above. Pure consumer: no roadload/RRC/CdA/
     air-density/inertia/tractive/energy-integration physics is computed
@@ -1617,7 +1649,10 @@ def _render_cycle_demand_section(dataset: ComparisonDataset, boundaries: list[st
         return
 
     max_traces = st.slider(
-        "Comparison traces shown", 0, len(dataset.comparisons), min(len(dataset.comparisons), 3),
+        "Comparison traces shown",
+        0,
+        len(dataset.comparisons),
+        min(len(dataset.comparisons), 3),
         key="roadload_cycle_demand_trace_count",
     )
     limited_dataset = ComparisonDataset(reference=dataset.reference, comparisons=dataset.comparisons[:max_traces])
@@ -1628,7 +1663,7 @@ def _render_cycle_demand_section(dataset: ComparisonDataset, boundaries: list[st
 
 
 def _render_energy_drivers_tab(scorecard_dataset: ComparisonDataset | None) -> None:
-    """"Why is vehicle demand different?" (Package 8F, extended Sprint 9D).
+    """\"Why is vehicle demand different?" (Package 8F, extended Sprint 9D).
     Storytelling order: physical setup -> roadload force curve -> ABC
     coefficients -> VDE by cycle/phase -> Vehicle Demand Summary (compact
     physical explanation table, Sprint 9D) -> demanded power (lower
@@ -1652,7 +1687,9 @@ def _render_energy_drivers_tab(scorecard_dataset: ComparisonDataset | None) -> N
     temp_by_vde = st.session_state.setdefault(_TEMP_TRANSMISSION_KEY, {})
     reference_spec, comparison_specs = specs
     try:
-        dataset = build_comparison_dataset(reference_spec, comparison_specs, temporary_transmission_by_vde_id=temp_by_vde)
+        dataset = build_comparison_dataset(
+            reference_spec, comparison_specs, temporary_transmission_by_vde_id=temp_by_vde
+        )
     except ValueError as exc:
         st.error(str(exc))
         return
@@ -1693,7 +1730,9 @@ def _explore_source_options(scorecard_dataset: ComparisonDataset | None) -> list
     if scorecard_dataset is not None:
         options.append("Selected complete scenarios")
     direct_state: SelectionState | None = st.session_state.get(_DIRECT_VDE_SELECTION_KEY)
-    if direct_state is not None and (direct_state.reference_fuelcons_id is not None or direct_state.comparison_fuelcons_ids):
+    if direct_state is not None and (
+        direct_state.reference_fuelcons_id is not None or direct_state.comparison_fuelcons_ids
+    ):
         options.append("Selected physical VDEs")
     return options
 
@@ -1709,7 +1748,9 @@ def _build_explore_dataset(
         return scorecard_dataset
     if source == "Selected physical VDEs":
         direct_state: SelectionState | None = st.session_state.get(_DIRECT_VDE_SELECTION_KEY)
-        if direct_state is None or (direct_state.reference_fuelcons_id is None and not direct_state.comparison_fuelcons_ids):
+        if direct_state is None or (
+            direct_state.reference_fuelcons_id is None and not direct_state.comparison_fuelcons_ids
+        ):
             return None
         reference_spec = (
             {"kind": "VDE_ONLY", "vde_id": direct_state.reference_fuelcons_id}
@@ -1718,14 +1759,23 @@ def _build_explore_dataset(
         )
         comparison_specs = [{"kind": "VDE_ONLY", "vde_id": vde_id} for vde_id in direct_state.comparison_fuelcons_ids]
         try:
-            return build_comparison_dataset(reference_spec, comparison_specs, temporary_transmission_by_vde_id=temp_by_vde)
+            return build_comparison_dataset(
+                reference_spec, comparison_specs, temporary_transmission_by_vde_id=temp_by_vde
+            )
         except ValueError as exc:
             st.error(str(exc))
             return None
     return None
 
 
-def _render_explore_bar(dataset: ComparisonDataset, items: tuple, unit_system: str, group_key: str | None, filter_key: str | None, filter_values: list[str]) -> None:
+def _render_explore_bar(
+    dataset: ComparisonDataset,
+    items: tuple,
+    unit_system: str,
+    group_key: str | None,
+    filter_key: str | None,
+    filter_values: list[str],
+) -> None:
     x_dims = list_explore_dimensions("x")
     x_label = st.selectbox("X", [d.label for d in x_dims], key="explore_bar_x")
     x_dim = next(d for d in x_dims if d.label == x_label)
@@ -1754,7 +1804,14 @@ def _render_explore_bar(dataset: ComparisonDataset, items: tuple, unit_system: s
     st.plotly_chart(fig, width="stretch")
 
 
-def _render_explore_scatter(items: tuple, dataset: ComparisonDataset, unit_system: str, group_key: str | None, filter_key: str | None, filter_values: list[str]) -> None:
+def _render_explore_scatter(
+    items: tuple,
+    dataset: ComparisonDataset,
+    unit_system: str,
+    group_key: str | None,
+    filter_key: str | None,
+    filter_values: list[str],
+) -> None:
     metrics = list_available_explore_metrics(items, "scatter")
     if not metrics:
         st.info("No compatible numeric metrics are available for this selection.")
@@ -1786,7 +1843,14 @@ def _render_explore_scatter(items: tuple, dataset: ComparisonDataset, unit_syste
     st.plotly_chart(fig, width="stretch")
 
 
-def _render_explore_line(dataset: ComparisonDataset, items: tuple, unit_system: str, group_key: str | None, filter_key: str | None, filter_values: list[str]) -> None:
+def _render_explore_line(
+    dataset: ComparisonDataset,
+    items: tuple,
+    unit_system: str,
+    group_key: str | None,
+    filter_key: str | None,
+    filter_values: list[str],
+) -> None:
     x_dims = list_explore_dimensions("order")
     if not x_dims:
         st.info("No explicitly ordered dimension is available for a Line chart.")
@@ -1834,7 +1898,9 @@ def _render_explore_custom_chart(dataset: ComparisonDataset, unit_system: str) -
         )
 
     group_dims = list_explore_dimensions("group")
-    group_label = col2.selectbox("Group / color", ["None"] + [d.label for d in group_dims], key="explore_group_dimension")
+    group_label = col2.selectbox(
+        "Group / color", ["None"] + [d.label for d in group_dims], key="explore_group_dimension"
+    )
     group_dim = next((d for d in group_dims if d.label == group_label), None)
 
     group_key = group_dim.key if group_dim else None
@@ -2001,5 +2067,6 @@ def render_comparison_report() -> None:
         _render_scorecard_tab(dataset)
     with explore_tab:
         _render_explore_tab(dataset)
+
 
 __all__ = ["inject_comparison_report_style", "render_comparison_report"]

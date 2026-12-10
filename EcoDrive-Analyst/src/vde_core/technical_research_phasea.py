@@ -93,14 +93,10 @@ class PhaseAPreparation:
     scoped_inventory: list[dict[str, Any]]
 
 
-def prepare_phase_a(
-    *, inventory_path: Path, p0_groups_path: Path, p0_clusters_path: Path
-) -> PhaseAPreparation:
+def prepare_phase_a(*, inventory_path: Path, p0_groups_path: Path, p0_clusters_path: Path) -> PhaseAPreparation:
     groups = _read_csv(p0_groups_path)
     clusters = _read_csv(p0_clusters_path)
-    group_to_cluster = {
-        row["research_group_id"]: row["research_cluster_id"] for row in groups
-    }
+    group_to_cluster = {row["research_group_id"]: row["research_cluster_id"] for row in groups}
     scoped: list[dict[str, Any]] = []
     for row in _read_csv(inventory_path):
         group_id = _group_id(row)
@@ -117,9 +113,7 @@ def prepare_phase_a(
     for (cluster_id, key), members in sorted(buckets.items()):
         vde_ids = sorted({int(row["vde_id"]) for row in members})
         vc_ids = sorted({row["vehicle_configuration_id"] for row in members})
-        years = sorted(
-            value for value in (_as_int(row.get("model_year")) for row in members) if value is not None
-        )
+        years = sorted(value for value in (_as_int(row.get("model_year")) for row in members) if value is not None)
         group_ids = sorted({row["research_group_id"] for row in members})
         gap_families = sorted({row["gap_family"] for row in members})
         domains = sorted({row["gap_domain"] for row in members})
@@ -157,11 +151,7 @@ def prepare_phase_a(
 
 def _internal_summary(members: list[dict[str, Any]]) -> str:
     architecture = _join(row.get("architecture_class") for row in members)
-    hardware = _join(
-        value
-        for row in members
-        for value in (row.get("engine_code"), row.get("transmission_code"))
-    )
+    hardware = _join(value for row in members for value in (row.get("engine_code"), row.get("transmission_code")))
     boundary = _join(row.get("boundary_status") for row in members)
     return (
         f"architecture={architecture or 'EMPTY'};hardware_raw={hardware or 'EMPTY'};"
@@ -176,8 +166,7 @@ def inspect_database_read_only(db_path: Path) -> dict[str, Any]:
         quick = connection.execute("PRAGMA quick_check").fetchone()[0]
         foreign_keys = connection.execute("PRAGMA foreign_key_check").fetchall()
         objects = connection.execute(
-            "SELECT name, type FROM sqlite_master "
-            "WHERE type IN ('table','view') ORDER BY type, name"
+            "SELECT name, type FROM sqlite_master WHERE type IN ('table','view') ORDER BY type, name"
         ).fetchall()
         protected_counts = {
             table: connection.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
@@ -204,12 +193,22 @@ def extract_internal_roadload_evidence(
     no numerical similarity, fitting, or target/set inference is performed.
     """
     task_by_cluster_model: dict[tuple[str, tuple[str, ...]], dict[str, Any]] = {
-        (task["research_cluster_id"], tuple(
-            _clean(task[field]).upper() for field in (
-                "make", "model", "drive_type_raw", "transmission_type_raw", "gears",
-                "engine_code_raw", "transmission_code_raw", "propulsion_architecture_raw",
-            )
-        )): task
+        (
+            task["research_cluster_id"],
+            tuple(
+                _clean(task[field]).upper()
+                for field in (
+                    "make",
+                    "model",
+                    "drive_type_raw",
+                    "transmission_type_raw",
+                    "gears",
+                    "engine_code_raw",
+                    "transmission_code_raw",
+                    "propulsion_architecture_raw",
+                )
+            ),
+        ): task
         for task in preparation.child_tasks
     }
     roadload_rows = [row for row in preparation.scoped_inventory if row["gap_family"] == "ROADLOAD_STATE_UNRESOLVED"]
@@ -223,8 +222,8 @@ def extract_internal_roadload_evidence(
         for row in roadload_rows:
             task = task_by_cluster_model[(row["research_cluster_id"], _child_key(row))]
             vde = connection.execute(
-                "SELECT id, make, model, year, drive_type, source_record_id, source_payload_json "
-                "FROM vde WHERE id = ?", (int(row["vde_id"]),)
+                "SELECT id, make, model, year, drive_type, source_record_id, source_payload_json FROM vde WHERE id = ?",
+                (int(row["vde_id"]),),
             ).fetchone()
             if vde is None:
                 continue
@@ -235,7 +234,8 @@ def extract_internal_roadload_evidence(
             target = source_payload.get("target_abc_native")
             runs = connection.execute(
                 "SELECT run_id, source_record_id, conditions_json FROM run "
-                "WHERE vde_id = ? AND record_status = 'ACTIVE' ORDER BY run_id", (vde["id"],)
+                "WHERE vde_id = ? AND record_status = 'ACTIVE' ORDER BY run_id",
+                (vde["id"],),
             ).fetchall()
             complete_runs: list[dict[str, Any]] = []
             for run in runs:
@@ -308,7 +308,11 @@ def extract_internal_roadload_evidence(
                         "confidence": "HIGH",
                         "provenance": "INTERNAL_EXISTING",
                         "evidence_origin": "INTERNAL_EXISTING",
-                        "reason_codes": ["EXPLICIT_SOURCE_TARGET_FIELDS", "EXPLICIT_SOURCE_SET_FIELDS", "EXPLICIT_TEST_IDENTITY"],
+                        "reason_codes": [
+                            "EXPLICIT_SOURCE_TARGET_FIELDS",
+                            "EXPLICIT_SOURCE_SET_FIELDS",
+                            "EXPLICIT_TEST_IDENTITY",
+                        ],
                     }
                 )
                 entry = ledger.setdefault(
@@ -326,10 +330,15 @@ def extract_internal_roadload_evidence(
                 )
                 entry["clusters_using_source"].add(row["research_cluster_id"])
                 entry["claims_supported"] += 1
-    evidence.sort(key=lambda item: (
-        item["research_cluster_id"], item["research_group_id"], item["child_task_id"],
-        item["normalized_value"]["vde_id"], item["normalized_value"]["run_id"],
-    ))
+    evidence.sort(
+        key=lambda item: (
+            item["research_cluster_id"],
+            item["research_group_id"],
+            item["child_task_id"],
+            item["normalized_value"]["vde_id"],
+            item["normalized_value"]["run_id"],
+        )
+    )
     ledger_rows = []
     for entry in sorted(ledger.values(), key=lambda item: item["source_id"]):
         ledger_rows.append({**entry, "clusters_using_source": ";".join(sorted(entry["clusters_using_source"]))})
@@ -338,7 +347,9 @@ def extract_internal_roadload_evidence(
 
 def apply_internal_results(
     preparation: PhaseAPreparation,
-    *, evidence: list[dict[str, Any]], complete_by_group: dict[str, set[int]],
+    *,
+    evidence: list[dict[str, Any]],
+    complete_by_group: dict[str, set[int]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     group_members: dict[str, set[int]] = defaultdict(set)
     for row in preparation.scoped_inventory:
@@ -347,13 +358,21 @@ def apply_internal_results(
     tasks = []
     for task in preparation.child_tasks:
         positive = evidence_by_task[task["child_task_id"]]
-        tasks.append({
-            **task,
-            "external_search_required": "YES" if set(task["gap_families"].split(";")) - {"ROADLOAD_STATE_UNRESOLVED"} else "NO",
-            "final_status": "RESOLVED_EXACT" if positive and task["gap_families"] == "ROADLOAD_STATE_UNRESOLVED" else ("PARTIAL_EVIDENCE" if positive else "NOT_FOUND"),
-            "status_reason": "INTERNAL_TARGET_SET_TEST_IDENTITY_RECOVERED" if positive else "EXTERNAL_RESEARCH_NOT_YET_EXECUTED",
-            "internal_evidence_record_count": positive,
-        })
+        tasks.append(
+            {
+                **task,
+                "external_search_required": "YES"
+                if set(task["gap_families"].split(";")) - {"ROADLOAD_STATE_UNRESOLVED"}
+                else "NO",
+                "final_status": "RESOLVED_EXACT"
+                if positive and task["gap_families"] == "ROADLOAD_STATE_UNRESOLVED"
+                else ("PARTIAL_EVIDENCE" if positive else "NOT_FOUND"),
+                "status_reason": "INTERNAL_TARGET_SET_TEST_IDENTITY_RECOVERED"
+                if positive
+                else "EXTERNAL_RESEARCH_NOT_YET_EXECUTED",
+                "internal_evidence_record_count": positive,
+            }
+        )
     _ = {task["child_task_id"]: task for task in tasks}
     evidence_tasks_by_group: dict[str, set[str]] = defaultdict(set)
     for item in evidence:
@@ -366,28 +385,38 @@ def apply_internal_results(
         expected = group_members[group_id]
         if expected and complete == expected:
             status, reason = "RESOLVED_EXACT", "ALL_SCOPED_VDES_HAVE_EXPLICIT_INTERNAL_TARGET_SET_AND_TEST_IDENTITY"
-            impacts.append({
-                "research_group_id": group_id, "gap_family": row["gap_family"],
-                "vde_count": len(expected), "potential_outcome": "ROADLOAD_STATE_MAY_BECOME_RESOLVABLE",
-                "qualification": "Potential only; deterministic reconciliation is a separate pass",
-            })
+            impacts.append(
+                {
+                    "research_group_id": group_id,
+                    "gap_family": row["gap_family"],
+                    "vde_count": len(expected),
+                    "potential_outcome": "ROADLOAD_STATE_MAY_BECOME_RESOLVABLE",
+                    "qualification": "Potential only; deterministic reconciliation is a separate pass",
+                }
+            )
         elif complete:
             status, reason = "PARTIAL_EVIDENCE", f"{len(complete)}_OF_{len(expected)}_VDES_HAVE_COMPLETE_INTERNAL_STATE"
         else:
             status, reason = "NOT_FOUND", "EXTERNAL_RESEARCH_NOT_YET_EXECUTED"
-        groups.append({
-            **row,
-            "child_tasks_with_positive_evidence": len(evidence_tasks_by_group.get(group_id, set())),
-            "final_status": status,
-            "status_reason": reason,
-        })
+        groups.append(
+            {
+                **row,
+                "child_tasks_with_positive_evidence": len(evidence_tasks_by_group.get(group_id, set())),
+                "final_status": status,
+                "status_reason": reason,
+            }
+        )
     groups_by_cluster: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for group in groups:
         groups_by_cluster[group["research_cluster_id"]].append(group)
     clusters = []
     for row in initial_cluster_status(preparation):
         statuses = {item["final_status"] for item in groups_by_cluster[row["research_cluster_id"]]}
-        status = "RESOLVED_EXACT" if statuses == {"RESOLVED_EXACT"} else ("PARTIAL_EVIDENCE" if "RESOLVED_EXACT" in statuses or "PARTIAL_EVIDENCE" in statuses else "NOT_FOUND")
+        status = (
+            "RESOLVED_EXACT"
+            if statuses == {"RESOLVED_EXACT"}
+            else ("PARTIAL_EVIDENCE" if "RESOLVED_EXACT" in statuses or "PARTIAL_EVIDENCE" in statuses else "NOT_FOUND")
+        )
         clusters.append({**row, "final_status": status, "status_reason": "AGGREGATED_FROM_GROUP_RESULTS"})
     return clusters, groups, tasks, impacts
 
@@ -434,7 +463,8 @@ def extract_curated_public_evidence(
             continue
         group_ids = [value for value in task["research_group_ids"].split(";") if value]
         external_groups = [
-            group_by_id[group_id] for group_id in group_ids
+            group_by_id[group_id]
+            for group_id in group_ids
             if group_by_id[group_id]["gap_family"] != "ROADLOAD_STATE_UNRESOLVED"
         ]
         if not external_groups:
@@ -476,24 +506,41 @@ def extract_curated_public_evidence(
                     "reason_codes": [
                         "APPLICATION_RULE_EXPLICIT",
                         "SOURCE_SCOPE_INTERSECTED_WITH_CANONICAL_MODEL_YEARS",
-                        *( ["PARTIAL_MODEL_YEAR_SCOPE"] if int(rule["year_min"]) > int(task["model_year_min"]) or int(rule["year_max"]) < int(task["model_year_max"]) else [] ),
-                        *( ["EXACT_P0_HARDWARE_APPLICATION_UNCONFIRMED"] if rule["confidence"] == "LOW" else [] ),
+                        *(
+                            ["PARTIAL_MODEL_YEAR_SCOPE"]
+                            if int(rule["year_min"]) > int(task["model_year_min"])
+                            or int(rule["year_max"]) < int(task["model_year_max"])
+                            else []
+                        ),
+                        *(["EXACT_P0_HARDWARE_APPLICATION_UNCONFIRMED"] if rule["confidence"] == "LOW" else []),
                     ],
                 }
                 validate_evidence_record(record)
                 evidence.append(record)
-                entry = ledger.setdefault(source_id, {
-                    "source_id": source_id, "source_title": rule["source_title"],
-                    "source_url_or_id": rule["source_url_or_id"], "source_type": rule["source_type"],
-                    "publication_date": rule["publication_date"], "retrieved_at": retrieved_at,
-                    "clusters_using_source": set(), "claims_supported": 0,
-                })
+                entry = ledger.setdefault(
+                    source_id,
+                    {
+                        "source_id": source_id,
+                        "source_title": rule["source_title"],
+                        "source_url_or_id": rule["source_url_or_id"],
+                        "source_type": rule["source_type"],
+                        "publication_date": rule["publication_date"],
+                        "retrieved_at": retrieved_at,
+                        "clusters_using_source": set(),
+                        "claims_supported": 0,
+                    },
+                )
                 entry["clusters_using_source"].add(task["research_cluster_id"])
                 entry["claims_supported"] += 1
-    evidence.sort(key=lambda item: (
-        item["research_cluster_id"], item["research_group_id"], item["child_task_id"],
-        item["claim_type"], item["source_url_or_id"],
-    ))
+    evidence.sort(
+        key=lambda item: (
+            item["research_cluster_id"],
+            item["research_group_id"],
+            item["child_task_id"],
+            item["claim_type"],
+            item["source_url_or_id"],
+        )
+    )
     ledger_rows = [
         {**entry, "clusters_using_source": ";".join(sorted(entry["clusters_using_source"]))}
         for entry in sorted(ledger.values(), key=lambda item: item["source_id"])
@@ -503,7 +550,9 @@ def extract_curated_public_evidence(
 
 def apply_combined_results(
     preparation: PhaseAPreparation,
-    *, internal_evidence: list[dict[str, Any]], external_evidence: list[dict[str, Any]],
+    *,
+    internal_evidence: list[dict[str, Any]],
+    external_evidence: list[dict[str, Any]],
     complete_by_group: dict[str, set[int]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     group_members: dict[str, set[int]] = defaultdict(set)
@@ -519,7 +568,9 @@ def apply_combined_results(
     fully_covered_external_tasks_by_group: dict[str, set[str]] = defaultdict(set)
     low_external_tasks_by_group: dict[str, set[str]] = defaultdict(set)
     for item in external_evidence:
-        target = high_external_tasks_by_group if item["confidence"] in {"HIGH", "MEDIUM"} else low_external_tasks_by_group
+        target = (
+            high_external_tasks_by_group if item["confidence"] in {"HIGH", "MEDIUM"} else low_external_tasks_by_group
+        )
         target[item["research_group_id"]].add(item["child_task_id"])
     task_by_id = {task["child_task_id"]: task for task in preparation.child_tasks}
     coverage: dict[tuple[str, str], set[int]] = defaultdict(set)
@@ -542,13 +593,17 @@ def apply_combined_results(
             status = "RESOLVED_EXACT"
         if "TRANSMISSION_AXLE_BOUNDARY_UNKNOWN" in task["gap_families"] and count:
             status = "BOUNDARY_STILL_UNKNOWN"
-        tasks.append({
-            **task,
-            "external_search_required": "NO" if count else "YES",
-            "final_status": status,
-            "status_reason": "CURATED_TRACEABLE_EVIDENCE_STAGED" if count else "CREDIBLE_SEARCH_DID_NOT_RESOLVE_THIS_CHILD_TASK",
-            "evidence_record_count": count,
-        })
+        tasks.append(
+            {
+                **task,
+                "external_search_required": "NO" if count else "YES",
+                "final_status": status,
+                "status_reason": "CURATED_TRACEABLE_EVIDENCE_STAGED"
+                if count
+                else "CREDIBLE_SEARCH_DID_NOT_RESOLVE_THIS_CHILD_TASK",
+                "evidence_record_count": count,
+            }
+        )
     groups = []
     impacts = []
     for row in initial_group_status(preparation):
@@ -556,9 +611,19 @@ def apply_combined_results(
         if row["gap_family"] == "ROADLOAD_STATE_UNRESOLVED":
             complete = complete_by_group.get(group_id, set())
             expected = group_members[group_id]
-            status = "RESOLVED_EXACT" if expected and complete == expected else ("PARTIAL_EVIDENCE" if complete else "NOT_FOUND")
-            reason = "ALL_SCOPED_VDES_HAVE_EXPLICIT_INTERNAL_TARGET_SET_AND_TEST_IDENTITY" if status == "RESOLVED_EXACT" else "INCOMPLETE_INTERNAL_TARGET_SET_COVERAGE"
-            positive_tasks = {item["child_task_id"] for item in internal_evidence if item["research_group_id"] == group_id}
+            status = (
+                "RESOLVED_EXACT"
+                if expected and complete == expected
+                else ("PARTIAL_EVIDENCE" if complete else "NOT_FOUND")
+            )
+            reason = (
+                "ALL_SCOPED_VDES_HAVE_EXPLICIT_INTERNAL_TARGET_SET_AND_TEST_IDENTITY"
+                if status == "RESOLVED_EXACT"
+                else "INCOMPLETE_INTERNAL_TARGET_SET_COVERAGE"
+            )
+            positive_tasks = {
+                item["child_task_id"] for item in internal_evidence if item["research_group_id"] == group_id
+            }
         elif row["gap_family"] == "TRANSMISSION_AXLE_BOUNDARY_UNKNOWN":
             positive_tasks = high_external_tasks_by_group[group_id] | low_external_tasks_by_group[group_id]
             status = "BOUNDARY_STILL_UNKNOWN"
@@ -567,19 +632,42 @@ def apply_combined_results(
             positive_tasks = high_external_tasks_by_group[group_id]
             expected_tasks = group_tasks[group_id]
             fully_covered = fully_covered_external_tasks_by_group[group_id]
-            status = "RESOLVED_STRONG" if expected_tasks and fully_covered == expected_tasks else ("PARTIAL_EVIDENCE" if positive_tasks else "NOT_FOUND")
-            reason = "ALL_CHILD_TASKS_HAVE_SCOPED_OEM_EVIDENCE" if status == "RESOLVED_STRONG" else ("ONLY_A_SUBSET_OF_CHILD_TASKS_HAS_SCOPED_OEM_EVIDENCE" if status == "PARTIAL_EVIDENCE" else "CREDIBLE_SEARCH_DID_NOT_RESOLVE_GROUP")
-        groups.append({**row, "child_tasks_with_positive_evidence": len(positive_tasks), "final_status": status, "status_reason": reason})
+            status = (
+                "RESOLVED_STRONG"
+                if expected_tasks and fully_covered == expected_tasks
+                else ("PARTIAL_EVIDENCE" if positive_tasks else "NOT_FOUND")
+            )
+            reason = (
+                "ALL_CHILD_TASKS_HAVE_SCOPED_OEM_EVIDENCE"
+                if status == "RESOLVED_STRONG"
+                else (
+                    "ONLY_A_SUBSET_OF_CHILD_TASKS_HAS_SCOPED_OEM_EVIDENCE"
+                    if status == "PARTIAL_EVIDENCE"
+                    else "CREDIBLE_SEARCH_DID_NOT_RESOLVE_GROUP"
+                )
+            )
+        groups.append(
+            {
+                **row,
+                "child_tasks_with_positive_evidence": len(positive_tasks),
+                "final_status": status,
+                "status_reason": reason,
+            }
+        )
         if status in {"RESOLVED_EXACT", "RESOLVED_STRONG", "PARTIAL_EVIDENCE", "BOUNDARY_STILL_UNKNOWN"}:
             potential = {
                 "ROADLOAD_STATE_UNRESOLVED": "ROADLOAD_STATE_MAY_BECOME_RESOLVABLE",
                 "TRANSMISSION_AXLE_BOUNDARY_UNKNOWN": "BOUNDARY_BETTER_CHARACTERIZED_BUT_NOT_RESOLVED",
             }.get(row["gap_family"], "MACRO_ROUTING_MAY_BECOME_RESOLVABLE_FOR_EVIDENCED_CHILD_TASKS")
-            impacts.append({
-                "research_group_id": group_id, "gap_family": row["gap_family"],
-                "vde_count": row["vde_count"], "potential_outcome": potential,
-                "qualification": "Potential only; deterministic reconciliation is a separate pass",
-            })
+            impacts.append(
+                {
+                    "research_group_id": group_id,
+                    "gap_family": row["gap_family"],
+                    "vde_count": row["vde_count"],
+                    "potential_outcome": potential,
+                    "qualification": "Potential only; deterministic reconciliation is a separate pass",
+                }
+            )
     groups_by_cluster: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for group in groups:
         groups_by_cluster[group["research_cluster_id"]].append(group)
@@ -657,20 +745,41 @@ def initial_cluster_status(preparation: PhaseAPreparation) -> list[dict[str, Any
 
 def validate_evidence_record(record: dict[str, Any]) -> None:
     required = (
-        "research_cluster_id", "research_group_id", "child_task_id", "domain", "gap_family",
-        "claim_type", "normalized_value", "unit", "physical_boundary", "included_subsystems",
-        "excluded_subsystems", "application_make", "application_model", "application_variant",
-        "model_year_min", "model_year_max", "drive_layout", "architecture_scope",
-        "hardware_code_scope", "source_title", "source_url_or_id", "source_type",
-        "publication_date", "retrieved_at", "evidence_locator", "supporting_excerpt_short",
-        "confidence", "provenance", "evidence_origin", "reason_codes",
+        "research_cluster_id",
+        "research_group_id",
+        "child_task_id",
+        "domain",
+        "gap_family",
+        "claim_type",
+        "normalized_value",
+        "unit",
+        "physical_boundary",
+        "included_subsystems",
+        "excluded_subsystems",
+        "application_make",
+        "application_model",
+        "application_variant",
+        "model_year_min",
+        "model_year_max",
+        "drive_layout",
+        "architecture_scope",
+        "hardware_code_scope",
+        "source_title",
+        "source_url_or_id",
+        "source_type",
+        "publication_date",
+        "retrieved_at",
+        "evidence_locator",
+        "supporting_excerpt_short",
+        "confidence",
+        "provenance",
+        "evidence_origin",
+        "reason_codes",
     )
     missing = [field for field in required if field not in record]
     if missing:
         raise ValueError(f"Evidence record missing fields: {', '.join(missing)}")
-    if record["provenance"] not in {
-        "RESEARCHED", "RESEARCHED_APPROX", "INTERNAL_EXISTING", "UNRESOLVED", "NOT_FOUND"
-    }:
+    if record["provenance"] not in {"RESEARCHED", "RESEARCHED_APPROX", "INTERNAL_EXISTING", "UNRESOLVED", "NOT_FOUND"}:
         raise ValueError("Invalid provenance")
     if record["confidence"] not in {"HIGH", "MEDIUM", "LOW", "UNRESOLVED"}:
         raise ValueError("Invalid confidence")

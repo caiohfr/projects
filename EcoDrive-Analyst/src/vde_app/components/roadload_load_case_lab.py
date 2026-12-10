@@ -130,7 +130,9 @@ def _build_request(selected_vde_id: int):
         )
 
     environment = LoadCaseEnvironment(
-        temperature_C=st.session_state.get("load_case_temperature_C") if st.session_state.get("load_case_temperature_C__enabled") else None,
+        temperature_C=st.session_state.get("load_case_temperature_C")
+        if st.session_state.get("load_case_temperature_C__enabled")
+        else None,
         pressure_kPa=(
             _pressure_to_kpa(st.session_state.get(_pressure_widget_key("load_case_pressure")))
             if st.session_state.get("load_case_pressure__enabled")
@@ -150,9 +152,15 @@ def _build_request(selected_vde_id: int):
 
     mass = LoadCaseMass(
         mode=mass_mode,
-        payload_delta_kg=st.session_state.get("load_case_payload_delta_kg") if mass_mode is LoadCaseMassMode.PAYLOAD_DELTA else None,
-        target_payload_kg=st.session_state.get("load_case_target_payload_kg") if mass_mode is LoadCaseMassMode.TARGET_PAYLOAD else None,
-        custom_vehicle_mass_kg=st.session_state.get("load_case_custom_mass_kg") if mass_mode is LoadCaseMassMode.CUSTOM else None,
+        payload_delta_kg=st.session_state.get("load_case_payload_delta_kg")
+        if mass_mode is LoadCaseMassMode.PAYLOAD_DELTA
+        else None,
+        target_payload_kg=st.session_state.get("load_case_target_payload_kg")
+        if mass_mode is LoadCaseMassMode.TARGET_PAYLOAD
+        else None,
+        custom_vehicle_mass_kg=st.session_state.get("load_case_custom_mass_kg")
+        if mass_mode is LoadCaseMassMode.CUSTOM
+        else None,
         gvwr_kg=st.session_state.get("load_case_gvwr_kg") if mass_mode is LoadCaseMassMode.GVWR else None,
         gcwr_kg=st.session_state.get("load_case_gcwr_kg") if mass_mode is LoadCaseMassMode.GCWR else None,
         use_estimated_rrc_prior=bool(st.session_state.get("load_case_use_estimated_rrc_prior", True)),
@@ -164,8 +172,12 @@ def _build_request(selected_vde_id: int):
         enabled=trailer_enabled,
         mass_kg=st.session_state.get("load_case_trailer_mass_kg") if trailer_enabled else None,
         A_N=st.session_state.get("load_case_trailer_A_N") if trailer_enabled and trailer_abc_enabled else None,
-        B_N_per_kph=st.session_state.get("load_case_trailer_B_N_per_kph") if trailer_enabled and trailer_abc_enabled else None,
-        C_N_per_kph2=st.session_state.get("load_case_trailer_C_N_per_kph2") if trailer_enabled and trailer_abc_enabled else None,
+        B_N_per_kph=st.session_state.get("load_case_trailer_B_N_per_kph")
+        if trailer_enabled and trailer_abc_enabled
+        else None,
+        C_N_per_kph2=st.session_state.get("load_case_trailer_C_N_per_kph2")
+        if trailer_enabled and trailer_abc_enabled
+        else None,
     )
 
     return RoadloadLoadCaseRequest(
@@ -200,9 +212,15 @@ def _render_controls() -> bool:
             )
         else:
             sweep_cols = analysis_cols[1].columns(3)
-            sweep_cols[0].number_input("Start [km/h]", min_value=0.0, value=40.0, step=5.0, key="load_case_sweep_start_kph")
-            sweep_cols[1].number_input("End [km/h]", min_value=0.0, value=120.0, step=5.0, key="load_case_sweep_end_kph")
-            sweep_cols[2].number_input("Increment [km/h]", min_value=0.0, value=20.0, step=5.0, key="load_case_sweep_step_kph")
+            sweep_cols[0].number_input(
+                "Start [km/h]", min_value=0.0, value=40.0, step=5.0, key="load_case_sweep_start_kph"
+            )
+            sweep_cols[1].number_input(
+                "End [km/h]", min_value=0.0, value=120.0, step=5.0, key="load_case_sweep_end_kph"
+            )
+            sweep_cols[2].number_input(
+                "Increment [km/h]", min_value=0.0, value=20.0, step=5.0, key="load_case_sweep_step_kph"
+            )
 
         st.divider()
         env_col, mass_col = st.columns(2)
@@ -210,7 +228,9 @@ def _render_controls() -> bool:
             st.subheader("Environment")
             _optional_number(st, "temperature [°C]", key="load_case_temperature_C", value=20.0, step=1.0)
             _optional_pressure(st, "ambient pressure", key="load_case_pressure", default_kpa=101.325)
-            _optional_number(st, "explicit air density [kg/m³]", key="load_case_air_density_kg_m3", min_value=0.0, step=0.01)
+            _optional_number(
+                st, "explicit air density [kg/m³]", key="load_case_air_density_kg_m3", min_value=0.0, step=0.01
+            )
             _optional_pressure(st, "tire-pressure delta", key="load_case_tire_pressure_delta", default_kpa=0.0)
 
         with mass_col:
@@ -225,9 +245,13 @@ def _render_controls() -> bool:
             if mass_mode is LoadCaseMassMode.PAYLOAD_DELTA:
                 st.number_input("Payload delta [kg]", value=0.0, step=10.0, key="load_case_payload_delta_kg")
             elif mass_mode is LoadCaseMassMode.TARGET_PAYLOAD:
-                st.number_input("Target payload [kg]", min_value=0.0, value=300.0, step=10.0, key="load_case_target_payload_kg")
+                st.number_input(
+                    "Target payload [kg]", min_value=0.0, value=300.0, step=10.0, key="load_case_target_payload_kg"
+                )
             elif mass_mode is LoadCaseMassMode.CUSTOM:
-                st.number_input("Custom vehicle mass [kg]", min_value=0.0, value=1800.0, step=10.0, key="load_case_custom_mass_kg")
+                st.number_input(
+                    "Custom vehicle mass [kg]", min_value=0.0, value=1800.0, step=10.0, key="load_case_custom_mass_kg"
+                )
             elif mass_mode is LoadCaseMassMode.GVWR:
                 st.number_input("GVWR [kg]", min_value=0.0, value=2200.0, step=10.0, key="load_case_gvwr_kg")
             elif mass_mode is LoadCaseMassMode.GCWR:
@@ -239,15 +263,21 @@ def _render_controls() -> bool:
             st.subheader("Trailer / Towing")
             trailer_enabled = st.checkbox("Enable trailer", key="load_case_trailer_enabled")
             if trailer_enabled:
-                st.number_input("Trailer mass [kg]", min_value=0.0, value=800.0, step=10.0, key="load_case_trailer_mass_kg")
+                st.number_input(
+                    "Trailer mass [kg]", min_value=0.0, value=800.0, step=10.0, key="load_case_trailer_mass_kg"
+                )
                 abc_enabled = st.checkbox("Complete trailer ABC available", key="load_case_trailer_abc_enabled")
                 if abc_enabled:
                     abc_cols = st.columns(3)
                     abc_cols[0].number_input("A [N]", value=0.0, step=1.0, key="load_case_trailer_A_N")
                     abc_cols[1].number_input("B [N/kph]", value=0.0, step=0.01, key="load_case_trailer_B_N_per_kph")
-                    abc_cols[2].number_input("C [N/kph²]", value=0.0, step=0.0001, format="%.6f", key="load_case_trailer_C_N_per_kph2")
+                    abc_cols[2].number_input(
+                        "C [N/kph²]", value=0.0, step=0.0001, format="%.6f", key="load_case_trailer_C_N_per_kph2"
+                    )
                 else:
-                    st.caption("Without complete ABC, trailer roadload is reported as unavailable; mass still affects inertia and grade.")
+                    st.caption(
+                        "Without complete ABC, trailer roadload is reported as unavailable; mass still affects inertia and grade."
+                    )
         with route_col:
             st.subheader("Route")
             st.number_input("Grade [%]", value=0.0, step=0.5, key="load_case_grade_pct")
@@ -440,7 +470,9 @@ def build_wheel_power_curve_figure(result) -> go.Figure:
     return figure
 
 
-def _render_force_curve(result, *, title: str = "Force vs Speed · Baseline vs Scenario", key_suffix: str = "primary") -> None:
+def _render_force_curve(
+    result, *, title: str = "Force vs Speed · Baseline vs Scenario", key_suffix: str = "primary"
+) -> None:
     st.subheader(title)
     show_breakdown = st.checkbox("Show force breakdown", key="load_case_show_force_breakdown")
     st.plotly_chart(
@@ -483,7 +515,11 @@ def _render_steady_state_result(result) -> None:
 def _render_primary_kpis(result) -> None:
     if not result.steady_state_points:
         return
-    point = result.steady_state_points[0] if result.request.analysis_mode is LoadCaseAnalysisMode.FIXED_SPEED else result.steady_state_points[-1]
+    point = (
+        result.steady_state_points[0]
+        if result.request.analysis_mode is LoadCaseAnalysisMode.FIXED_SPEED
+        else result.steady_state_points[-1]
+    )
     demand = point.total
     st.subheader("Steady-State Wheel Demand")
     st.caption(f"{point.speed_kph:g} km/h | {_humanize(result.mass_state.mass_basis)}")
@@ -614,11 +650,15 @@ def _render_result(result) -> None:
     density_cols = st.columns(2)
     density_cols[0].metric(
         "Baseline air density",
-        "Unavailable" if result.baseline_air_density_kg_m3 is None else f"{result.baseline_air_density_kg_m3:.4f} kg/m³",
+        "Unavailable"
+        if result.baseline_air_density_kg_m3 is None
+        else f"{result.baseline_air_density_kg_m3:.4f} kg/m³",
     )
     density_cols[1].metric(
         "Scenario air density",
-        "Unavailable" if result.scenario_air_density_kg_m3 is None else f"{result.scenario_air_density_kg_m3:.4f} kg/m³",
+        "Unavailable"
+        if result.scenario_air_density_kg_m3 is None
+        else f"{result.scenario_air_density_kg_m3:.4f} kg/m³",
     )
 
     if result.warnings:
@@ -627,7 +667,12 @@ def _render_result(result) -> None:
                 st.warning(warning)
     with st.expander("Provenance", expanded=False):
         st.dataframe(
-            pd.DataFrame([{"Term": _humanize(key), "Status / basis": _humanize(value)} for key, value in result.provenance.items()]),
+            pd.DataFrame(
+                [
+                    {"Term": _humanize(key), "Status / basis": _humanize(value)}
+                    for key, value in result.provenance.items()
+                ]
+            ),
             hide_index=True,
             width="stretch",
         )

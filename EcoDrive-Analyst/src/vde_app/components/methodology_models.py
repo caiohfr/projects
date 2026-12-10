@@ -28,8 +28,8 @@ def _article_header(title: str, description: str, status: str) -> None:
         (
             '<div class="s15d-article-header">'
             f'<span class="s15d-badge">{escape(status)}</span>'
-            f'<h2>{escape(title)}</h2><p>{escape(description)}</p>'
-            '</div>'
+            f"<h2>{escape(title)}</h2><p>{escape(description)}</p>"
+            "</div>"
         ),
         unsafe_allow_html=True,
     )
@@ -55,8 +55,8 @@ def _vehicle_demand() -> None:
     )
     st.markdown(
         '<div class="s15d-note is-green"><strong>Boundary:</strong> braking energy is a wheel-side requirement, not recovered regenerative energy. '
-        'Negative tractive power is classified as braking demand and receives no regenerative-energy credit in VDE. '
-        'A missing quantity remains unavailable; an explicit zero remains a real value.</div>',
+        "Negative tractive power is classified as braking demand and receives no regenerative-energy credit in VDE. "
+        "A missing quantity remains unavailable; an explicit zero remains a real value.</div>",
         unsafe_allow_html=True,
     )
     st.markdown("#### Inputs and outputs")
@@ -220,8 +220,20 @@ def _experimental() -> None:
     )
     st.table(
         {
-            "Capability": ["Regression", "ML Prediction", "Physics + ML residual", "Map-based simulation", "Component estimation"],
-            "Current status": ["Runtime method", "Runtime when artifact/features are available", "Planned", "Planned", "Unavailable as a published workflow"],
+            "Capability": [
+                "Regression",
+                "ML Prediction",
+                "Physics + ML residual",
+                "Map-based simulation",
+                "Component estimation",
+            ],
+            "Current status": [
+                "Runtime method",
+                "Runtime when artifact/features are available",
+                "Planned",
+                "Planned",
+                "Unavailable as a published workflow",
+            ],
         }
     )
     with st.expander("Historical roadmap context", expanded=False):

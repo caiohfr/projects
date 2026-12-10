@@ -166,3 +166,81 @@ full regression and every subsequent release gate shown above.
   Windows/CPython 3.11; native Linux validation remains required.
 - Optional historical release packages/workbooks remain external.
 - Sprint 15 visual acceptance remains pending.
+
+## 11. Final safety micropatch
+
+Review follow-up executed on 2026-12-10 against implementation commit
+`ff5c05d644fb50a84bf5a0f9dda1c77533bc435c` in PR #28.
+
+### 11.1 QA legacy-mode isolation
+
+**[EXECUTED]** `test_stale_qa_context_cannot_create_legacy_schema_in_canonical_database`
+reproduces a QA-to-manual-database switch with disposable SQLite instances for
+PROD-copy, STAGING-copy and other-canonical cases. The legacy mode is now bound
+to an explicit fixture path, becomes false when the selected path changes, and
+cannot create `vde_db`, `fuelcons_db` or other legacy tables through stale
+session context.
+
+**[EXECUTED]** `test_explicit_qa_fixture_selection_preserves_legacy_contract`
+proves the existing explicit QA fixture selection still enables the historical
+fixture schema. `test_core_rejects_fixture_authorization_for_a_different_path`
+proves the core boundary rejects mismatched authorization before opening or
+creating the target. Comparison Report, Database Management and VDE Setup all
+delegate runtime selection to the same guarded adapter; this is asserted by
+`test_reviewed_ui_surfaces_use_guarded_runtime_selection` and covered by their
+existing AppTest regression suites.
+
+### 11.2 Seed subprocess isolation
+
+**[EXECUTED]** `test_isolated_database_overrides_inherited_runtime_target`
+starts with inherited PROD/STAGING-style overrides and proves the temporary QA
+environment is constructed before the seed subprocess. The identical explicit
+`ECO_DRIVE_DB_PATH`, `ECO_DRIVE_QA_DB_PATH` and `ECODRIVE_QA_MODE=1` contract is
+passed to both seed and pytest children.
+
+### 11.3 Mandatory ML inference
+
+**[EXECUTED]** The canonical ML gate now invokes the reference inference
+directly and requires the `MANDATORY_TEST_EXECUTED=YES` completion marker. A
+missing optional import raises out of the direct invocation instead of becoming
+a successful pytest skip. `test_mandatory_test_command_treats_skip_as_failure`
+proves a simulated skip returns nonzero.
+
+### 11.4 Verification evidence
+
+Focused command covering the new safety tests and all three affected UI
+surfaces: **137 passed, 3 skipped, 8 subtests passed** in 107.93 s. The three
+skips are the previously documented platform cases.
+
+The complete integrated quality gate passed all eight stages:
+
+| Gate | Result | Duration |
+| --- | --- | ---: |
+| Supported runtime | PASS | 0.159 s |
+| Dependency integrity | PASS; no broken requirements or lock mismatch | 19.258 s |
+| Ruff lint | PASS; zero findings | 0.219 s |
+| Ruff format | PASS; 216 files clean | 0.274 s |
+| Full isolated regression | PASS; 2,102 passed, 10 skipped, 190 subtests | 487.862 s |
+| Mandatory canonical ML inference | PASS; executed, not skipped | 13.498 s |
+| Fresh distribution build | PASS | 42.430 s |
+| Distribution inspection | PASS | 0.627 s |
+
+Fresh temporary artifacts:
+
+| Artifact | Size | Members | SHA-256 |
+| --- | ---: | ---: | --- |
+| `ecodrive-analyst-0.7.2.tar.gz` | 974,785 | 245 | `4393B7708E750FECF44B64343D456BBC7F80BD501440BB7E6203AEF9F23E7511` |
+| `ecodrive_analyst-0.7.2-py3-none-any.whl` | 1,078,865 | 216 | `D3F86CD55166ED5A62CB4DD3945E173753E75A86A7BB27C9EE07E33A4952FD4C` |
+
+The reviewable machine result is committed at
+`docs/sprints/evidence/SPRINT_16E_MICROPATCH_QUALITY_GATE.json`; schema version 2
+records the implementation commit SHA, every command, duration, status and exit
+code.
+
+Protected hashes remained unchanged:
+
+| Protected file | SHA-256 after micropatch gate |
+| --- | --- |
+| Worktree `data/db/eco_drive.db` | `CC27CDF22AE189E39F9F45609CCD23C650E822BB20655C552FF2BD89D97F4262` |
+| User main `data/db/eco_drive.db` | `243AA746E456E68F9944EE140D24AF2595AF4252D3FDCB418F500C31364D52AB` |
+| Canonical ML model | `6826516F4FB256B9765958D52974DF0660A6C585C5E56AE9B5F7A443ED2AEE2D` |

@@ -53,7 +53,11 @@ from src.vde_core.technology_delta import (
 )
 from src.vde_core.technology_delta import apply_delta_stack_to_baseline as _canonical_apply_delta_stack_to_baseline
 from src.vde_core.technology_delta import delta_status_counts as _delta_status_counts
+from src.vde_core.technology_delta import maturity_rank as _maturity_rank  # noqa: F401  # compatibility export
 from src.vde_core.technology_delta import normalize_delta_effect_basis as _normalize_delta_effect_basis
+from src.vde_core.technology_delta import (  # noqa: F401  # compatibility export
+    proposal_confidence_label as _proposal_confidence_label,
+)
 from src.vde_core.technology_delta import normalize_technology_delta as _normalize_technology_delta
 from src.vde_core.vde_setup_service import load_baselines_df, to_float
 

@@ -160,6 +160,7 @@ class DevCli16DTests(unittest.TestCase):
         self.assertIn("scripts\\dev.py", wrapper)
         self.assertIn("@DevArguments", wrapper)
         self.assertIn("exit $LASTEXITCODE", wrapper)
+        self.assertIn("Position = 0, ValueFromRemainingArguments = $true", wrapper)
 
     def test_makefile_targets_delegate_to_central_runner(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")

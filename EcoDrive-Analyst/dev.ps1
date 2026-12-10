@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
+    [Parameter()]
     [string] $Python,
-    [Parameter(ValueFromRemainingArguments = $true)]
+    [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
     [string[]] $DevArguments
 )
 

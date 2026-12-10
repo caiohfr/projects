@@ -24,7 +24,8 @@ from .services import autoresolve_test_mass
 # PT: Caminho do arquivo do banco. Garantimos que a pasta "data/db" exista.
 # -----------------------------------------------------------------------------
 DEFAULT_DB_PATH = Path("data/db/eco_drive.db")
-QA_DB_PATH = Path("data/db/eco_drive_qa.db")
+QA_DB_PATH_ENV_VAR = "ECO_DRIVE_QA_DB_PATH"
+QA_DB_PATH = Path(os.environ.get(QA_DB_PATH_ENV_VAR) or "data/db/eco_drive_qa.db")
 STAGING_DB_PATH = Path("data/db/staging/eco_drive_canonical_candidate.db")
 DB_PATH_ENV_VAR = "ECO_DRIVE_DB_PATH"
 
@@ -53,11 +54,11 @@ def _set_legacy_fixture_mode(enabled: bool) -> None:
     FUELCONS_WRITE_TABLE = "fuelcons_db" if LEGACY_FIXTURE_MODE else "fuelcons"
 
 
-def configure_db_path(path_like=None) -> Path:
-    """Select a canonical SQLite instance without inferring its architecture."""
+def configure_db_path(path_like=None, *, legacy_fixture: bool = False) -> Path:
+    """Select a SQLite instance with an explicit canonical/fixture contract."""
     global DB_PATH
     DB_PATH = _normalize_db_path(path_like if path_like not in (None, "") else _db_path_from_env())
-    _set_legacy_fixture_mode(False)
+    _set_legacy_fixture_mode(legacy_fixture)
     return DB_PATH
 
 

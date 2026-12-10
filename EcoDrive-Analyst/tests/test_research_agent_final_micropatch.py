@@ -17,7 +17,7 @@ from capabilities.technical_research.final_micropatch import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
-INPUTS = ROOT / "inputs/phasea1_pkg/EcoDrive_Sprint12_Technical_Research_Agent_PhaseA1_Reconciliation_LiveAgent_v1.0/inputs"
+INPUTS = ROOT / "tests/fixtures/sprint12_research_reference"
 
 
 def _inputs() -> tuple[list[dict[str, str]], list[dict]]:

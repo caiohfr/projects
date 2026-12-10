@@ -1,0 +1,233 @@
+[
+  {
+    "rule_id": "TOYOTA_CAMRY_2025_THS5",
+    "make": "TOYOTA", "model_contains": "CAMRY HEV", "year_min": 2025, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "THS5_HYBRID_ECVT_TWO_MOTOR_GENERATORS",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE;REAR_ELECTRIC_DRIVE_WHEN_AWD",
+    "included_subsystems": ["ENGINE", "FRONT_MOTOR_GENERATORS", "ECVT"], "excluded_subsystems": [],
+    "architecture_scope": "THS5_HEV", "source_title": "Toyota Camry Goes Exclusively Hybrid Plus a New Look and More Technology",
+    "source_url_or_id": "https://pressroom.toyota.com/toyota-camry-goes-exclusively-hybrid-plus-a-new-look-and-more-technology/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2023-11-14", "evidence_locator": "100 Percent Hybrid, No Compromise",
+    "supporting_excerpt_short": "THS 5 uses compact motor generators and an electronically controlled continuously variable transmission.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_PRIUS_2020_2022",
+    "make": "TOYOTA", "model_contains": "PRIUS", "model_excludes": "PRIME", "year_min": 2020, "year_max": 2022,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "HYBRID_POWER_SPLIT_PLANETARY_ECVT_TWO_MOTOR_GENERATORS",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE", "included_subsystems": ["ENGINE", "MG1", "MG2", "PLANETARY_ECVT"], "excluded_subsystems": [],
+    "architecture_scope": "PRIUS_FOURTH_GENERATION", "source_title": "2020 Toyota Prius Brings Its A Game",
+    "source_url_or_id": "https://pressroom.toyota.com/2020-toyota-prius-brings-its-a-game-with-standard-apple-carplay-and-many-more-features/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2019-09-10", "evidence_locator": "How Prius Operates",
+    "supporting_excerpt_short": "Two motor-generators are combined through an electronically controlled planetary-type continuously variable transmission.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_PRIUS_2023_2026",
+    "make": "TOYOTA", "model_contains": "PRIUS", "model_excludes": "PRIME", "year_min": 2023, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "THS5_POWER_SPLIT_PLANETARY_ECVT_TWO_MOTOR_GENERATORS",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE;REAR_ELECTRIC_MOTOR_WHEN_AWD", "included_subsystems": ["ENGINE", "MG1", "MG2", "PLANETARY_ECVT"], "excluded_subsystems": [],
+    "architecture_scope": "PRIUS_FIFTH_GENERATION", "source_title": "A Stunner is Born: All-New 2023 Toyota Prius",
+    "source_url_or_id": "https://pressroom.toyota.com/a-stunner-is-born-all-new-2023-toyota-prius-expected-this-january/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2022-12-14", "evidence_locator": "A Driver's Hybrid",
+    "supporting_excerpt_short": "The fifth-generation system pairs its engine with two motor-generators through a planetary-type continuously variable transmission.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_PRIUS_PRIME_2020_2022",
+    "make": "TOYOTA", "model_contains": "PRIUS PRIME", "year_min": 2020, "year_max": 2022,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "PHEV_POWER_SPLIT_PLANETARY_ECVT_DUAL_MOTOR_DRIVE",
+    "physical_boundary": "FRONT_PLUG_IN_HYBRID_TRANSAXLE", "included_subsystems": ["ENGINE", "MG1", "MG2", "PLANETARY_ECVT", "ONE_WAY_CLUTCH"], "excluded_subsystems": [],
+    "architecture_scope": "PRIUS_PRIME_FOURTH_GENERATION", "source_title": "Prime Mover: Toyota Creates 2017 Prius Prime",
+    "source_url_or_id": "https://pressroom.toyota.com/prime-mover-toyota-creates-2017-prius-prime/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2016-08-31", "evidence_locator": "Mechanical Genius",
+    "supporting_excerpt_short": "Hybrid Synergy Drive combines engine and motors through a planetary CVT; a one-way clutch enables dual-motor drive.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_PRIUS_PRIME_2023_2026",
+    "make": "TOYOTA", "model_contains": "PRIUS PRIME", "year_min": 2023, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "THS5_PHEV_ENGINE_GENERATOR_DRIVE_MOTOR",
+    "physical_boundary": "FRONT_PLUG_IN_HYBRID_TRANSAXLE", "included_subsystems": ["ENGINE", "GENERATOR", "DRIVE_MOTOR"], "excluded_subsystems": [],
+    "architecture_scope": "PRIUS_PRIME_FIFTH_GENERATION", "source_title": "Prime Time for More EV Miles with the All-New 2023 Prius Prime",
+    "source_url_or_id": "https://pressroom.toyota.com/prime-time-for-more-ev-miles-with-the-all-new-2023-prius-prime/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2022-12-05", "evidence_locator": "powertrain description",
+    "supporting_excerpt_short": "The fifth-generation system explicitly combines a 2.0-liter engine, electric generator and electric motor.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_RAV4_HYBRID_PRIME_2020_2025",
+    "make": "TOYOTA", "model_contains_any": ["RAV4 HYBRID", "RAV4 PRIME"], "year_min": 2020, "year_max": 2025,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "HYBRID_ECVT_INDEPENDENT_REAR_ELECTRIC_AWD",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE;SEPARATE_REAR_ELECTRIC_DRIVE", "included_subsystems": ["ENGINE", "FRONT_MOTOR_GENERATORS", "ECVT", "REAR_ELECTRIC_MOTOR"], "excluded_subsystems": ["MECHANICAL_PROPELLER_SHAFT_TO_REAR"],
+    "architecture_scope": "RAV4_HEV_OR_PHEV_E_AWD", "source_title": "2021 Toyota RAV4 Prime: Primed and Ready for Electrified Traction",
+    "source_url_or_id": "https://pressroom.toyota.com/2021-toyota-rav4-prime-primed-and-ready-for-electrified-traction/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2020-06-29", "evidence_locator": "Versatility + Street-Smart",
+    "supporting_excerpt_short": "RAV4 Prime and Hybrid use a separate rear-mounted electric motor to power the rear wheels.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_HIGHLANDER_HYBRID_2020_2026",
+    "make": "TOYOTA", "model_contains": "HIGHLANDER HYBRID", "year_min": 2020, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "HYBRID_POWER_SPLIT_TRANSAXLE_INDEPENDENT_REAR_ELECTRIC_AWD",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE;SEPARATE_REAR_ELECTRIC_DRIVE", "included_subsystems": ["POWER_SPLIT_PLANETARY", "FRONT_HYBRID_TRANSAXLE", "REAR_ELECTRIC_MOTOR"], "excluded_subsystems": ["MECHANICAL_CONNECTION_FRONT_TO_REAR"],
+    "architecture_scope": "HIGHLANDER_HYBRID_FOURTH_GENERATION", "source_title": "Toyota's Fourth Generation 2020 Highlander Redesigned from the Ground Up",
+    "source_url_or_id": "https://pressroom.toyota.com/toyotas-fourth-generation-2020-highlander-redesigned-from-the-ground-up/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2019-12-18", "evidence_locator": "Hybrid AWD and transaxle sections",
+    "supporting_excerpt_short": "The transaxle has a power-split planetary gear; AWD uses a separate rear motor without a mechanical connection.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_COROLLA_HYBRID_2023_2026",
+    "make": "TOYOTA", "model_contains": "COROLLA HYBRID", "year_min": 2023, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "HYBRID_POWER_SPLIT_PLANETARY_ECVT_TWO_MOTOR_GENERATORS",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE;REAR_ELECTRIC_DRIVE_WHEN_AWD", "included_subsystems": ["ENGINE", "TWO_MOTOR_GENERATORS", "PLANETARY_ECVT"], "excluded_subsystems": [],
+    "architecture_scope": "COROLLA_HYBRID_2023_GENERATION", "source_title": "Toyota Boosts 2023 Corolla with Four New Hybrid Models",
+    "source_url_or_id": "https://pressroom.toyota.com/toyota-boosts-2023-corolla-with-four-new-hybrid-models-awd-new-multimedia-and-safety-tech-and-freshened-styling/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2022-06-01", "evidence_locator": "Corolla Hybrid powertrain section",
+    "supporting_excerpt_short": "The engine and two motor-generators are connected through a planetary-type continuously variable transmission.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_SIENNA_2021_2026",
+    "make": "TOYOTA", "model_contains": "SIENNA", "year_min": 2021, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "THS2_HYBRID_INDEPENDENT_REAR_ELECTRIC_AWD",
+    "physical_boundary": "FRONT_HYBRID_DRIVE;SEPARATE_REAR_ELECTRIC_DRIVE", "included_subsystems": ["ENGINE", "TWO_FRONT_ELECTRIC_MOTORS", "REAR_ELECTRIC_MOTOR"], "excluded_subsystems": ["TRANSFER_CASE", "REAR_PROPELLER_SHAFT"],
+    "architecture_scope": "SIENNA_FOURTH_GENERATION", "source_title": "Toyota Launches All-New 2021 Sienna",
+    "source_url_or_id": "https://pressroom.toyota.com/toyota-launches-all-new-2021-sienna-to-suit-a-variety-of-lifestyles/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2020-05-18", "evidence_locator": "Hybrid Done Right; Electronic on-demand AWD",
+    "supporting_excerpt_short": "THS II uses two electric motors; AWD adds an independent rear motor without transfer case or rear driveshaft.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "TOYOTA_CROWN_2023_2026_CVT",
+    "make": "TOYOTA", "model_contains": "TOYOTA CROWN AWD", "transmission_contains": "CONTINUOUSLY VARIABLE", "year_min": 2023, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "THS_ECVT_EFOUR_REAR_EAXLE",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE;REAR_EAXLE", "included_subsystems": ["ENGINE", "FRONT_HYBRID_MOTOR", "ECVT", "REAR_EAXLE_MOTOR"], "excluded_subsystems": ["TRANSFER_CASE", "REAR_PROPELLER_SHAFT"],
+    "architecture_scope": "CROWN_XLE_LIMITED_THS", "source_title": "Toyota Crown Returns to the US with Bold Style",
+    "source_url_or_id": "https://pressroom.toyota.com/toyota-crown-returns-to-the-us-with-bold-style-and-new-hybrid-max-powertrain/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2022-07-15", "evidence_locator": "All-Wheel Drive at its Smartest",
+    "supporting_excerpt_short": "XLE/Limited use eCVT and E-Four with a separate rear motor rather than transfer case and driveshaft.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "LEXUS_UX250H_2020_2024",
+    "make": "LEXUS", "model_contains": "UX 250H", "year_min": 2020, "year_max": 2024,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "LEXUS_HYBRID_CVT_EFOUR_OPTIONAL_REAR_MOTOR",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE;ADDITIONAL_REAR_MOTOR_WHEN_AWD", "included_subsystems": ["ENGINE", "HYBRID_TRANSAXLE", "REAR_MOTOR_WHEN_AWD"], "excluded_subsystems": [],
+    "architecture_scope": "UX250H", "source_title": "World Debut of the Lexus UX",
+    "source_url_or_id": "https://global.toyota/en/newsroom/lexus/21357143.html",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2018-03-06", "evidence_locator": "Fourth generation hybrid powertrain; E-Four",
+    "supporting_excerpt_short": "UX 250h uses a hybrid CVT; E-Four adds an electric motor on the rear axle.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "LEXUS_NX450H_PLUS_2022_2026",
+    "make": "LEXUS", "model_contains": "NX 450H+", "year_min": 2022, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "THS2_PHEV_EFOUR_REAR_MOTOR",
+    "physical_boundary": "FRONT_PLUG_IN_HYBRID_TRANSAXLE;REAR_ELECTRIC_DRIVE", "included_subsystems": ["A25A_FXS", "THS2_PLUGIN", "REAR_MOTOR"], "excluded_subsystems": [],
+    "architecture_scope": "NX450H_PLUS", "source_title": "All-New Lexus NX Premieres",
+    "source_url_or_id": "https://global.toyota/en/newsroom/lexus/35290949.html",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2021-06-12", "evidence_locator": "Seven Different Powertrains",
+    "supporting_excerpt_short": "The NX PHEV e-Four is explicitly A25A-FXS plus THS II Plug-in plus a rear motor.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "LEXUS_RX450H_2020_2022",
+    "make": "LEXUS", "model_contains": "RX 450H", "year_min": 2020, "year_max": 2022,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "LEXUS_HYBRID_ECVT_INDEPENDENT_REAR_MOTOR_AWD",
+    "physical_boundary": "FRONT_HYBRID_TRANSAXLE;SEPARATE_REAR_MOTOR_GENERATOR", "included_subsystems": ["ENGINE", "MG1", "MG2", "PLANETARY_ECVT", "REAR_MOTOR_GENERATOR"], "excluded_subsystems": ["FRONT_TO_REAR_DRIVESHAFT"],
+    "architecture_scope": "RX450H_AWD", "source_title": "Lexus RX 450h AWD technical press material",
+    "source_url_or_id": "https://pressroom.lexus.com/?generate_pdf=54659",
+    "source_type": "OEM_TECHNICAL", "publication_date": "", "evidence_locator": "RX 450h AWD driveline section",
+    "supporting_excerpt_short": "A third rear motor-generator drives the rear wheels without power-transfer gearing or a front-to-rear driveshaft.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "LEXUS_NX300H_2020_2021",
+    "make": "LEXUS", "model_contains": "NX 300H", "year_min": 2020, "year_max": 2021,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "LEXUS_HYBRID_EFOUR_REAR_MOTOR",
+    "physical_boundary": "FRONT_HYBRID_DRIVE;REAR_ELECTRIC_MOTOR", "included_subsystems": ["FRONT_HYBRID_DRIVE", "REAR_ELECTRIC_MOTOR"], "excluded_subsystems": [],
+    "architecture_scope": "NX300H_AWD", "source_title": "Lexus NX powertrains and drivelines",
+    "source_url_or_id": "https://pressroom.lexus.com/?generate_pdf=54260",
+    "source_type": "OEM_TECHNICAL", "publication_date": "", "evidence_locator": "Powertrains and Drivelines",
+    "supporting_excerpt_short": "NX 300h E-Four uses an electric motor to drive the rear axle while the front axle uses gasoline or electric power.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "LEXUS_TX550H_PLUS_2024_2026",
+    "make": "LEXUS", "model_contains": "TX 550H+", "year_min": 2024, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "PHEV_DIRECT4_AWD",
+    "physical_boundary": "PLUG_IN_HYBRID_DIRECT4_AWD", "included_subsystems": ["V6_ENGINE", "PHEV_SYSTEM", "DIRECT4"], "excluded_subsystems": [],
+    "architecture_scope": "TX550H_PLUS", "source_title": "Three Rows, Zero Compromise: First-Ever 2024 Lexus TX",
+    "source_url_or_id": "https://pressroom.lexus.com/three-rows-zero-compromise-the-first-ever-2024-lexus-tx/",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2023-06-08", "evidence_locator": "TX 550h+ section",
+    "supporting_excerpt_short": "TX 550h+ combines a V6 plug-in hybrid system with DIRECT4 AWD.", "confidence": "MEDIUM"
+  },
+  {
+    "rule_id": "RIVIAN_R1_DUAL_2023_2026",
+    "make": "RIVIAN", "model_contains_any": ["R1S", "R1T"], "model_contains": "DUAL", "year_min": 2023, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "BEV_DUAL_MOTOR_AWD_FRONT_AND_REAR_SINGLE_MOTOR_DRIVE_UNITS",
+    "physical_boundary": "FRONT_ELECTRIC_DRIVE_UNIT;REAR_ELECTRIC_DRIVE_UNIT", "included_subsystems": ["FRONT_MOTOR", "FRONT_GEARBOX", "FRONT_INVERTER", "REAR_MOTOR", "REAR_GEARBOX", "REAR_INVERTER"], "excluded_subsystems": [],
+    "architecture_scope": "R1_DUAL_AND_PERFORMANCE_DUAL", "source_title": "Rivian Drive Systems, Decoded",
+    "source_url_or_id": "https://rivian.com/stories/difference-between-r1-drive-systems",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2022-12-22", "evidence_locator": "Dual-Motor AWD; Performance Dual-Motor AWD",
+    "supporting_excerpt_short": "Dual-Motor AWD has one single-motor drive unit on each axle; each unit includes motor, gearbox and inverter.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "MERCEDES_EQE_SEDAN_4MATIC",
+    "make": "MERCEDES-BENZ", "model_contains": "EQE", "model_excludes": "SUV", "year_min": 2022, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "BEV_DUAL_PSM_FRONT_REAR_SINGLE_SPEED_4MATIC",
+    "physical_boundary": "FRONT_EATS;REAR_EATS", "included_subsystems": ["FRONT_PSM", "REAR_PSM", "SINGLE_SPEED_DRIVE"], "excluded_subsystems": [],
+    "architecture_scope": "EQE_4MATIC_SEDAN", "source_title": "2022 Mercedes EQE Quick Reference Guide",
+    "source_url_or_id": "https://media.mbusa.com/news/2022-mercedes-eqe-quick-reference-guide",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2021-09-05", "evidence_locator": "At a Glance",
+    "supporting_excerpt_short": "EQE 4MATIC uses front and rear permanently excited synchronous motors with a single-speed transmission.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "MERCEDES_EQE_SUV_4MATIC",
+    "make": "MERCEDES-BENZ", "model_contains_all": ["EQE", "SUV"], "year_min": 2023, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "BEV_DUAL_PSM_FRONT_REAR_SINGLE_SPEED_4MATIC",
+    "physical_boundary": "FRONT_EATS;REAR_EATS", "included_subsystems": ["FRONT_PSM", "REAR_PSM", "SINGLE_SPEED_DRIVE"], "excluded_subsystems": [],
+    "architecture_scope": "EQE_4MATIC_SUV", "source_title": "2023 EQE SUV Quick Reference Guide",
+    "source_url_or_id": "https://media.mbusa.com/news/2023-eqe-suv-quick-reference-guide",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2023-03-07", "evidence_locator": "At a Glance",
+    "supporting_excerpt_short": "EQE SUV 4MATIC uses dual front/rear PSM motors and a single-speed transmission.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "MERCEDES_EQS_SEDAN_4MATIC",
+    "make": "MERCEDES-BENZ", "model_contains": "EQS", "model_excludes": "SUV", "year_min": 2022, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "BEV_DUAL_MOTOR_FRONT_REAR_SINGLE_SPEED_4MATIC",
+    "physical_boundary": "FRONT_EATS;REAR_EATS", "included_subsystems": ["FRONT_MOTOR", "REAR_MOTOR", "SINGLE_SPEED_DRIVE"], "excluded_subsystems": [],
+    "architecture_scope": "EQS_4MATIC_SEDAN", "source_title": "2023 EQS Sedan Quick Reference Guide",
+    "source_url_or_id": "https://media.mbusa.com/news/2023-eqs-sedan-quick-reference-guide",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2022-08-30", "evidence_locator": "At a Glance",
+    "supporting_excerpt_short": "EQS 4MATIC uses dual front/rear motors and a single-speed transmission.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "MERCEDES_EQS_SUV_4MATIC",
+    "make": "MERCEDES-BENZ", "model_contains_all": ["EQS", "SUV"], "year_min": 2023, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "BEV_DUAL_PSM_FRONT_REAR_SINGLE_SPEED_4MATIC",
+    "physical_boundary": "FRONT_EATS;REAR_EATS", "included_subsystems": ["FRONT_PSM", "REAR_PSM", "SINGLE_SPEED_DRIVE"], "excluded_subsystems": [],
+    "architecture_scope": "EQS_4MATIC_SUV", "source_title": "2023 EQS SUV Quick Reference Guide",
+    "source_url_or_id": "https://media.mbusa.com/news/2023-eqs-suv-quick-reference-guide",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2022-04-19", "evidence_locator": "At a Glance",
+    "supporting_excerpt_short": "EQS SUV 4MATIC uses dual front/rear PSM motors and a single-speed transmission.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "HYUNDAI_SANTA_FE_HYBRID",
+    "make": "HYUNDAI", "model_contains": "SANTA FE HYBRID", "year_min": 2024, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "PARALLEL_HYBRID_TMED_PMSM_6AT",
+    "physical_boundary": "TRANSMISSION_MOUNTED_ELECTRIC_DEVICE_AND_6AT", "included_subsystems": ["TURBO_ENGINE", "PMSM", "TMED", "SMARTSTREAM_6AT"], "excluded_subsystems": [],
+    "architecture_scope": "SANTA_FE_HEV", "source_title": "SANTA FE Hybrid Specifications",
+    "source_url_or_id": "https://www.hyundai.com/content/dam/hyundai/au/en/models/santa-fe-hybrid/docs/SANTA_FE_HEV_Brochure.pdf",
+    "source_type": "OEM_TECHNICAL", "publication_date": "", "evidence_locator": "Electric Motor and Transmission specification table",
+    "supporting_excerpt_short": "The PMSM is explicitly configured as a transmission-mounted electric device and paired with Smartstream 6AT.", "confidence": "HIGH"
+  },
+  {
+    "rule_id": "HYUNDAI_TUCSON_HYBRID",
+    "make": "HYUNDAI", "model_contains": "TUCSON HYBRID", "year_min": 2026, "year_max": 2026,
+    "claim_type": "DRIVETRAIN_ARCHITECTURE", "normalized_value": "PARALLEL_HYBRID_TMED_PMSM_6AT",
+    "physical_boundary": "TRANSMISSION_MOUNTED_ELECTRIC_DEVICE_AND_6AT", "included_subsystems": ["TURBO_ENGINE", "PMSM", "TMED", "A6MF2H_2_6AT"], "excluded_subsystems": [],
+    "architecture_scope": "TUCSON_HEV", "source_title": "Hyundai Tucson Specifications",
+    "source_url_or_id": "https://www.hyundai.com/content/dam/hyundai/au/en/models/my26-tucson/MY26-TUCSON_Specification-Sheet_26.pdf",
+    "source_type": "OEM_TECHNICAL", "publication_date": "2026", "evidence_locator": "Electric Motor and Transmission tables",
+    "supporting_excerpt_short": "The hybrid uses a TMED PMSM with A6MF2H-2 Smartstream 6AT.", "confidence": "MEDIUM"
+  },
+  {
+    "rule_id": "MAZDA_SKYACTIV_DRIVE_BOUNDARY_FAMILY_ONLY",
+    "make": "MAZDA", "model_contains": "MAZDA3", "year_min": 2020, "year_max": 2025,
+    "claim_type": "TRANSMISSION_AXLE_BOUNDARY", "normalized_value": "FAMILY_DOCUMENT_SHOWS_FINAL_DRIVE_AND_DIFFERENTIAL_INSIDE_TRANSAXLE_EXACT_P0_APPLICATION_UNCONFIRMED",
+    "physical_boundary": "BOUNDARY_UNKNOWN_FOR_P0_APPLICATION", "included_subsystems": [], "excluded_subsystems": [],
+    "architecture_scope": "SKYACTIV_DRIVE_FAMILY_REFERENCE_ONLY", "source_title": "Automatic Transaxle Workshop Manual FW6A-EL",
+    "source_url_or_id": "https://akpphelp.ru/assets/template/redesign/files/guidelines/fw6a-el-polnoe-rukovodstvo.pdf",
+    "source_type": "OEM_TECHNICAL_MIRROR", "publication_date": "2012-01", "evidence_locator": "Contents and differential service sections",
+    "supporting_excerpt_short": "The OEM workshop manual services final-drive gears and differential within FW6A-EL, but exact P0-code applicability is unproven.", "confidence": "LOW"
+  }
+]

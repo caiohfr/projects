@@ -20,7 +20,8 @@ def _sync_runtime_db_path() -> str:
     candidate = None
     if isinstance(ctx, dict):
         candidate = str(ctx.get("db_path") or "").strip() or None
-    resolved = str(configure_db_path(candidate or str(current_db_path())))
+    legacy_fixture = bool(ctx.get("legacy_fixture")) if isinstance(ctx, dict) else False
+    resolved = str(configure_db_path(candidate or str(current_db_path()), legacy_fixture=legacy_fixture))
     if isinstance(ctx, dict):
         ctx["db_path"] = resolved
         st.session_state.ctx = ctx

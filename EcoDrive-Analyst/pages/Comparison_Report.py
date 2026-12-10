@@ -21,14 +21,15 @@ def _sync_runtime_db_path() -> str:
     candidate = None
     if isinstance(ctx, dict):
         candidate = str(ctx.get("db_path") or "").strip() or None
-    resolved = str(configure_db_path(candidate or str(current_db_path())))
+    legacy_fixture = bool(ctx.get("legacy_fixture")) if isinstance(ctx, dict) else False
+    resolved = str(configure_db_path(candidate or str(current_db_path()), legacy_fixture=legacy_fixture))
     if isinstance(ctx, dict):
         ctx["db_path"] = resolved
         st.session_state.ctx = ctx
     return resolved
 
 
-def _switch_db_path(target_path: str) -> None:
+def _switch_db_path(target_path: str, *, legacy_fixture: bool = False) -> None:
     """Programmatically point the DB path text input at `target_path`.
     Streamlit forbids assigning a new value directly into a widget's
     session_state key once that widget has already been instantiated this
@@ -41,6 +42,7 @@ def _switch_db_path(target_path: str) -> None:
     if not isinstance(ctx, dict):
         ctx = {}
     ctx["db_path"] = target_path
+    ctx["legacy_fixture"] = legacy_fixture
     st.session_state.ctx = ctx
     st.session_state.pop(_DB_PATH_WIDGET_KEY, None)
     st.rerun()
@@ -63,9 +65,9 @@ def main() -> None:
 
         qa_col, default_col = st.columns(2)
         if qa_col.button("Switch to QA data", key="comparison_report_switch_to_qa", width="stretch"):
-            _switch_db_path(str(QA_DB_PATH))
+            _switch_db_path(str(QA_DB_PATH), legacy_fixture=True)
         if default_col.button("Switch to default DB", key="comparison_report_switch_to_default", width="stretch"):
-            _switch_db_path(str(DEFAULT_DB_PATH))
+            _switch_db_path(str(DEFAULT_DB_PATH), legacy_fixture=False)
 
         active_db_path = _sync_runtime_db_path()
         ensure_db()

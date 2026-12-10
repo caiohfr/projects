@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import sqlite3
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from src.vde_core.technical_research_phasea import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
+PHASEA_REFERENCE = ROOT / "tests/fixtures/sprint12_phasea_reference"
 
 
 def _write_csv(path: Path, rows: list[dict[str, object]]) -> None:
@@ -23,6 +25,33 @@ def _write_csv(path: Path, rows: list[dict[str, object]]) -> None:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+
+
+def _materialize_reference_database(path: Path) -> Path:
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            "CREATE TABLE vde (id INTEGER PRIMARY KEY, make TEXT, model TEXT, year INTEGER, "
+            "drive_type TEXT, source_record_id TEXT, source_payload_json TEXT)"
+        )
+        connection.execute(
+            "CREATE TABLE run (run_id TEXT PRIMARY KEY, vde_id INTEGER, source_record_id TEXT, "
+            "conditions_json TEXT, record_status TEXT)"
+        )
+        for table in ("component_db", "component_resolution", "vde_component_resolution"):
+            connection.execute(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY)")
+        for filename, table in (("vde_rows.jsonl", "vde"), ("run_rows.jsonl", "run")):
+            rows = [
+                json.loads(line)
+                for line in (PHASEA_REFERENCE / filename).read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            columns = list(rows[0])
+            placeholders = ",".join("?" for _ in columns)
+            connection.executemany(
+                f"INSERT INTO {table} ({','.join(columns)}) VALUES ({placeholders})",
+                [[row[column] for column in columns] for row in rows],
+            )
+    return path
 
 
 def test_read_only_audit_does_not_change_database(tmp_path: Path) -> None:
@@ -60,11 +89,10 @@ def test_multiple_cluster_is_split_by_actual_model(tmp_path: Path, monkeypatch) 
 
 
 def test_real_p0_batch_is_scoped_split_and_traceable() -> None:
-    package_inputs = ROOT / "inputs/EcoDrive_Sprint12_Technical_Research_Agent_PhaseA_P0_v1.0/inputs"
     result = prepare_phase_a(
-        inventory_path=ROOT / "artifacts/canonical_component_population/research_gap_vde_inventory.csv",
-        p0_groups_path=package_inputs / "p0_research_groups.csv",
-        p0_clusters_path=package_inputs / "p0_technical_clusters.csv",
+        inventory_path=PHASEA_REFERENCE / "research_gap_vde_inventory.csv",
+        p0_groups_path=PHASEA_REFERENCE / "p0_research_groups.csv",
+        p0_clusters_path=PHASEA_REFERENCE / "p0_technical_clusters.csv",
     )
     assert len(result.clusters) == 12
     assert len(result.groups) == 28
@@ -77,18 +105,17 @@ def test_real_p0_batch_is_scoped_split_and_traceable() -> None:
     assert all(task["model"] != "MULTIPLE" for task in result.child_tasks)
 
 
-def test_real_evidence_is_complete_read_only_and_conservative() -> None:
-    package_inputs = ROOT / "inputs/EcoDrive_Sprint12_Technical_Research_Agent_PhaseA_P0_v1.0/inputs"
+def test_real_evidence_is_complete_read_only_and_conservative(tmp_path: Path) -> None:
     result = prepare_phase_a(
-        inventory_path=ROOT / "artifacts/canonical_component_population/research_gap_vde_inventory.csv",
-        p0_groups_path=package_inputs / "p0_research_groups.csv",
-        p0_clusters_path=package_inputs / "p0_technical_clusters.csv",
+        inventory_path=PHASEA_REFERENCE / "research_gap_vde_inventory.csv",
+        p0_groups_path=PHASEA_REFERENCE / "p0_research_groups.csv",
+        p0_clusters_path=PHASEA_REFERENCE / "p0_technical_clusters.csv",
     )
-    db = ROOT / "data/db/staging/eco_drive_canonical_candidate.db"
+    db = _materialize_reference_database(tmp_path / "phasea-reference.db")
     before = file_sha256(db)
     internal, _, complete = extract_internal_roadload_evidence(db_path=db, preparation=result)
     external, _, _ = extract_curated_public_evidence(
-        catalog_path=ROOT / "data/validation/phasea_p0_public_evidence.json",
+        catalog_path=PHASEA_REFERENCE / "phasea_p0_public_evidence.json",
         preparation=result,
     )
     for record in internal + external:

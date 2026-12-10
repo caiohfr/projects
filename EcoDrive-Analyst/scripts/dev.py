@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 from typing import Iterator, Sequence
 
@@ -28,17 +29,18 @@ LOCK_PROFILES = {
 }
 FAST_TESTS = (
     "tests/test_dev_cli_16d.py",
+    "tests/test_dev_cli_16e.py",
     "tests/test_dependency_management_16c.py",
     "tests/test_ml_artifact_integrity_16c.py",
+    "tests/test_ml_artifact_safety_16e.py",
     "tests/test_packaging_16b.py",
+    "tests/test_quality_gate_16e.py",
 )
 RUFF_TARGETS = (
     "app.py",
     "pages",
-    "src/vde_core",
-    "src/vde_app",
-    "capabilities/technical_research",
-    "scripts/dev.py",
+    "src",
+    "scripts",
 )
 CLEAN_TARGETS = {
     "build": ROOT / "build",
@@ -422,6 +424,111 @@ def command_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dependency_pin_command(python: Path) -> list[str | Path]:
+    return [
+        python,
+        ROOT / "scripts" / "verify_dependency_profile.py",
+        "--profile",
+        "dev",
+        "--lock",
+        FULL_LOCK,
+        "--include",
+        "app",
+        "--include",
+        "ml",
+        "--include",
+        "research",
+        "--include",
+        "etl",
+    ]
+
+
+def _gate_result(name: str, commands: Sequence[Sequence[str | Path]]) -> dict[str, object]:
+    return {
+        "name": name,
+        "status": "NOT_RUN",
+        "duration_seconds": 0.0,
+        "commands": [[str(part) for part in command] for command in commands],
+        "exit_code": None,
+    }
+
+
+def _execute_gate(result: dict[str, object], *, env: dict[str, str] | None = None) -> int:
+    started = time.perf_counter()
+    exit_code = 0
+    try:
+        for command in result["commands"]:
+            exit_code = run_command(command, env=env, check=False)
+            if exit_code:
+                break
+    except Exception as exc:
+        print(f"Gate {result['name']} failed before completion: {exc}", file=sys.stderr)
+        exit_code = exc.exit_code if isinstance(exc, DevError) else 1
+    result["duration_seconds"] = round(time.perf_counter() - started, 3)
+    result["exit_code"] = int(exit_code)
+    result["status"] = "PASS" if exit_code == 0 else "FAIL"
+    return int(exit_code)
+
+
+def command_quality_gate(args: argparse.Namespace) -> int:
+    python = selected_python(args, require_venv=True)
+    summary_path = args.summary.expanduser().resolve()
+    runtime_probe = (
+        "import platform,struct,sys; "
+        "raise SystemExit(not (sys.version_info[:2] == (3,11) and "
+        "platform.python_implementation() == 'CPython' and struct.calcsize('P') * 8 == 64))"
+    )
+    ml_reference = "tests/test_ml_artifact_integrity_16c.py::test_committed_artifact_hash_load_and_reference_inference"
+
+    with tempfile.TemporaryDirectory(prefix="ecodrive-quality-build-") as build_temp:
+        build_output = Path(build_temp) / "dist"
+        gates = [
+            _gate_result("supported_runtime", ([python, "-c", runtime_probe],)),
+            _gate_result(
+                "dependency_integrity",
+                ([python, "-m", "pip", "check"], _dependency_pin_command(python)),
+            ),
+            _gate_result("ruff_lint", ([python, "-m", "ruff", "check", *RUFF_TARGETS],)),
+            _gate_result("ruff_format", ([python, "-m", "ruff", "format", "--check", *RUFF_TARGETS],)),
+            _gate_result("full_regression", ([python, "-m", "pytest", "tests", "-q", "--tb=short"],)),
+            _gate_result("canonical_ml_reference", ([python, "-m", "pytest", ml_reference, "-q", "--tb=short"],)),
+            _gate_result(
+                "distribution_build",
+                ([python, "-m", "build", "--no-isolation", "--outdir", build_output],),
+            ),
+            _gate_result(
+                "distribution_inspection",
+                ([python, ROOT / "scripts" / "inspect_distribution_artifacts.py", build_output],),
+            ),
+        ]
+
+        first_failure = 0
+        isolated_env: dict[str, str] | None = None
+        try:
+            for result in gates:
+                if first_failure:
+                    continue
+                print(f"\n== quality-gate: {result['name']} ==", flush=True)
+                if result["name"] == "full_regression":
+                    with isolated_database(python) as isolated_env:
+                        first_failure = _execute_gate(result, env=isolated_env)
+                else:
+                    first_failure = _execute_gate(result)
+        finally:
+            summary = {
+                "schema_version": 1,
+                "overall_status": "PASS" if not first_failure and all(g["status"] == "PASS" for g in gates) else "FAIL",
+                "project_root": str(ROOT),
+                "interpreter": str(python),
+                "gates": gates,
+            }
+            summary_path.parent.mkdir(parents=True, exist_ok=True)
+            summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            print(f"Quality-gate summary: {summary_path}")
+
+    return first_failure or (0 if summary["overall_status"] == "PASS" else 1)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dev.py",
@@ -451,6 +558,13 @@ def build_parser() -> argparse.ArgumentParser:
     lock = subparsers.add_parser("lock", help="Explicitly regenerate selected Windows lock files.")
     lock.add_argument("--profile", choices=(*LOCK_PROFILES, "all"), default="all")
     subparsers.add_parser("verify", help="Run the documented stop-on-failure developer verification sequence.")
+    quality_gate = subparsers.add_parser("quality-gate", help="Run all mandatory release-candidate quality gates.")
+    quality_gate.add_argument(
+        "--summary",
+        type=Path,
+        default=ROOT / "artifacts" / "quality-gate-summary.json",
+        help="Machine-readable JSON result path.",
+    )
     clean = subparsers.add_parser("clean", help="Remove only selected allowlisted generated outputs.")
     clean.add_argument("targets", nargs="+", choices=tuple(CLEAN_TARGETS))
     subparsers.add_parser("help", help="Show this command reference.")
@@ -470,6 +584,7 @@ COMMANDS = {
     "verify-ml": command_verify_ml,
     "lock": command_lock,
     "verify": command_verify,
+    "quality-gate": command_quality_gate,
     "clean": command_clean,
 }
 

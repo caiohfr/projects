@@ -38,6 +38,7 @@ class DevCli16DTests(unittest.TestCase):
             "verify-ml",
             "lock",
             "verify",
+            "quality-gate",
             "clean",
             "help",
         )

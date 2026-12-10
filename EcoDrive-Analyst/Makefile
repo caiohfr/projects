@@ -1,7 +1,7 @@
 PYTHON ?= python3
 DEV := $(PYTHON) scripts/dev.py
 
-.PHONY: help setup doctor run test test-fast lint format-check build verify-artifacts verify-ml lock verify clean
+.PHONY: help setup doctor run test test-fast lint format-check build verify-artifacts verify-ml lock verify quality-gate clean
 
 help:
 	$(DEV) help
@@ -41,6 +41,9 @@ lock:
 
 verify:
 	$(DEV) --venv .venv verify
+
+quality-gate:
+	$(DEV) --venv .venv quality-gate
 
 clean:
 	$(DEV) clean build dist egg-info pytest-cache

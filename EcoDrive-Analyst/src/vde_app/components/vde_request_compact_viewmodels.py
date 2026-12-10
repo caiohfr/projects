@@ -1171,7 +1171,7 @@ def _baseline_correction_entries_for_domain(state: dict, domain: str, unit_syste
     baseline = dict(normalized.get("baseline") or {})
     printed = dict(baseline.get("printed") or {})
     effective = dict(baseline.get("effective") or {})
-    corrections = dict(baseline.get("corrections") or {})
+    _ = dict(baseline.get("corrections") or {})
     target_label = DOMAIN_LABELS.get(domain, str(domain or "").replace("_", " ").title())
     entries = []
     field_keys = [

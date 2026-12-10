@@ -450,8 +450,8 @@ def final_provenance_rows(rows: Sequence[Mapping[str, Any]], targeted_ids: set[s
 def make_summary(report: Mapping[str, Any], before_rows: Sequence[Mapping[str, Any]], after_rows: Sequence[Mapping[str, Any]]) -> str:
     before_reviews = Counter(row.get("review_flag") for row in before_rows)
     after_reviews = Counter(row.get("review_flag") for row in after_rows)
-    before_coverage = coverage_counts(before_rows)
-    after_coverage = coverage_counts(after_rows)
+    coverage_counts(before_rows)
+    coverage_counts(after_rows)
     matrix = provenance_matrix(after_rows)
     lines = [
         "# Components Research v0.6 — Final Cross-OEM Sparse Enrichment", "",
@@ -476,11 +476,11 @@ def make_summary(report: Mapping[str, Any], before_rows: Sequence[Mapping[str, A
         f"- Model extraction calls/escalations: **{report['calls']} / 0**.",
         f"- Materially enriched applications: **{report['material']}**; fields added: **{report['fields_added']}**; fields added per 100 searches: **{report['fields_per_100']:.2f}**.",
         "", "## Safety and closure", "",
-        f"- Golden source injection used: **NO**; benchmark-only source fixtures disabled at runtime.",
+        "- Golden source injection used: **NO**; benchmark-only source fixtures disabled at runtime.",
         f"- RULE_ESTIMATED technical values before/after: **{report['rule_estimated_before']} / {report['rule_estimated_after']}**; no new rule estimate introduced.",
         f"- BMW frozen benchmark unchanged: **{'YES' if report['bmw_ok'] else 'NO'}**.",
         f"- Canonical DB hashes unchanged: **{'YES' if report['db_ok'] else 'NO'}**.",
-        f"- Remaining sparse applications are explicitly handed to Estimation Methodology v1.",
+        "- Remaining sparse applications are explicitly handed to Estimation Methodology v1.",
         "", "## Required status block", "", "```ini",
         status_block(report), "```", "",
     ])

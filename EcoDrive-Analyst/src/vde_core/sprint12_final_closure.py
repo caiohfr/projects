@@ -4,9 +4,9 @@ import csv
 import hashlib
 import json
 import sqlite3
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 
 EXPECTED_FINAL_SHA256 = "8AFAC44888388452E9EBF85F8162B2BFA233DFCC74AC3C924339F235A0EA0330"

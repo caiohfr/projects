@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import closing
 from datetime import datetime, timezone
 from itertools import chain
 import json

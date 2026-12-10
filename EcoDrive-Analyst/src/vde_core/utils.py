@@ -27,7 +27,8 @@ def epa_combined_cons_l100(city_l100: float, hwy_l100: float) -> float:
     return 0.55*city_l100 + 0.45*hwy_l100
 
 def load_tire_catalog(csv_path: str):
-    import pandas as pd, math
+    import pandas as pd
+    import math
 
     # lê CSV simples; usa vírgula como decimal se houver
     df = pd.read_csv(csv_path, encoding="utf-8", engine="python")

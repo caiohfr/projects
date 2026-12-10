@@ -18,7 +18,6 @@ from src.vde_core.component_minor_buildup_pilot import (
     DEFAULT_ARCHITECTURE_TARGETS,
     FINE_DOMAINS,
     QA_SPEEDS_KPH,
-    Reference,
     _curve,
     _git_metadata,
     _read_only,
@@ -31,9 +30,7 @@ from src.vde_core.component_minor_buildup_pilot import (
     load_tire_references,
 )
 from src.vde_core.component_minor_buildup_refinement import (
-    APPLICATION_ENVELOPES,
     ApplicabilityReference,
-    MAX_SYNTHETIC_OVERSHOOT_PCT,
     _metrics as refinement_metrics,
     classify_closure,
     enrich_applicability,

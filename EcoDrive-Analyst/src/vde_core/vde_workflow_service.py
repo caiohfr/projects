@@ -85,7 +85,6 @@ def _is_component_build_up_mode(mode: Any) -> bool:
 def _uses_component_build_up(data: dict[str, Any], *, baseline_id: Any = None) -> bool:
     source_ui = _clean_text(data.get("abc_total_source_ui"), "", upper=True) or ""
     mode = data.get("mode")
-    from_delta = _clean_text(data.get("from_delta"), "", upper=True) or ""
 
     if source_ui in {
         "COMPONENT BUILD-UP",
@@ -251,7 +250,6 @@ def resolve_mass_setup(payload: dict, baseline_row: dict | None = None) -> tuple
 def _align_epa_mass_rule_payload(payload: dict[str, Any]) -> dict[str, Any]:
     data = dict(payload or {})
     legislation = _clean_text(data.get("legislation"), "", upper=True) or ""
-    test_mass_basis = _clean_text(data.get("test_mass_basis"), "", upper=True) or ""
     mass_intention = _clean_text(data.get("mass_intention"), "", upper=True) or ""
     if legislation != "EPA":
         return data
@@ -363,8 +361,6 @@ def _resolve_initial_abc_total(payload: dict, baseline_row: dict, components: li
 def _build_components_from_ctx(ctx: dict) -> dict[str, Any]:
     data = dict(ctx or {})
     components: dict[str, Any] = {}
-    mode = _clean_text(data.get("mode"), "", upper=True) or ""
-    from_delta = _clean_text(data.get("from_delta"), "", upper=True) or ""
     use_component_build_up = _uses_component_build_up(data)
     tire_mode = _clean_text(data.get("component_mode_tires"), "", upper=False) or ""
     aero_mode = _clean_text(data.get("component_mode_aerodynamics"), "", upper=False) or ""

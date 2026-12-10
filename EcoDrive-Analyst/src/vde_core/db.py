@@ -813,13 +813,13 @@ def fetchall(sql: str, params=()):
 #        dÃ¡ para adicionar no ensure_db() depois, com CREATE TRIGGER/VIEW.
 # -----------------------------------------------------------------------------
 # --- Utils genÃ©ricos para consultas dinÃ¢micas (cole no db.py) ---
-import pandas as _pd
-
 def df_query(sql: str, params=()):
     """SELECT -> DataFrame (Ãºtil no Streamlit)."""
+    import pandas as pd
+
     ensure_db()
     with _con() as con:
-        return _pd.read_sql_query(sql, con, params=params)
+        return pd.read_sql_query(sql, con, params=params)
 
 def table_columns(table: str) -> list[str]:
     """Lista as colunas de uma tabela usando PRAGMA table_info."""
@@ -923,14 +923,8 @@ def update_row(table: str, row_id: int, updates: dict) -> None:
         vals = list(updates.values()) + [row_id]
         con.execute(f'UPDATE "{table}" SET {set_clause} WHERE id=?', vals)
 
-# --- Dangerous helpers: truncate or delete the DB file -----------------------
-import os
-
 # --- Dangerous helpers (explicit db_path): truncate or delete the DB file ----
-import os
-from typing import Union
-
-PathLike = Union[str, os.PathLike]
+PathLike = str | os.PathLike
 
 def truncate_db(db_path: PathLike, *, legacy_fixture: bool = False) -> None:
     """

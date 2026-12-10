@@ -751,8 +751,8 @@ def duplicate_component(
     if current is None:
         raise ValueError(f"Component '{component_id}' was not found in the {domain_key} repository.")
     payload = deepcopy(current)
-    for field in ("id", "created_at", "updated_at"):
-        payload.pop(field, None)
+    for field_name in ("id", "created_at", "updated_at"):
+        payload.pop(field_name, None)
     payload["component_id"] = component_code or _next_duplicate_code(domain_key, current["component_id"])
     payload["component_code"] = payload["component_id"]
     payload["record_status"] = "ACTIVE"

@@ -7,7 +7,7 @@ import streamlit as st
 from src.vde_core.component_repositories import component_repository_signature, load_component_repository
 from src.vde_core.db import current_db_path
 from src.vde_core.repositories import fetch_vde_all_rows, fetch_vde_by_id
-from src.vde_core.tire_roadload_service import get_tire_by_code, get_tire_by_id, search_tire_roadload
+from src.vde_core.tire_roadload_service import search_tire_roadload
 from src.vde_core.vde_request_contract import is_blank
 
 

@@ -24,7 +24,6 @@ from src.vde_core.component_enrichment_pass1 import (
     _load_population,
     execute_pass1,
     file_sha256,
-    inventory,
     route_architecture,
 )
 from src.vde_core.component_minor_buildup_pilot import (
@@ -33,7 +32,6 @@ from src.vde_core.component_minor_buildup_pilot import (
     load_resolved_population,
     load_tire_references,
 )
-from src.vde_core.component_minor_buildup_refinement import enrich_applicability
 from src.vde_core.component_physics_vector_search import load_all_component_references
 from src.vde_core.component_reference_discrimination import (
     _build_all_pools,

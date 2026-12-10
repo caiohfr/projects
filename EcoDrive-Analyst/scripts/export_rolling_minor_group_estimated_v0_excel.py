@@ -4,13 +4,12 @@ import argparse
 import csv
 from datetime import datetime, timezone
 import hashlib
-from itertools import chain
 import json
 from pathlib import Path
 import sqlite3
 import sys
 import tempfile
-from typing import Iterable, Iterator, Sequence
+from typing import Iterator, Sequence
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

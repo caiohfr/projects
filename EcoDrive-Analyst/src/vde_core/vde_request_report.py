@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from copy import deepcopy
 from datetime import datetime, timezone
 import html
@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 import re
 from zipfile import ZIP_DEFLATED, ZipFile
-from xml.etree import ElementTree as ET
 
 from src.vde_core.vde_request_contract import FIELD_KEY_ALIASES, VDE_REQUEST_SCHEMA_VERSION, is_blank
 from src.vde_core.vde_request_preview import build_validation_summary

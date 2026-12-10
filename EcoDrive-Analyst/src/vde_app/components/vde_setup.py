@@ -60,7 +60,6 @@ from src.vde_core.vde_request_parser import (
     validate_vde_request_workbook,
 )
 from src.vde_core.vde_request_preview import (
-    build_component_action_rows,
     build_proposal_preview_model,
     build_request_audit_rows,
     build_request_comparison_rows,
@@ -94,7 +93,6 @@ from src.vde_core.vde_request_template import (
 from src.vde_core.vde_workbook_v21 import (
     build_v21_save_plan,
     resolve_v21_workbook as resolve_v21_workbook_model,
-    resolve_v21_delta_scalar,
     resolve_v21_delta_triplet,
     resolve_v21_reference_triplet,
     resolve_v21_reference_value,
@@ -1121,7 +1119,7 @@ def _default_mass_profile(snapshot: dict) -> str:
 def _resolve_enabled_mass_profile(editor_df: pd.DataFrame, *, default_profile: str) -> str:
     if editor_df is None or editor_df.empty:
         return default_profile
-    enabled_rows = editor_df[editor_df["enabled"] == True]
+    enabled_rows = editor_df[editor_df["enabled"].fillna(False).astype(bool)]
     if enabled_rows.empty:
         return default_profile
     return str(enabled_rows.iloc[-1]["profile"])
@@ -1922,7 +1920,7 @@ def _build_scenario_workbook_audit_df(ctx: dict) -> pd.DataFrame:
     active_column = str(ctx.get("scenario_workbook_active_column") or "walked_1")
     columns = _ensure_scenario_workbook_state(ctx)
     source_id = str((columns.get(active_column) or {}).get("walk_from") or "baseline")
-    source_state = _resolve_scenario_workbook_state(ctx, source_id)
+    _ = _resolve_scenario_workbook_state(ctx, source_id)
     effective_state = _resolve_scenario_workbook_state(ctx, active_column)
     direct = dict((columns.get(active_column) or {}).get("direct") or {})
     audit_fields = [
@@ -7580,7 +7578,6 @@ def _v2_build_field_oriented_editor_df(specs: list[dict]) -> pd.DataFrame:
 def _v2_apply_field_oriented_editor_df(editor_df: pd.DataFrame, specs: list[dict], *, scenario_workbook: bool = False) -> None:
     state = _v2_state()
     columns = dict(state.get("columns") or {})
-    valid_columns = set(_v2_column_ids(state))
     metadata = dict(state.get("metadata") or {})
     rows = list(state.get("rows") or [])
     spec_map = {str(spec["label"]): spec for spec in specs}
@@ -7927,7 +7924,6 @@ def _v2_apply_single_field_value(section_key: str, scenario_key: str, field_id: 
         return
     state = _v2_state()
     columns = dict(state.get("columns") or {})
-    valid_columns = set(_v2_column_ids(state))
     metadata = dict(state.get("metadata") or {})
     rows = list(state.get("rows") or [])
     column = dict(columns.get(scenario_key) or {})
@@ -8035,7 +8031,7 @@ def _v2_apply_single_field_value(section_key: str, scenario_key: str, field_id: 
 
 def _v2_render_light_editor_panel(section_key: str, specs: list[dict]) -> None:
     st.caption("Edit selected field")
-    state = _v2_state()
+    _ = _v2_state()
     scenario_labels = _v2_workbook_column_names()
     scenario_options = list(scenario_labels.keys())
     current_scenario = str(st.session_state.get(f"v2_{section_key}_scenario", "baseline"))
@@ -9812,6 +9808,13 @@ def _v21_component_group_domains(group_key: str) -> list[str]:
     return ["mass", "aero"] if str(group_key or "") == "mass_aero" else []
 
 
+def _v21_component_group_for_domain(domain: str) -> str:
+    for item in _v21_component_group_specs():
+        if domain in list(item.get("domains") or []):
+            return str(item["key"])
+    return "mass_aero"
+
+
 def _v21_component_group_status(group_key: str, state: dict | None = None) -> tuple[str, str, int]:
     state = state or _v2_state()
     resolved = _v21_resolved_workbook_model(state)
@@ -10806,7 +10809,6 @@ VDE_WORKBOOK_V21_DETAIL_NOTES = {
     "baseline_CdA": "Baseline/reference CdA",
     "new_CdA": "Calculated for delta modes; direct input for absolute modes",
     "Cd_display": "Calculated display value",
-    "mass_kg": "Base / curb mass [kg]",
     "inertia_class": "EPA ETW / TWC [kg]",
     "test_mass_kg": "Resolved VDE test mass [kg]",
     "test_mass_basis": "Resolved test mass basis",
@@ -10954,7 +10956,7 @@ def _v21_apply_printed_overrides_to_effective(effective: dict, state: dict | Non
     bucket = _v21_baseline_printed_override_bucket(state)
     if not bucket:
         return effective
-    spec_map = _v2_field_spec_map()
+    _ = _v2_field_spec_map()
     for scope, scope_bucket in dict(bucket or {}).items():
         domain_key = None if scope == V21_BASELINE_PRINTED_GLOBAL_SCOPE else str(scope)
         for field_id, raw_value in dict(scope_bucket or {}).items():
@@ -13747,13 +13749,13 @@ def _v21_apply_imported_request_state() -> None:
     if target:
         pending_state["proposal_target"] = target
     if domain:
-        pending_state["v21_component_group"] = _COMPONENT_GROUP_BY_DOMAIN.get(domain, "mass_aero")
+        pending_state["v21_component_group"] = _v21_component_group_for_domain(domain)
     _v2_set_state(pending_state)
     if target:
         st.session_state["v21_detail_target"] = target
     if domain:
         st.session_state["v21_detail_domain"] = domain
-        st.session_state["v21_component_group"] = _COMPONENT_GROUP_BY_DOMAIN.get(domain, "mass_aero")
+        st.session_state["v21_component_group"] = _v21_component_group_for_domain(domain)
     if baseline_reference.get("association_required"):
         st.session_state["v21_flash_message"] = "Imported PPE Request applied. Associate a valid baseline before Preview & Save."
     else:

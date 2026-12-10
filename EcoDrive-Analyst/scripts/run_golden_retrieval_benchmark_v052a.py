@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-import csv
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -11,7 +9,7 @@ import re
 import statistics
 import sys
 import time
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -19,7 +17,7 @@ if str(ROOT) not in sys.path:
 
 from capabilities.technical_research import live_runtime  # noqa: E402
 from capabilities.technical_research.contracts import (  # noqa: E402
-    EvidenceClaim, FetchedDocument, SourceDecision, SourceRecord, SourceTier,
+    FetchedDocument, SourceRecord, SourceTier,
 )
 from capabilities.technical_research.core.source_classifier import source_with_classification  # noqa: E402
 from capabilities.technical_research.cross_oem_v05 import file_sha256, present  # noqa: E402
@@ -27,7 +25,7 @@ from capabilities.technical_research.cross_oem_v051 import (  # noqa: E402
     CrossOemPragmaticSourcePolicy, request_for_sample,
 )
 from capabilities.technical_research.golden_retrieval_v052 import (  # noqa: E402
-    USEFUL_FIELDS, architecture_error_count, source_discovery_priority,
+    architecture_error_count, source_discovery_priority,
     source_is_official, source_is_trusted_secondary,
 )
 from capabilities.technical_research.golden_retrieval_v052a import (  # noqa: E402
@@ -39,8 +37,7 @@ from capabilities.technical_research.golden_retrieval_v052a import (  # noqa: E4
 from capabilities.technical_research.tools.attachment_discovery import discover_technical_attachments  # noqa: E402
 from scripts.run_golden_retrieval_benchmark_v052 import (  # noqa: E402
     DEFAULT_BASELINE, DEFAULT_SAMPLE, FROZEN_BMW, FROZEN_BMW_SHA256,
-    DB_PATHS, _dedupe_evidence, _extract_source, _technical,
-    _trusted_secondary, build_golden_set, db_hashes, read_csv, write_csv,
+    _dedupe_evidence, _extract_source, _trusted_secondary, build_golden_set, db_hashes, read_csv, write_csv,
 )
 
 
@@ -536,7 +533,7 @@ def _baseline_v051(case_ids: set[str]) -> dict[str, Any]:
 
 
 def _baseline_v052() -> dict[str, Any]:
-    rows = read_csv(V052_OUTPUT / "GOLDEN_RETRIEVAL_RESULTS_V052.csv")
+    read_csv(V052_OUTPUT / "GOLDEN_RETRIEVAL_RESULTS_V052.csv")
     metrics = json.loads((V052_OUTPUT / "RUN_METRICS_V052.json").read_text(encoding="utf-8"))
     return {
         "searches": metrics.get("searches", 0), "median": metrics.get("median_searches", 0),

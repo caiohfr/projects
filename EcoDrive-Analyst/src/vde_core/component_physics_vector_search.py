@@ -40,7 +40,6 @@ from src.vde_core.component_vector_search import (
     _reference_score,
     _reference_vector,
     build_candidate_pools,
-    generate_axle_pool,
     load_historical_tire_evidence,
 )
 

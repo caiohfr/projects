@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 import math
-import os
 from pathlib import Path
 import sqlite3
 import time
@@ -54,12 +53,9 @@ from src.vde_app.components.vde_request_domain_editors import (
     field_meta,
     field_schema,
     friendly_message,
-    is_field_editable,
-    is_field_editable_with_inputs,
     proposal_is_not_used,
     proposal_status_label,
     resolve_domain_display,
-    rows_for_active_domain,
     sanitize_domain_inputs,
 )
 from src.vde_app.components.vde_request_lookup import (
@@ -115,11 +111,8 @@ from src.vde_core.vde_request_compact_state import (
     apply_v22_proposal_metadata,
     apply_v22_proposal_matrix,
     build_v22_canonical_request_draft,
-    create_v22_state,
-    mark_v22_preview_stale,
     normalize_v22_state,
     proposal_type_labels_by_domain,
-    remove_v22_proposal,
     resolve_v22_baseline_mass_review,
     resolve_v22_effective_baseline,
     resolve_v22_metadata_contexts,

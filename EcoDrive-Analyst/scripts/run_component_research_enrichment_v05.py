@@ -14,7 +14,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from capabilities.technical_research.cross_oem_v05 import (  # noqa: E402
-    NUMERIC_FIELDS,
     OEM_GROUPS,
     PROVENANCE_ORDER,
     SAMPLE_FIELDS,

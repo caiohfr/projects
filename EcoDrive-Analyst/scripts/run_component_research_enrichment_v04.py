@@ -27,7 +27,6 @@ from capabilities.technical_research.contracts import (  # noqa: E402
 from capabilities.technical_research.core import normalize_transmission_type  # noqa: E402
 from capabilities.technical_research.pragmatic_enrichment import (  # noqa: E402
     PragmaticStatus,
-    ResearchedSelection,
     ValueProvenance,
     flat_text,
     selections_for_application,
@@ -450,7 +449,8 @@ def run(
     } - researched_fields
     all_apps = {row["vehicle_application"] for row in enrichment_rows}
     completely_unknown = all_apps - researched_fields - rules_only
-    count = lambda field: sum(_present(row[field]) and row[f"{field}_provenance"] in {ValueProvenance.RESEARCHED.value, ValueProvenance.CALCULATED.value} for row in enrichment_rows)
+    def count(field):
+        return sum(_present(row[field]) and row[f"{field}_provenance"] in {ValueProvenance.RESEARCHED.value, ValueProvenance.CALCULATED.value} for row in enrichment_rows)
     metrics = {
         "vehicles_total": len(enrichment_rows),
         "transmission_exact_found": statuses[PragmaticStatus.FOUND_EXACT.value],

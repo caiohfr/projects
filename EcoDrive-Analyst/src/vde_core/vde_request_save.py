@@ -820,7 +820,7 @@ def execute_vde_request_save_plan(save_plan, repositories=None, services=None) -
         con.execute("PRAGMA foreign_keys = ON")
         con.execute("BEGIN")
         try:
-            baseline_reference = _baseline_reference_snapshot({"baseline": {"effective": {}}})
+            _ = _baseline_reference_snapshot({"baseline": {"effective": {}}})
             baseline_id = None
             if list(plan.get("baseline_update_requests") or []):
                 first_row = next(iter(plan.get("proposals_to_save") or []), {})

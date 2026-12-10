@@ -210,8 +210,9 @@ def show_summary_plots(df: pd.DataFrame):
         return
     try:
         import plotly.express as px
-        df_bev = df[(df["is_bev"] == True) & df["energy_Wh_per_km"].notna()]
-        df_ice = df[(df["is_bev"] == False) & df["fuel_l_per_100km"].notna()]
+        is_bev = df["is_bev"].fillna(False).astype(bool)
+        df_bev = df[is_bev & df["energy_Wh_per_km"].notna()]
+        df_ice = df[(~is_bev) & df["fuel_l_per_100km"].notna()]
         if not df_bev.empty:
             st.markdown("**BEV: Energy [Wh/km] vs VDE_NET [MJ/km]**")
             fig1 = px.scatter(
@@ -287,7 +288,7 @@ def build_scatter_from_fuel(df_fuel: pd.DataFrame) -> pd.DataFrame:
     if cur_id is not None and "vde_id" in df.columns:
         df["is_current"] = (df["vde_id"].astype("Int64") == int(cur_id))
         # sobrescreve o grupo de cor para destacar no plot
-        df.loc[df["is_current"] == True, "color_group"] = "★ Current VDE"
+        df.loc[df["is_current"].fillna(False).astype(bool), "color_group"] = "★ Current VDE"
     else:
         df["is_current"] = False
     # <<< ADD
@@ -343,11 +344,15 @@ def plot_scatter_with_overlays(
         st.info("No data for the selected filters.")
         return
     import plotly.express as px
-    import plotly.graph_objects as go
 
     # separa BEV vs ICE/MxHEV
-    df_bev = df[(df.get("is_bev", False) == True) & df["energy_Wh_per_km"].notna()]
-    df_ice = df[(df.get("is_bev", False) == False) & df["fuel_l_per_100km"].notna()]
+    is_bev = df.get("is_bev", False)
+    if hasattr(is_bev, "fillna"):
+        is_bev = is_bev.fillna(False).astype(bool)
+    else:
+        is_bev = pd.Series(False, index=df.index)
+    df_bev = df[is_bev & df["energy_Wh_per_km"].notna()]
+    df_ice = df[(~is_bev) & df["fuel_l_per_100km"].notna()]
     # >>> ADD: se o contexto/regressão for BEV, mostra só BEV; senão, só combustão
     if str(electrification or "").upper() == "BEV":
         df_ice = df_ice.iloc[0:0]   # esvazia combustão
@@ -362,7 +367,12 @@ def plot_scatter_with_overlays(
             color="color_group", hover_data=["make","model","year","vehicle_class"]
         )
         # >>> ADD: trace destacado para o VDE atual (se existir)
-        cur = df_bev[df_bev.get("is_current", False) == True]
+        current_mask = df_bev.get("is_current", False)
+        if hasattr(current_mask, "fillna"):
+            current_mask = current_mask.fillna(False).astype(bool)
+        else:
+            current_mask = pd.Series(False, index=df_bev.index)
+        cur = df_bev[current_mask]
         if not cur.empty:
             fig.add_scatter(
                 x=cur["vde_net_mj_per_km"], y=cur["energy_Wh_per_km"],
@@ -385,7 +395,12 @@ def plot_scatter_with_overlays(
             color="color_group", hover_data=["make","model","year","engine_size_l","trans_topology"]
         )
         # >>> ADD: trace destacado para o VDE atual (se existir)
-        cur = df_ice[df_ice.get("is_current", False) == True]
+        current_mask = df_ice.get("is_current", False)
+        if hasattr(current_mask, "fillna"):
+            current_mask = current_mask.fillna(False).astype(bool)
+        else:
+            current_mask = pd.Series(False, index=df_ice.index)
+        cur = df_ice[current_mask]
         if not cur.empty:
             fig.add_scatter(
                 x=cur["vde_net_mj_per_km"], y=cur["fuel_l_per_100km"],

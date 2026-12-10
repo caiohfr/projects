@@ -9,12 +9,10 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import csv
 from hashlib import sha256
 import json
 import math
 from pathlib import Path
-import sqlite3
 from typing import Any, Iterable
 
 from src.vde_core.component_enrichment_pass1 import file_sha256

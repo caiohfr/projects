@@ -310,7 +310,7 @@ def _render_add_form(entity: EntityType, *, component_domain: str | None) -> Non
 
 
 def _render_create_fields(entity: EntityType) -> dict:
-    defaults = _CREATE_DEFAULTS[entity]
+    _ = _CREATE_DEFAULTS[entity]
     if entity is EntityType.VDE:
         cols = st.columns(2)
         return {

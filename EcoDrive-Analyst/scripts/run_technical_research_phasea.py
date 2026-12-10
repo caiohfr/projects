@@ -11,8 +11,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.vde_core.technical_research_phasea import (
-    initial_cluster_status,
-    initial_group_status,
     apply_combined_results,
     extract_internal_roadload_evidence,
     extract_curated_public_evidence,

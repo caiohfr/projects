@@ -118,7 +118,7 @@ def compare_values(expected,actual, path="$", abs_tol=1e-9, rel_tol=1e-9):
             for i,(a,b) in enumerate(zip(expected,actual)):
                 failures.extend(compare_values(a,b,f"{path}[{i}]",abs_tol,rel_tol))
     elif isinstance(expected,bool) or isinstance(actual,bool):
-        if type(expected)!=type(actual) or expected!=actual:failures.append(f"{path}: {expected!r} != {actual!r}")
+        if type(expected) is not type(actual) or expected!=actual:failures.append(f"{path}: {expected!r} != {actual!r}")
     elif isinstance(expected,(int,float)) and isinstance(actual,(int,float)):
         if not (math.isfinite(float(expected)) and math.isfinite(float(actual)) and math.isclose(expected,actual,rel_tol=rel_tol,abs_tol=abs_tol)):
             failures.append(f"{path}: {expected!r} != {actual!r}")

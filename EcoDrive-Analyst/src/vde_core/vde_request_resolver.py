@@ -15,7 +15,7 @@ from src.vde_core.cycles import use_standard_cycle
 from src.vde_core.vde_not_used_modes import is_not_used_proposal
 from src.vde_core.roadload import cdA_to_C
 from src.vde_core.vde_mass_proposal_resolver import resolve_mass_proposal
-from src.vde_core.vde_request_contract import is_blank, normalize_domain, resolve_effective_baseline
+from src.vde_core.vde_request_contract import is_blank, resolve_effective_baseline
 from src.vde_core.vde_tire_modes import tire_resolver_inputs_from_details
 from src.vde_core.vde_tire_proposal_resolver import resolve_tire_proposal
 from src.vde_core.vde_workflow_service import build_vde_setup_preview

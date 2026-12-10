@@ -354,7 +354,7 @@ def apply_internal_results(
             "status_reason": "INTERNAL_TARGET_SET_TEST_IDENTITY_RECOVERED" if positive else "EXTERNAL_RESEARCH_NOT_YET_EXECUTED",
             "internal_evidence_record_count": positive,
         })
-    task_by_id = {task["child_task_id"]: task for task in tasks}
+    _ = {task["child_task_id"]: task for task in tasks}
     evidence_tasks_by_group: dict[str, set[str]] = defaultdict(set)
     for item in evidence:
         evidence_tasks_by_group[item["research_group_id"]].add(item["child_task_id"])

@@ -32,7 +32,6 @@ from src.vde_core.quick_scenario import (
     ReferencePressureProvenance,
     ScalarChange,
     ScalarChangeMode,
-    TechDeltaAssumption,
     TirePressureDelta,
     TireQuickChange,
     TireSource,

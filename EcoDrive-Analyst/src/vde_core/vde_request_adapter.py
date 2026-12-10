@@ -191,7 +191,7 @@ def _build_domain_proposal(proposal: dict, domain_request: dict) -> dict | None:
     proposal_type = str(domain_request.get("proposal_type") or "").strip().upper()
     normalized = dict(domain_request.get("normalized_proposal") or {})
     selection_mode = str(domain_request.get("selection_mode") or normalized.get("selection_mode") or "").strip()
-    normalized_selection_mode = selection_mode.replace("_", " ").strip().lower()
+    _ = selection_mode.replace("_", " ").strip().lower()
     if not proposal_type and not is_blank(raw_type):
         proposal_type = _IMPORT_PLACEHOLDER_TYPES.get(normalize_domain(domain_request.get("domain")), "IMPORTED_REVIEW")
     if not proposal_type:

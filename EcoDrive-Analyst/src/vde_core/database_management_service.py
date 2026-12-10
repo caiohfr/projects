@@ -7,7 +7,6 @@ from uuid import uuid4
 
 from src.vde_core import db as db_module
 from src.vde_core.component_repositories import (
-    _CANONICAL_STORAGE_FIELDS,
     _canonical_db_row_to_component,
     _component_to_storage,
     _db_row_to_component,

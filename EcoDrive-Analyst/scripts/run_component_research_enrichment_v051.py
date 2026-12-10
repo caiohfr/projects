@@ -15,7 +15,6 @@ if str(ROOT) not in sys.path:
 
 from capabilities.technical_research import live_runtime, research_technical_component  # noqa: E402
 from capabilities.technical_research.cross_oem_v05 import (  # noqa: E402
-    NUMERIC_FIELDS,
     OEM_GROUPS,
     PROVENANCE_ORDER,
     SAMPLE_FIELDS,

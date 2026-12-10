@@ -329,7 +329,6 @@ def generate_investigation_hints(
     metrics = {row["metric"]: row for row in peer_summary.get("metrics") or []}
 
     fuel_row = metrics.get("fuel_l_per_100km")
-    energy_row = metrics.get("energy_Wh_per_km")
     vde_net_row = metrics.get("vde_net_mj_per_km")
     vde_total_row = metrics.get("vde_total_mj_per_km")
     urban_fuel = metrics.get("fuel_ftp75_l_per_100km")

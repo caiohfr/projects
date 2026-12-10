@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import copy
 import html
-import json
 from typing import Any, Dict, Optional
 
 import pandas as pd
@@ -12,7 +11,7 @@ from src.vde_app.derivatives import build_min_payload, enrich_with_derivatives
 from src.vde_app.plots import build_scatter_from_fuel, plot_scatter_with_overlays
 from src.vde_app.units import format_quantity, normalize_unit_system, unit_label
 from src.vde_core.estimate_confidence import build_estimate_confidence_summary
-from src.vde_core.fuel_energy import GCO2_PER_L, LHV_MJ_PER_L, MJ_TO_Wh
+from src.vde_core.fuel_energy import GCO2_PER_L, LHV_MJ_PER_L
 from src.vde_core.fuel_estimation import (
     FuelEstimateRequest,
     build_fuel_scenario_save_payload,
@@ -54,10 +53,8 @@ from src.vde_core.technology_delta import (
 )
 from src.vde_core.technology_delta import apply_delta_stack_to_baseline as _canonical_apply_delta_stack_to_baseline
 from src.vde_core.technology_delta import delta_status_counts as _delta_status_counts
-from src.vde_core.technology_delta import maturity_rank as _maturity_rank
 from src.vde_core.technology_delta import normalize_delta_effect_basis as _normalize_delta_effect_basis
 from src.vde_core.technology_delta import normalize_technology_delta as _normalize_technology_delta
-from src.vde_core.technology_delta import proposal_confidence_label as _proposal_confidence_label
 from src.vde_core.vde_setup_service import load_baselines_df, to_float
 
 PWT_ESTIMATION_METHODS = [
@@ -3151,7 +3148,7 @@ def render_powertrain_scenario_bench(vde_id: int, vde_row: dict) -> None:
     assumptions = dict((result.assumptions if result else {}) or {})
     confidence_summary = dict(assumptions.get("confidence_summary") or {})
     pse_summary = dict(assumptions.get("pse_summary") or {})
-    energy_values = dict(snapshot.get("energy_values") or {})
+    _ = dict(snapshot.get("energy_values") or {})
     readiness = dict(draft.get("feature_readiness") or {})
     reference_summary = dict(draft.get("powertrain_reference") or {})
     proposal_summary = dict(draft.get("proposal_result") or {})
@@ -3181,9 +3178,8 @@ def render_powertrain_scenario_bench(vde_id: int, vde_row: dict) -> None:
     delta_status = "Registered only" if delta_counts.get("applied", 0) == 0 and len(draft.get("technology_deltas") or []) > 0 else ("Draft" if delta_counts.get("applied", 0) > 0 else "Locked" if confirmed_method is None else "Pending")
     final_status = "Ready" if final_result_value != "Proposal pending" else "Pending"
     save_status = "Ready" if final_result_value != "Proposal pending" else "Not ready"
-    peer_quality = dict(assumptions.get("peer_group_quality") or {})
+    _ = dict(assumptions.get("peer_group_quality") or {})
     confidence_value = str(proposal_summary.get("confidence") or _confidence_preview_label(result, confidence_summary, assumptions)).replace("_", " ").title()
-    confidence_status = "OK" if confidence_value in {"Pre-check OK", "Guidance available"} else confidence_value
     delta_value_text = "No delta"
     delta_detail = "Proposal equals baseline"
     if lead_delta is not None:
@@ -3289,7 +3285,8 @@ def render_powertrain_scenario_bench(vde_id: int, vde_row: dict) -> None:
 
 
 def filters_bar(vde_id: int, electrification: str, key_ns: str = "fb", *, allow_current_vehicle_scope: bool = True) -> Dict[str, Any]:
-    k = lambda name: f"{key_ns}_{name}"
+    def k(name):
+        return f"{key_ns}_{name}"
     st.markdown("### Filters")
     c1, c2, c3, c4, c5 = st.columns([1.1, 1.1, 1.1, 1.1, 1])
 
@@ -3355,7 +3352,8 @@ def filters_bar(vde_id: int, electrification: str, key_ns: str = "fb", *, allow_
     if make_choice != "(all)":
         filters["make"] = make_choice
 
-    hp_to_kw = lambda hp: float(hp) / 1.34102209
+    def hp_to_kw(hp):
+        return float(hp) / 1.34102209
     pmap = {
         "<=150 HP": (None, 150),
         "151-300 HP": (151, 300),
@@ -4059,7 +4057,7 @@ def render_powertrain_conversion_workspace(vde_id: int, vde_row: dict) -> Dict[s
         )
         confirmed_result = run_fuel_estimation(confirmed_request) if confirmed_request is not None else None
     confirmed_pse_summary: dict[str, Any] = dict((confirmed_result.assumptions if confirmed_result else {}).get("pse_summary") or {})
-    recommended_method = _preferred_pwt_setup_method(vde_id, vde_row, ctx)
+    _ = _preferred_pwt_setup_method(vde_id, vde_row, ctx)
     confidence_reason = _confidence_reason_label(
         readiness=readiness,
         active_method=active_method,
@@ -4120,7 +4118,7 @@ def render_technology_proposal_workspace(vde_id: int, vde_row: dict) -> None:
     baseline_result = draft["baseline_estimate"]["result"]
     proposal = dict(draft.get("proposal_result") or {})
     deltas = list(draft.get("technology_deltas") or [])
-    counts = dict(proposal.get("delta_counts") or _delta_status_counts(deltas))
+    _ = dict(proposal.get("delta_counts") or _delta_status_counts(deltas))
     baseline = dict(proposal.get("baseline") or {})
     proposal_metrics = dict(proposal.get("proposal") or {})
     basis_options = _delta_basis_select_options()
@@ -5179,7 +5177,7 @@ def _render_scorecard_group(
 def _render_comparison_report_overview(vde_id: int, vde_row: dict) -> None:
     current_vde_row = fetch_vde_row(vde_id) or vde_row
     saved_df = fetch_fuelcons_by_vde(vde_id)
-    vde_row_lookup = _build_vde_row_lookup(saved_df)
+    _ = _build_vde_row_lookup(saved_df)
     energy_values = resolve_vde_energy_values(current_vde_row)
     link_summary = summarize_saved_scenario_revision_states(
         saved_df.to_dict("records") if saved_df is not None and not saved_df.empty else [],

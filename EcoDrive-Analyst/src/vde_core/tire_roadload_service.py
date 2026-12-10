@@ -12,7 +12,6 @@ It intentionally stays free of Streamlit/UI code.
 from __future__ import annotations
 
 import math
-from typing import Any
 
 from src.vde_core.repositories import (
     create_tire_roadload,

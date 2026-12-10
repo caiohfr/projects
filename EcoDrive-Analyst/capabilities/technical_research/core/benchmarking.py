@@ -19,9 +19,7 @@ def consolidate_research_attempts(
         final["first_status"] = rows[0].get("status", "")
         final["final_status"] = final.get("status", "")
         final["retry_reason"] = ";".join(
-            str(row.get("retry_reason", ""))
-            for row in rows[1:]
-            if row.get("retry_reason")
+            str(row.get("retry_reason", "")) for row in rows[1:] if row.get("retry_reason")
         )
         final_rows.append(final)
     return tuple(sorted(final_rows, key=lambda row: str(row["request_id"])))

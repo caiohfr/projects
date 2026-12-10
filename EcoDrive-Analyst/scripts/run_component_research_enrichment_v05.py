@@ -1,5 +1,4 @@
 """Generate the Components Research v0.5 cross-OEM review artifacts."""
-
 from __future__ import annotations
 
 import argparse
@@ -15,6 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from capabilities.technical_research.cross_oem_v05 import (  # noqa: E402
+    NUMERIC_FIELDS,
     OEM_GROUPS,
     PROVENANCE_ORDER,
     SAMPLE_FIELDS,
@@ -43,63 +43,30 @@ DB_PATHS = (
 
 ENRICHMENT_FIELDS = (
     *SAMPLE_FIELDS,
-    "researched_model",
-    "researched_year_range",
-    "researched_drive",
-    "researched_powertrain",
-    "researched_market",
+    "researched_model", "researched_year_range", "researched_drive",
+    "researched_powertrain", "researched_market",
     *(field for field in VALUE_FIELDS if field not in SAMPLE_FIELDS),
     *(f"{field}_provenance" for field in VALUE_FIELDS),
-    "cda_method",
-    "match_status",
-    "selected_provenance",
-    "source_count",
-    "source_urls",
-    "evidence_note",
-    "review_flag",
+    "cda_method", "match_status", "selected_provenance", "source_count",
+    "source_urls", "evidence_note", "review_flag",
 )
 
 EVIDENCE_OUTPUT_FIELDS = (
-    "sample_id",
-    "vde_id",
-    "make",
-    "model",
-    "model_year",
-    "field",
-    "value",
-    "application_match",
-    "source_tier",
-    "source_classification",
-    "source_url",
-    "source_title",
-    "evidence_note",
-    "selected_for_pragmatic_review",
+    "sample_id", "vde_id", "make", "model", "model_year", "field", "value",
+    "application_match", "source_tier", "source_classification", "source_url",
+    "source_title", "evidence_note", "selected_for_pragmatic_review",
 )
 
 PROVENANCE_FIELDS = (
-    "sample_id",
-    "vde_id",
-    "vehicle_application",
-    "field",
-    "selected_value",
-    "provenance",
-    "observed_value",
-    "researched_exact_value",
-    "researched_approx_value",
-    "calculated_value",
-    "rule_estimated_value",
-    "source_url",
-    "note",
+    "sample_id", "vde_id", "vehicle_application", "field", "selected_value",
+    "provenance", "observed_value", "researched_exact_value",
+    "researched_approx_value", "calculated_value", "rule_estimated_value",
+    "source_url", "note",
 )
 
 GROUP_FIELDS = (
-    "identity",
-    "identity_level",
-    "supplier",
-    "application_count",
-    "applications",
-    "model_years",
-    "provenance_mix",
+    "identity", "identity_level", "supplier", "application_count",
+    "applications", "model_years", "provenance_mix",
 )
 
 
@@ -133,13 +100,9 @@ def coverage(rows: list[dict[str, Any]], provenance_rows: list[dict[str, Any]]) 
         "cd_found": sum(_present(row["cd"]) for row in rows),
         "frontal_area_found": sum(_present(row["frontal_area_m2"]) for row in rows),
         "cda_available": sum(_present(row["cda_m2"]) for row in rows),
-        "tire_specs_found": sum(
-            any(_present(row[field]) for field in ("tire_front", "tire_rear", "tire_general")) for row in rows
-        ),
+        "tire_specs_found": sum(any(_present(row[field]) for field in ("tire_front", "tire_rear", "tire_general")) for row in rows),
         "physical_fdr_found": sum(_present(row["physical_final_drive"]) for row in rows),
-        "drive_reduction_found": sum(
-            any(_present(row[field]) for field in ("reduction_front", "reduction_rear")) for row in rows
-        ),
+        "drive_reduction_found": sum(any(_present(row[field]) for field in ("reduction_front", "reduction_rear")) for row in rows),
         "gear_ratio_sets_found": sum(_present(row["gear_ratios"]) for row in rows),
         "review_ok": reviews["REVIEW_OK"],
         "review_approx": reviews["REVIEW_APPROX"],
@@ -152,17 +115,13 @@ def coverage(rows: list[dict[str, Any]], provenance_rows: list[dict[str, Any]]) 
     by_sample: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in provenance_rows:
         by_sample[row["sample_id"]].append(row)
-    metrics["rows_with_any_researched_data"] = sum(
-        any(item["provenance"] in research_provenance for item in items) for items in by_sample.values()
-    )
+    metrics["rows_with_any_researched_data"] = sum(any(item["provenance"] in research_provenance for item in items) for items in by_sample.values())
     metrics["rows_with_only_rule_estimates"] = sum(
         any(item["provenance"] == "RULE_ESTIMATED" for item in items)
         and not any(item["provenance"] in research_provenance | {"CALCULATED"} for item in items)
         for items in by_sample.values()
     )
-    metrics["rows_completely_unknown"] = sum(
-        all(item["provenance"] == "UNKNOWN" for item in items) for items in by_sample.values()
-    )
+    metrics["rows_completely_unknown"] = sum(all(item["provenance"] == "UNKNOWN" for item in items) for items in by_sample.values())
     return metrics
 
 
@@ -175,19 +134,9 @@ def per_oem_coverage(rows: list[dict[str, Any]], provenance_rows: list[dict[str,
         members = [row for row in rows if row["oem_group"] == group]
         item = coverage(members, [entry for row in members for entry in provenance_by_sample[row["sample_id"]]])
         item["oem_group"] = group
-        item["source_types_that_worked"] = ";".join(
-            sorted(
-                {"CANONICAL_EPA_OBSERVED"}
-                | ({"CURATED_PUBLIC_TECHNICAL"} if any(row["source_count"] for row in members) else set())
-            )
-        )
+        item["source_types_that_worked"] = ";".join(sorted({"CANONICAL_EPA_OBSERVED"} | ({"CURATED_PUBLIC_TECHNICAL"} if any(row["source_count"] for row in members) else set())))
         gaps: list[str] = []
-        for field, label in (
-            ("cd_found", "AERO_CD"),
-            ("frontal_area_found", "FRONTAL_AREA"),
-            ("tire_specs_found", "TIRES"),
-            ("gear_ratio_sets_found", "GEAR_RATIOS"),
-        ):
+        for field, label in (("cd_found", "AERO_CD"), ("frontal_area_found", "FRONTAL_AREA"), ("tire_specs_found", "TIRES"), ("gear_ratio_sets_found", "GEAR_RATIOS")):
             if item[field] < len(members) / 2:
                 gaps.append(label)
         item["major_data_gaps"] = ";".join(gaps)
@@ -210,17 +159,12 @@ def run(*, db_path: Path, output: Path, evidence_path: Path, per_group: int = 10
         enrichment.append(enriched)
         provenance.extend(audit)
         for evidence in applicable_evidence(sample_row, curated):
-            evidence_output.append(
-                {
-                    "sample_id": sample_row["sample_id"],
-                    "vde_id": sample_row["vde_id"],
-                    "make": sample_row["make"],
-                    "model": sample_row["model"],
-                    "model_year": sample_row["model_year"],
-                    **evidence,
-                    "selected_for_pragmatic_review": "YES",
-                }
-            )
+            evidence_output.append({
+                "sample_id": sample_row["sample_id"], "vde_id": sample_row["vde_id"],
+                "make": sample_row["make"], "model": sample_row["model"],
+                "model_year": sample_row["model_year"], **evidence,
+                "selected_for_pragmatic_review": "YES",
+            })
     groups = repeated_groups(enrichment)
     numeric = validate_numeric_contract(enrichment)
     metrics = coverage(enrichment, provenance)
@@ -232,11 +176,7 @@ def run(*, db_path: Path, output: Path, evidence_path: Path, per_group: int = 10
     write_csv(output / "COMPONENT_RESEARCH_EVIDENCE_V05.csv", evidence_output, EVIDENCE_OUTPUT_FIELDS)
     write_csv(output / "COMPONENT_VALUE_PROVENANCE_V05.csv", provenance, PROVENANCE_FIELDS)
     write_csv(output / "TRANSMISSION_MATCH_GROUPS_V05.csv", groups, GROUP_FIELDS)
-    oem_fields = (
-        ("oem_group",)
-        + tuple(key for key in metrics if key not in {"oem_groups", "repeated_transmission_groups"})
-        + ("source_types_that_worked", "major_data_gaps")
-    )
+    oem_fields = ("oem_group",) + tuple(key for key in metrics if key not in {"oem_groups", "repeated_transmission_groups"}) + ("source_types_that_worked", "major_data_gaps")
     write_csv(output / "OEM_COVERAGE_SUMMARY_V05.csv", oem_rows, oem_fields)
     hashes_after = db_hashes()
     bmw_after = file_sha256(FROZEN_BMW)
@@ -245,13 +185,10 @@ def run(*, db_path: Path, output: Path, evidence_path: Path, per_group: int = 10
     materially_useful = (
         len(enrichment) >= 40
         and metrics["transmission_exact_found"] + metrics["transmission_family_found"] >= len(enrichment) * 0.7
-        and metrics["physical_fdr_found"] + metrics["drive_reduction_found"] + metrics["gear_ratio_sets_found"]
-        >= len(enrichment) * 0.6
+        and metrics["physical_fdr_found"] + metrics["drive_reduction_found"] + metrics["gear_ratio_sets_found"] >= len(enrichment) * 0.6
         and metrics["rows_with_any_researched_data"] >= 5
         and metrics["review_sparse"] < len(enrichment)
-        and numeric["valid"]
-        and bmw_unchanged
-        and db_unchanged
+        and numeric["valid"] and bmw_unchanged and db_unchanged
     )
     report = {
         **metrics,
@@ -271,21 +208,10 @@ def run(*, db_path: Path, output: Path, evidence_path: Path, per_group: int = 10
     return report
 
 
-def _write_summary(
-    path: Path,
-    report: Mapping[str, Any],
-    sample: list[dict[str, Any]],
-    groups: list[dict[str, Any]],
-    oem_rows: list[dict[str, Any]],
-) -> None:
+def _write_summary(path: Path, report: Mapping[str, Any], sample: list[dict[str, Any]], groups: list[dict[str, Any]], oem_rows: list[dict[str, Any]]) -> None:
     make_counts = Counter(str(row["make"]).upper() for row in sample)
     powertrains = Counter(row["electrification"] for row in sample)
-    drives = Counter(
-        "AWD_4WD"
-        if "Wheel Drive" in str(row["drive_type"]) and "2-Wheel" not in str(row["drive_type"])
-        else str(row["drive_type"])
-        for row in sample
-    )
+    drives = Counter("AWD_4WD" if "Wheel Drive" in str(row["drive_type"]) and "2-Wheel" not in str(row["drive_type"]) else str(row["drive_type"]) for row in sample)
     lines = [
         "# Components Research v0.5 — Cross-OEM Pragmatic Enrichment",
         "",
@@ -313,10 +239,7 @@ def _write_summary(
         "",
     ]
     if groups:
-        lines.extend(
-            f"- `{row['identity']}` ({row['identity_level']}): {row['application_count']} applications."
-            for row in groups
-        )
+        lines.extend(f"- `{row['identity']}` ({row['identity_level']}): {row['application_count']} applications." for row in groups)
     else:
         lines.append("- None.")
     lines.extend(["", "## F. OEM comparison", ""])
@@ -326,56 +249,52 @@ def _write_summary(
             f"transmission exact/family {row['transmission_exact_found']}/{row['transmission_family_found']}; "
             f"physical FDR {row['physical_fdr_found']}; major gaps `{row['major_data_gaps'] or 'NONE'}`."
         )
-    lines.extend(
-        [
-            "",
-            "## G–I. Human review, BMW regression, and safety",
-            "",
-            f"- Review flags: OK {report['review_ok']}, approximate {report['review_approx']}, conflict {report['review_conflict']}, sparse {report['review_sparse']}.",
-            f"- Frozen BMW benchmark unchanged: **{'YES' if report['bmw_frozen_benchmark_unchanged'] else 'NO'}** (`{report['bmw_sha256_after']}`).",
-            f"- Normalized numeric contract valid: **{'YES' if report['numeric_contract']['valid'] else 'NO'}**.",
-            f"- Canonical DB hashes unchanged: **{'YES' if report['db_unchanged'] else 'NO'}**.",
-            "- Canonical writes: **DISABLED**.",
-            "",
-            "## Completion block",
-            "",
-            "```ini",
-            "COMPONENT_RESEARCH_VERSION = 0.5",
-            f"CROSS_OEM_ENRICHMENT_COMPLETE = {'YES' if report['vehicles_total'] >= 40 else 'NO'}",
-            "PRAGMATIC_ACCEPTANCE_MODE = YES",
-            "RESEARCHED_APPROX_FIRST_CLASS = YES",
-            "RULE_BASED_FALLBACK_ENABLED = YES",
-            f"VEHICLES_TOTAL = {report['vehicles_total']}",
-            f"OEM_GROUPS = {report['oem_groups']}",
-            f"TRANSMISSION_EXACT_FOUND = {report['transmission_exact_found']}",
-            f"TRANSMISSION_FAMILY_FOUND = {report['transmission_family_found']}",
-            f"TRANSMISSION_NOT_FOUND = {report['transmission_not_found']}",
-            f"TRANSMISSION_CONFLICTS = {report['transmission_conflicts']}",
-            f"CD_FOUND = {report['cd_found']}",
-            f"FRONTAL_AREA_FOUND = {report['frontal_area_found']}",
-            f"CDA_AVAILABLE = {report['cda_available']}",
-            f"TIRE_SPECS_FOUND = {report['tire_specs_found']}",
-            f"PHYSICAL_FDR_FOUND = {report['physical_fdr_found']}",
-            f"DRIVE_REDUCTION_FOUND = {report['drive_reduction_found']}",
-            f"GEAR_RATIO_SETS_FOUND = {report['gear_ratio_sets_found']}",
-            f"REPEATED_TRANSMISSION_GROUPS = {report['repeated_transmission_groups']}",
-            f"RESEARCHED_EXACT_VALUES = {report['researched_exact_values']}",
-            f"RESEARCHED_APPROX_VALUES = {report['researched_approx_values']}",
-            f"CALCULATED_VALUES = {report['calculated_values']}",
-            f"RULE_ESTIMATED_VALUES = {report['rule_estimated_values']}",
-            f"UNKNOWN_VALUES = {report['unknown_values']}",
-            f"REVIEW_OK = {report['review_ok']}",
-            f"REVIEW_APPROX = {report['review_approx']}",
-            f"REVIEW_CONFLICT = {report['review_conflict']}",
-            f"REVIEW_SPARSE = {report['review_sparse']}",
-            f"BMW_FROZEN_BENCHMARK_UNCHANGED = {'YES' if report['bmw_frozen_benchmark_unchanged'] else 'NO'}",
-            "CANONICAL_WRITE_DISABLED = YES",
-            "PRODUCTION_DB_CHANGED = NO",
-            f"READY_FOR_COMPONENT_DB_REVIEW_PROMOTION = {'YES' if report['ready_for_component_db_review_promotion'] else 'NO'}",
-            "```",
-            "",
-        ]
-    )
+    lines.extend([
+        "", "## G–I. Human review, BMW regression, and safety", "",
+        f"- Review flags: OK {report['review_ok']}, approximate {report['review_approx']}, conflict {report['review_conflict']}, sparse {report['review_sparse']}.",
+        f"- Frozen BMW benchmark unchanged: **{'YES' if report['bmw_frozen_benchmark_unchanged'] else 'NO'}** (`{report['bmw_sha256_after']}`).",
+        f"- Normalized numeric contract valid: **{'YES' if report['numeric_contract']['valid'] else 'NO'}**.",
+        f"- Canonical DB hashes unchanged: **{'YES' if report['db_unchanged'] else 'NO'}**.",
+        "- Canonical writes: **DISABLED**.",
+        "",
+        "## Completion block",
+        "",
+        "```ini",
+        "COMPONENT_RESEARCH_VERSION = 0.5",
+        f"CROSS_OEM_ENRICHMENT_COMPLETE = {'YES' if report['vehicles_total'] >= 40 else 'NO'}",
+        "PRAGMATIC_ACCEPTANCE_MODE = YES",
+        "RESEARCHED_APPROX_FIRST_CLASS = YES",
+        "RULE_BASED_FALLBACK_ENABLED = YES",
+        f"VEHICLES_TOTAL = {report['vehicles_total']}",
+        f"OEM_GROUPS = {report['oem_groups']}",
+        f"TRANSMISSION_EXACT_FOUND = {report['transmission_exact_found']}",
+        f"TRANSMISSION_FAMILY_FOUND = {report['transmission_family_found']}",
+        f"TRANSMISSION_NOT_FOUND = {report['transmission_not_found']}",
+        f"TRANSMISSION_CONFLICTS = {report['transmission_conflicts']}",
+        f"CD_FOUND = {report['cd_found']}",
+        f"FRONTAL_AREA_FOUND = {report['frontal_area_found']}",
+        f"CDA_AVAILABLE = {report['cda_available']}",
+        f"TIRE_SPECS_FOUND = {report['tire_specs_found']}",
+        f"PHYSICAL_FDR_FOUND = {report['physical_fdr_found']}",
+        f"DRIVE_REDUCTION_FOUND = {report['drive_reduction_found']}",
+        f"GEAR_RATIO_SETS_FOUND = {report['gear_ratio_sets_found']}",
+        f"REPEATED_TRANSMISSION_GROUPS = {report['repeated_transmission_groups']}",
+        f"RESEARCHED_EXACT_VALUES = {report['researched_exact_values']}",
+        f"RESEARCHED_APPROX_VALUES = {report['researched_approx_values']}",
+        f"CALCULATED_VALUES = {report['calculated_values']}",
+        f"RULE_ESTIMATED_VALUES = {report['rule_estimated_values']}",
+        f"UNKNOWN_VALUES = {report['unknown_values']}",
+        f"REVIEW_OK = {report['review_ok']}",
+        f"REVIEW_APPROX = {report['review_approx']}",
+        f"REVIEW_CONFLICT = {report['review_conflict']}",
+        f"REVIEW_SPARSE = {report['review_sparse']}",
+        f"BMW_FROZEN_BENCHMARK_UNCHANGED = {'YES' if report['bmw_frozen_benchmark_unchanged'] else 'NO'}",
+        "CANONICAL_WRITE_DISABLED = YES",
+        "PRODUCTION_DB_CHANGED = NO",
+        f"READY_FOR_COMPONENT_DB_REVIEW_PROMOTION = {'YES' if report['ready_for_component_db_review_promotion'] else 'NO'}",
+        "```",
+        "",
+    ])
     path.write_text("\n".join(lines), encoding="utf-8")
 
 

@@ -31,7 +31,9 @@ DB_PATHS = (
 
 def _hashes() -> dict[str, str]:
     return {
-        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in DB_PATHS if path.exists()
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in DB_PATHS
+        if path.exists()
     }
 
 
@@ -89,7 +91,8 @@ def run(
     for index, case in enumerate(cases, start=1):
         request = replace(case.request, limits=limits)
         print(
-            f"CASE_START {index}/{len(cases)} vde_id={case.vde_id} model={request.known_fields.get('model')}",
+            f"CASE_START {index}/{len(cases)} vde_id={case.vde_id} "
+            f"model={request.known_fields.get('model')}",
             flush=True,
         )
         try:
@@ -140,9 +143,7 @@ def run(
                 "attribute_status": _text({key: value.value for key, value in candidate.attribute_status.items()}),
                 "status": result.status.value,
                 "conflict_count": len(result.evidence.conflicts),
-                "evidence_urls": ";".join(
-                    sorted({claim.source_url for claim in result.evidence.claims if claim.source_url})
-                ),
+                "evidence_urls": ";".join(sorted({claim.source_url for claim in result.evidence.claims if claim.source_url})),
                 "stop_reason": result.stop_reason,
                 "error": "",
             }
@@ -261,91 +262,38 @@ def run(
 
     fetched_source_rows = [row for row in source_rows if str(row.get("fetched", "")).lower() == "true"]
     technical_sources_fetched = sum(
-        row.get("source_classification") in {"PRIMARY_TECHNICAL", "STRONG_TECHNICAL"} for row in fetched_source_rows
+        row.get("source_classification") in {"PRIMARY_TECHNICAL", "STRONG_TECHNICAL"}
+        for row in fetched_source_rows
     )
     bmwtechinfo_fetched = sum(
-        "bmwtechinfo.bmwgroup.com" in str(row.get("url", "")).lower() for row in fetched_source_rows
+        "bmwtechinfo.bmwgroup.com" in str(row.get("url", "")).lower()
+        for row in fetched_source_rows
     )
     attachments_fetched = sum(bool(row.get("landing_source_id")) for row in fetched_source_rows)
     search_rounds = sum(int(row.get("search_rounds") or 0) for row in result_rows)
 
     _write_csv(output_dir / "BMW_TRANSMISSION_RESEARCH_RESULTS_V021.csv", result_rows, list(result_rows[0]))
     _write_csv(output_dir / "BMW_TRANSMISSION_GROUP_COMPARISON_V021.csv", comparison_rows, list(comparison_rows[0]))
-    _write_csv(
-        output_dir / "SOURCE_AUDIT_V021.csv",
-        source_rows,
-        [
-            "request_id",
-            "vde_id",
-            "source_id",
-            "url",
-            "title",
-            "publisher",
-            "source_classification",
-            "publisher_type",
-            "document_type",
-            "classification_reason",
-            "policy_decision",
-            "policy_reason",
-            "fetched",
-            "search_round",
-            "landing_source_id",
-        ],
-    )
-    _write_csv(
-        output_dir / "APPLICATION_MATCH_AUDIT_V021.csv",
-        match_rows,
-        [
-            "request_id",
-            "vde_id",
-            "source_id",
-            "field",
-            "application_match",
-            "compared_fields",
-            "missing_fields",
-            "mismatches",
-            "reason",
-        ],
-    )
-    _write_csv(
-        output_dir / "CONFLICT_AUDIT_V021.csv",
-        conflict_rows,
-        [
-            "request_id",
-            "vde_id",
-            "field",
-            "competing_values",
-            "sources",
-            "source_tiers",
-            "application_matches",
-            "conflict_kind",
-            "resolution",
-            "resolution_reason",
-        ],
-    )
-    _write_csv(
-        output_dir / "INGESTION_AUDIT_V021.csv",
-        ingestion_rows,
-        [
-            "request_id",
-            "vde_id",
-            "source_id",
-            "status",
-            "reason",
-        ],
-    )
-    _write_csv(
-        output_dir / "LIVE_SEARCH_AUDIT_V021.csv",
-        live_rows,
-        [
-            "retrieved_at",
-            "provider",
-            "query",
-            "sources_returned",
-            "status",
-            "error",
-        ],
-    )
+    _write_csv(output_dir / "SOURCE_AUDIT_V021.csv", source_rows, [
+        "request_id", "vde_id", "source_id", "url", "title", "publisher",
+        "source_classification", "publisher_type", "document_type",
+        "classification_reason", "policy_decision", "policy_reason", "fetched",
+        "search_round", "landing_source_id",
+    ])
+    _write_csv(output_dir / "APPLICATION_MATCH_AUDIT_V021.csv", match_rows, [
+        "request_id", "vde_id", "source_id", "field", "application_match",
+        "compared_fields", "missing_fields", "mismatches", "reason",
+    ])
+    _write_csv(output_dir / "CONFLICT_AUDIT_V021.csv", conflict_rows, [
+        "request_id", "vde_id", "field", "competing_values", "sources",
+        "source_tiers", "application_matches", "conflict_kind", "resolution", "resolution_reason",
+    ])
+    _write_csv(output_dir / "INGESTION_AUDIT_V021.csv", ingestion_rows, [
+        "request_id", "vde_id", "source_id", "status", "reason",
+    ])
+    _write_csv(output_dir / "LIVE_SEARCH_AUDIT_V021.csv", live_rows, [
+        "retrieved_at", "provider", "query", "sources_returned", "status", "error",
+    ])
 
     ready = confidence_counts["DIRECT"] + confidence_counts["STRONG"] > 0 and db_unchanged
     summary = f"""# BMW Transmission Research Benchmark v0.2.1
@@ -358,7 +306,7 @@ def run(
 - Successful searches: {successful_searches}
 - Failed searches: {failed_searches}
 - Search rounds: {search_rounds}
-- Sources discovered: {sum(int(row.get("sources_returned", 0)) for row in live_rows)}
+- Sources discovered: {sum(int(row.get('sources_returned', 0)) for row in live_rows)}
 - Technical sources fetched: {technical_sources_fetched}
 - BMWTechInfo sources fetched: {bmwtechinfo_fetched}
 - Technical attachments fetched: {attachments_fetched}
@@ -367,8 +315,8 @@ def run(
 - Identity confidence: {json.dumps(confidence_counts, sort_keys=True)}
 - Group outcomes: {json.dumps(group_counts, sort_keys=True)}
 - Optional fields: {json.dumps(field_counts, sort_keys=True)}
-- Identity conflicts: {sum(row.get("conflict_kind") == "IDENTITY" for row in conflict_rows)}
-- Attribute conflicts: {sum(row.get("conflict_kind") == "ATTRIBUTE" for row in conflict_rows)}
+- Identity conflicts: {sum(row.get('conflict_kind') == 'IDENTITY' for row in conflict_rows)}
+- Attribute conflicts: {sum(row.get('conflict_kind') == 'ATTRIBUTE' for row in conflict_rows)}
 - Canonical DB hashes before: `{json.dumps(before, sort_keys=True)}`
 - Canonical DB hashes after: `{json.dumps(after, sort_keys=True)}`
 - Canonical DB hashes unchanged: {db_unchanged}
@@ -392,32 +340,32 @@ FIELD_LEVEL_CONFLICT_RESOLUTION_READY = YES
 
 BMW_BENCHMARK_CONFIGURATIONS = {len(cases)}
 
-DIRECT_IDENTITIES = {confidence_counts["DIRECT"]}
-STRONG_IDENTITIES = {confidence_counts["STRONG"]}
-WEAK_IDENTITIES = {confidence_counts["WEAK"]}
-UNRESOLVED_IDENTITIES = {confidence_counts["UNRESOLVED"]}
+DIRECT_IDENTITIES = {confidence_counts['DIRECT']}
+STRONG_IDENTITIES = {confidence_counts['STRONG']}
+WEAK_IDENTITIES = {confidence_counts['WEAK']}
+UNRESOLVED_IDENTITIES = {confidence_counts['UNRESOLVED']}
 
-GROUPS_CONFIRMED = {group_counts["CONFIRMED"]}
-GROUPS_SPLIT = {group_counts["SPLIT"]}
-GROUPS_PARTIAL = {group_counts["PARTIAL"]}
-GROUPS_UNRESOLVED = {group_counts["UNRESOLVED"]}
+GROUPS_CONFIRMED = {group_counts['CONFIRMED']}
+GROUPS_SPLIT = {group_counts['SPLIT']}
+GROUPS_PARTIAL = {group_counts['PARTIAL']}
+GROUPS_UNRESOLVED = {group_counts['UNRESOLVED']}
 
-INDEPENDENT_CDA_VALUES = {field_counts["cd"]}
-INDEPENDENT_TIRE_SPECS = {field_counts["tire_size"]}
-INDEPENDENT_TRANSMISSION_DESIGNATIONS = {field_counts["transmission_designation"]}
-INDEPENDENT_GEAR_RATIOS = {field_counts["gear_ratios"]}
-INDEPENDENT_FINAL_DRIVE_VALUES = {field_counts["final_drive"]}
-INDEPENDENT_FRONTAL_AREA_VALUES = {field_counts["frontal_area_m2"]}
+INDEPENDENT_CDA_VALUES = {field_counts['cd']}
+INDEPENDENT_TIRE_SPECS = {field_counts['tire_size']}
+INDEPENDENT_TRANSMISSION_DESIGNATIONS = {field_counts['transmission_designation']}
+INDEPENDENT_GEAR_RATIOS = {field_counts['gear_ratios']}
+INDEPENDENT_FINAL_DRIVE_VALUES = {field_counts['final_drive']}
+INDEPENDENT_FRONTAL_AREA_VALUES = {field_counts['frontal_area_m2']}
 
 V021_PATCH_COMPLETE = YES
-MULTI_ROUND_RESEARCH_EXECUTED = {"YES" if search_rounds > len(cases) else "NO"}
+MULTI_ROUND_RESEARCH_EXECUTED = {'YES' if search_rounds > len(cases) else 'NO'}
 TECHNICAL_ATTACHMENTS_ENABLED = YES
 APPLICATION_NORMALIZATION_FIXED = YES
 
 CANONICAL_WRITE_DISABLED = YES
-PRODUCTION_DB_CHANGED = {"NO" if db_unchanged else "YES"}
+PRODUCTION_DB_CHANGED = {'NO' if db_unchanged else 'YES'}
 
-READY_TO_RE_RUN_TRANSMISSION_SIGNAL_EXPERIMENT = {"YES" if ready else "NO"}
+READY_TO_RE_RUN_TRANSMISSION_SIGNAL_EXPERIMENT = {'YES' if ready else 'NO'}
 """
     (output_dir / "BENCHMARK_SUMMARY_V021.md").write_text(summary, encoding="utf-8")
     print(f"BENCHMARK_DONE output={output_dir} db_unchanged={db_unchanged}", flush=True)

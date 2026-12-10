@@ -74,7 +74,9 @@ def main() -> int:
         return 0
 
     actor = ActorContext(actor_id=args.actor_id, actor_role="admin")
-    result = apply_vde_net_total_normalization(preview, actor, reason=args.reason, db_path=args.db)
+    result = apply_vde_net_total_normalization(
+        preview, actor, reason=args.reason, db_path=args.db
+    )
     print(
         f"\nApplied. Rows normalized: {result.rows_normalized}. "
         f"Rows flagged for review: {result.rows_flagged_for_review}."

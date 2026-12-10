@@ -41,7 +41,9 @@ def verify(db_path: Path) -> dict[str, object]:
             "SELECT * FROM component_db WHERE source_name=? ORDER BY component_id",
             (CANONICAL_SOURCE_NAME,),
         ).fetchall()
-        resolution_rows = conn.execute("SELECT * FROM component_resolution ORDER BY component_resolution_id").fetchall()
+        resolution_rows = conn.execute(
+            "SELECT * FROM component_resolution ORDER BY component_resolution_id"
+        ).fetchall()
         synthetic_resolutions = []
         for row in resolution_rows:
             provenance = json.loads(row["provenance_json"] or "{}")
@@ -64,10 +66,12 @@ def verify(db_path: Path) -> dict[str, object]:
             for _, provenance in synthetic_resolutions
         )
         null_enum_rows = sum(
-            row["confidence"] is None and row["fidelity_level"] is None for row, _ in synthetic_resolutions
+            row["confidence"] is None and row["fidelity_level"] is None
+            for row, _ in synthetic_resolutions
         )
         matched_resolution_links = sum(
-            bool(provenance.get("synthetic_reference_component_id")) for _, provenance in synthetic_resolutions
+            bool(provenance.get("synthetic_reference_component_id"))
+            for _, provenance in synthetic_resolutions
         )
         kpi_present = set(KPI_COLUMNS) & _columns(conn, "component_resolution")
         rejected_adoptions = conn.execute(

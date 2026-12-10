@@ -3,6 +3,7 @@
 This module deliberately builds on the accepted v0.5 sample and enrichment
 contract.  It does not own canonical storage and never writes to SQLite.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -126,9 +127,7 @@ class CrossOemTransmissionResearchProfile:
             if fields.get(name) not in (None, "")
         )
         make_model = " ".join(
-            str(fields.get(name, ""))
-            for name in ("make", "model")
-            if fields.get(name) not in (None, "")
+            str(fields.get(name, "")) for name in ("make", "model") if fields.get(name) not in (None, "")
         )
         if round_number <= 1:
             queries = (
@@ -158,10 +157,7 @@ class CrossOemPragmaticSourcePolicy(SourcePolicy):
 
     def evaluate(self, source: Any) -> SourcePolicyDecision:
         decision = super().evaluate(source)
-        if (
-            decision.decision == SourceDecision.DISCOVERY_ONLY
-            and source.metadata.get("publisher_type") == "OEM"
-        ):
+        if decision.decision == SourceDecision.DISCOVERY_ONLY and source.metadata.get("publisher_type") == "OEM":
             upgraded = replace(
                 source,
                 tier=SourceTier.TIER_1_PRIMARY,
@@ -233,9 +229,7 @@ def _compatible_broader_claim(row: Mapping[str, Any], claim: EvidenceClaim) -> b
         return False
     context_make = _normalized_application_text(context.get("make"))
     row_make = _normalized_application_text(row.get("make"))
-    if not context_make or not row_make or not (
-        context_make in row_make or row_make in context_make
-    ):
+    if not context_make or not row_make or not (context_make in row_make or row_make in context_make):
         return False
     context_model = _normalized_application_text(context.get("model"))
     row_model = _normalized_application_text(row.get("model"))
@@ -269,13 +263,9 @@ def _compatible_broader_claim(row: Mapping[str, Any], claim: EvidenceClaim) -> b
     if claim.field.startswith("transmission_") or claim.field == "gear_ratios":
         raw_types = context.get("transmission_type")
         values = raw_types if isinstance(raw_types, (list, tuple)) else (raw_types,)
-        expected = transmission_architecture(
-            row.get("transmission_type"), row.get("gears"), row.get("electrification")
-        )
+        expected = transmission_architecture(row.get("transmission_type"), row.get("gears"), row.get("electrification"))
         if values and any(present(value) for value in values):
-            source_architectures = {
-                normalize_architecture(value) for value in values if present(value)
-            }
+            source_architectures = {normalize_architecture(value) for value in values if present(value)}
             if expected not in source_architectures:
                 return False
         if claim.field == "transmission_type_normalized":
@@ -307,9 +297,7 @@ def _single_numeric(value: Any) -> str | None:
     return matches[0].replace(",", ".")
 
 
-def claims_to_curated_evidence(
-    row: Mapping[str, Any], claims: Iterable[EvidenceClaim]
-) -> list[dict[str, str]]:
+def claims_to_curated_evidence(row: Mapping[str, Any], claims: Iterable[EvidenceClaim]) -> list[dict[str, str]]:
     """Convert accepted live claims into the stable v0.5 evidence contract."""
     converted: list[dict[str, str]] = []
     for claim in claims:
@@ -363,8 +351,7 @@ def sanitize_evidence(evidence: Iterable[Mapping[str, str]]) -> list[dict[str, s
         if item.get("field") == "transmission_family" and is_architecture_label(item.get("value")):
             item["field"] = "transmission_architecture"
             item["evidence_note"] = (
-                "Architecture-only label excluded from family coverage. "
-                + item.get("evidence_note", "")
+                "Architecture-only label excluded from family coverage. " + item.get("evidence_note", "")
             ).strip()
         if item.get("field") == "transmission_architecture":
             item["value"] = normalize_architecture(item.get("value"))
@@ -388,12 +375,7 @@ def repeated_groups_v051(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, An
     for (identity, level), members in sorted(grouped.items()):
         if len(members) < 2:
             continue
-        urls = {
-            url
-            for row in members
-            for url in str(row.get("source_urls", "")).split(";")
-            if url
-        }
+        urls = {url for row in members for url in str(row.get("source_urls", "")).split(";") if url}
         result.append(
             {
                 "group_identity": identity,
@@ -408,12 +390,8 @@ def repeated_groups_v051(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, An
                     )
                 ),
                 "applications": len(members),
-                "models": ";".join(
-                    sorted({f"{row['make']} {row['model']}" for row in members})
-                ),
-                "years": ";".join(
-                    map(str, sorted({int(row["model_year"]) for row in members}))
-                ),
+                "models": ";".join(sorted({f"{row['make']} {row['model']}" for row in members})),
+                "years": ";".join(map(str, sorted({int(row["model_year"]) for row in members}))),
                 "provenance_mix": ";".join(
                     sorted(
                         {

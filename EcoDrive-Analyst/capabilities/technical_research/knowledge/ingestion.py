@@ -23,7 +23,9 @@ class KnowledgeIngestionPolicy:
         if document.source.tier in {SourceTier.TIER_1_PRIMARY, SourceTier.TIER_2_STRONG_SECONDARY}:
             if not document.content.strip():
                 return IngestionDecision(document.source.source_id, IngestionStatus.METADATA_ONLY, "NO_CONTENT")
-            return IngestionDecision(document.source.source_id, IngestionStatus.INGEST, "AUTHORITATIVE_TECHNICAL_SOURCE")
+            return IngestionDecision(
+                document.source.source_id, IngestionStatus.INGEST, "AUTHORITATIVE_TECHNICAL_SOURCE"
+            )
         if document.source.tier == SourceTier.TIER_3_DISCOVERY_ONLY:
             return IngestionDecision(document.source.source_id, IngestionStatus.METADATA_ONLY, "DISCOVERY_SOURCE")
         if document.source.tier == SourceTier.TIER_4_WEAK:
@@ -46,9 +48,7 @@ class KnowledgeIngestionService:
     def ingest(self, document: FetchedDocument) -> IngestionDecision:
         if not document.content_hash:
             document = replace(document, content_hash=content_fingerprint(document.content))
-        duplicate = self.store.has_document(
-            content_hash=document.content_hash, canonical_url=document.source.url
-        )
+        duplicate = self.store.has_document(content_hash=document.content_hash, canonical_url=document.source.url)
         decision = self.policy.evaluate(document, duplicate=duplicate)
         if duplicate or decision.status in {IngestionStatus.EPHEMERAL, IngestionStatus.REJECT}:
             return decision

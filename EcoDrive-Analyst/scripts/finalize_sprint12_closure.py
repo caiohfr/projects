@@ -71,9 +71,7 @@ def finalize(repo_root: Path, final_dir: Path) -> dict[str, Any]:
         "materialization_integrity": materialization["integrity"],
         "semantic_verification": materialization["semantic_verification"],
     }
-    (final_dir / "FINAL_DB_AUDIT.json").write_text(
-        json.dumps(audit_payload, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    (final_dir / "FINAL_DB_AUDIT.json").write_text(json.dumps(audit_payload, indent=2, ensure_ascii=False), encoding="utf-8")
     with (final_dir / "FINAL_DB_TABLE_COUNTS.csv").open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=["table", "row_count", "column_count", "primary_key_columns"])
         writer.writeheader()
@@ -177,17 +175,11 @@ def finalize(repo_root: Path, final_dir: Path) -> dict[str, Any]:
 
     prod_files = [repo_root / "data/db/eco_drive.db", repo_root / "data/db/eco_drive_qa.db"]
     manifest_files = [
-        release,
-        workbook,
-        report_path,
-        final_dir / "FINAL_DB_AUDIT.json",
-        final_dir / "FINAL_DB_TABLE_COUNTS.csv",
-        final_dir / "FINAL_DB_SCHEMA.md",
-        excel_manifest_path,
-        excel_verification_path,
+        release, workbook, report_path,
+        final_dir / "FINAL_DB_AUDIT.json", final_dir / "FINAL_DB_TABLE_COUNTS.csv",
+        final_dir / "FINAL_DB_SCHEMA.md", excel_manifest_path, excel_verification_path,
         final_dir / "COMPONENT_POPULATION_FINAL_COVERAGE.csv",
-        final_dir / "COMPONENT_POPULATION_FINAL_COVERAGE.md",
-        test_results,
+        final_dir / "COMPONENT_POPULATION_FINAL_COVERAGE.md", test_results,
         final_dir / "focused_tests.junit.xml",
         final_dir / "sprint12_regression_tests.junit.xml",
         final_dir / "PACKAGE_CONTENTS.md",

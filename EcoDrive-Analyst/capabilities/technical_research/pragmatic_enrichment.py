@@ -4,6 +4,7 @@ This layer deliberately does not modify the canonical identity contract.  It
 selects useful external facts with visible uncertainty and preserves rule
 fallbacks separately from researched values.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -125,7 +126,11 @@ def select_researched_value(claims: Iterable[EvidenceClaim], fields: Sequence[st
         )
     group = next(iter(by_value.values()))
     match_rank = {ApplicationMatch.EXACT: 4, ApplicationMatch.STRONG: 3, ApplicationMatch.PARTIAL: 2}
-    tier_rank = {SourceTier.TIER_1_PRIMARY: 3, SourceTier.TIER_2_STRONG_SECONDARY: 2, SourceTier.TIER_3_DISCOVERY_ONLY: 1}
+    tier_rank = {
+        SourceTier.TIER_1_PRIMARY: 3,
+        SourceTier.TIER_2_STRONG_SECONDARY: 2,
+        SourceTier.TIER_3_DISCOVERY_ONLY: 1,
+    }
     representative = max(
         group,
         key=lambda claim: (
@@ -161,7 +166,9 @@ def transmission_family_from_code(value: Any) -> str:
     return re.sub(r"[A-Z]$", "", code)
 
 
-def pragmatic_transmission_status(claims: Iterable[EvidenceClaim]) -> tuple[PragmaticStatus, ResearchedSelection, ResearchedSelection]:
+def pragmatic_transmission_status(
+    claims: Iterable[EvidenceClaim],
+) -> tuple[PragmaticStatus, ResearchedSelection, ResearchedSelection]:
     claims = tuple(claims)
     code = select_researched_value(claims, FIELD_ALIASES["transmission_code"])
     family = select_researched_value(claims, FIELD_ALIASES["transmission_family"])
@@ -203,15 +210,49 @@ def select_value(
     researched = researched or ResearchedSelection()
     source = ";".join(sorted({claim.source_url for claim in researched.claims if claim.source_url}))
     if _present(observed):
-        return ValueSelection(observed, ValueProvenance.OBSERVED, researched.value, calculated, rule_estimated, source, "Observed structured application value retained by precedence.")
+        return ValueSelection(
+            observed,
+            ValueProvenance.OBSERVED,
+            researched.value,
+            calculated,
+            rule_estimated,
+            source,
+            "Observed structured application value retained by precedence.",
+        )
     if researched.conflict:
-        return ValueSelection(None, ValueProvenance.UNKNOWN, ";".join(researched.competing_values), calculated, rule_estimated, source, "Credible researched values conflict; no value selected.")
+        return ValueSelection(
+            None,
+            ValueProvenance.UNKNOWN,
+            ";".join(researched.competing_values),
+            calculated,
+            rule_estimated,
+            source,
+            "Credible researched values conflict; no value selected.",
+        )
     if _present(researched.value):
-        return ValueSelection(researched.value, ValueProvenance.RESEARCHED, researched.value, calculated, rule_estimated, source, "External technical evidence selected.")
+        return ValueSelection(
+            researched.value,
+            ValueProvenance.RESEARCHED,
+            researched.value,
+            calculated,
+            rule_estimated,
+            source,
+            "External technical evidence selected.",
+        )
     if _present(calculated):
-        return ValueSelection(calculated, ValueProvenance.CALCULATED, None, calculated, rule_estimated, "", calculation_note)
+        return ValueSelection(
+            calculated, ValueProvenance.CALCULATED, None, calculated, rule_estimated, "", calculation_note
+        )
     if _present(rule_estimated):
-        return ValueSelection(rule_estimated, ValueProvenance.RULE_ESTIMATED, None, None, rule_estimated, "", "Legacy public engineering rule fallback; not measured evidence.")
+        return ValueSelection(
+            rule_estimated,
+            ValueProvenance.RULE_ESTIMATED,
+            None,
+            None,
+            rule_estimated,
+            "",
+            "Legacy public engineering rule fallback; not measured evidence.",
+        )
     return ValueSelection()
 
 
@@ -240,7 +281,9 @@ def source_columns(claims: Iterable[EvidenceClaim]) -> dict[str, str | int]:
         "source_count": len({claim.source_id for claim in useful}),
         "source_urls": ";".join(dict.fromkeys(claim.source_url for claim in useful if claim.source_url)),
         "source_titles": ";".join(dict.fromkeys(claim.document_title for claim in useful if claim.document_title)),
-        "source_types": ";".join(dict.fromkeys(claim.source_classification for claim in useful if claim.source_classification)),
+        "source_types": ";".join(
+            dict.fromkeys(claim.source_classification for claim in useful if claim.source_classification)
+        ),
         "evidence_note": evidence_note(useful),
     }
 
@@ -280,15 +323,24 @@ def selections_for_application(
         "drive_type": select_value(observed=known_fields.get("drive_type")),
         "engine_powertrain": select_value(observed=known_fields.get("engine") or known_fields.get("electrification")),
         "transmission_code": select_value(researched=code),
-        "transmission_family": select_value(researched=researched["transmission_family"], rule_estimated=rules.get("transmission_family")),
+        "transmission_family": select_value(
+            researched=researched["transmission_family"], rule_estimated=rules.get("transmission_family")
+        ),
         "supplier": select_value(researched=researched["supplier"]),
         "marketing_description": select_value(researched=researched["marketing_description"]),
         "gears": select_value(observed=known_fields.get("gears"), researched=researched["gears"]),
         "gear_ratios": select_value(researched=researched["gear_ratios"]),
-        "final_drive": select_value(observed=known_fields.get("final_drive_ratio"), researched=researched["final_drive"]),
+        "final_drive": select_value(
+            observed=known_fields.get("final_drive_ratio"), researched=researched["final_drive"]
+        ),
         "cd": select_value(researched=researched["cd"]),
         "frontal_area_m2": select_value(researched=researched["frontal_area_m2"]),
-        "cda_m2": select_value(researched=researched["cda_m2"], calculated=cda_calculated, rule_estimated=rules.get("cda_m2"), calculation_note="Cd × frontal_area_m2; CDA_METHOD=DIRECT_PRODUCT."),
+        "cda_m2": select_value(
+            researched=researched["cda_m2"],
+            calculated=cda_calculated,
+            rule_estimated=rules.get("cda_m2"),
+            calculation_note="Cd × frontal_area_m2; CDA_METHOD=DIRECT_PRODUCT.",
+        ),
         "tire_front": select_value(researched=researched["tire_front"]),
         "tire_rear": select_value(researched=researched["tire_rear"]),
         "tire_general": select_value(researched=researched["tire_general"]),

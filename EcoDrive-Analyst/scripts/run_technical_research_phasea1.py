@@ -28,10 +28,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Sprint 12 Phase A.1 reconciliation and live-agent validation")
     parser.add_argument("--db", type=Path, default=ROOT / "data/db/staging/eco_drive_canonical_candidate.db")
     parser.add_argument(
-        "--package-root",
-        type=Path,
-        default=ROOT
-        / "inputs/phasea1_pkg/EcoDrive_Sprint12_Technical_Research_Agent_PhaseA1_Reconciliation_LiveAgent_v1.0",
+        "--package-root", type=Path,
+        default=ROOT / "inputs/phasea1_pkg/EcoDrive_Sprint12_Technical_Research_Agent_PhaseA1_Reconciliation_LiveAgent_v1.0",
     )
     parser.add_argument("--output", type=Path, default=ROOT / "artifacts/technical_research_phaseA1")
     return parser
@@ -56,7 +54,8 @@ def main() -> int:
         temp_db=output / "temp" / "eco_drive_candidate_phasea1_replay.db",
     )
     reconciliation_deterministic = (
-        reconciliation["reconciliation_output_sha256"] == reconciliation_replay["reconciliation_output_sha256"]
+        reconciliation["reconciliation_output_sha256"]
+        == reconciliation_replay["reconciliation_output_sha256"]
     )
 
     tasks = _csv(package_inputs / "research_child_tasks.csv")
@@ -75,12 +74,16 @@ def main() -> int:
         cache_dir=output / "cache",
         cache_only=True,
     )
-    cache_equivalent = live["normalized_staged_evidence_sha256"] == replay["normalized_staged_evidence_sha256"]
+    cache_equivalent = (
+        live["normalized_staged_evidence_sha256"]
+        == replay["normalized_staged_evidence_sha256"]
+    )
     live_state = live["state"]
     if live_state == "LIVE_RESEARCH_AGENT_VALIDATED" and not cache_equivalent:
         live_state = "LIVE_RESEARCH_AGENT_PARTIAL_REVIEW_REQUIRED"
     reconciliation_state = (
-        "RECONCILIATION_VALIDATED" if reconciliation_deterministic else "RECONCILIATION_NOT_VALIDATED"
+        "RECONCILIATION_VALIDATED" if reconciliation_deterministic
+        else "RECONCILIATION_NOT_VALIDATED"
     )
     p1 = (
         reconciliation_state == "RECONCILIATION_VALIDATED"
@@ -102,14 +105,11 @@ def main() -> int:
         json.dumps(final, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     lines = [
-        "# EcoDrive Sprint 12 — Technical Research Agent Phase A.1",
-        "",
+        "# EcoDrive Sprint 12 — Technical Research Agent Phase A.1", "",
         f"- Reconciliation: **{reconciliation_state}**",
         f"- Live research agent: **{live_state}**",
-        f"- P1 recommendation: **{final['p1_recommendation']}**",
-        "",
-        "## Deterministic reconciliation",
-        "",
+        f"- P1 recommendation: **{final['p1_recommendation']}**", "",
+        "## Deterministic reconciliation", "",
         f"- VDE rows audited: **{reconciliation['vde_rows_audited']}**",
         f"- VDEs with scoped evidence promoted on temp copy: **{reconciliation['promoted_vdes']}**",
         f"- Evidence records promoted: **{reconciliation['promoted_evidence_records']}**",
@@ -117,10 +117,8 @@ def main() -> int:
         f"- VDEs resolved by the existing deterministic estimator: **{reconciliation['macro_resolved_vdes']}**",
         f"- New component resolutions / links on temp copy: **{reconciliation['component_resolution_rows_inserted']} / {reconciliation['component_links_inserted']}**",
         f"- Deterministic replay equivalent: **{reconciliation_deterministic}**",
-        f"- Direct research ABC writes: **{reconciliation['direct_research_abc_writes']}**",
-        "",
-        "## Live provider proof",
-        "",
+        f"- Direct research ABC writes: **{reconciliation['direct_research_abc_writes']}**", "",
+        "## Live provider proof", "",
         f"- Provider: **{live['provider_name']}**",
         f"- Mode: **{live['provider_mode']}**",
         f"- Network enabled: **{live['network_search_enabled']}**",
@@ -132,17 +130,14 @@ def main() -> int:
         f"- Cache replay hits / misses: **{replay['cache_hit_count']} / {replay['cache_miss_count']}**",
         f"- Normalized evidence hash equal: **{cache_equivalent}**",
         "- Curated catalog used for discovery: **False**",
-        "- Model/LLM calls: **0**",
-        "",
-        "## Database safety",
-        "",
+        "- Model/LLM calls: **0**", "",
+        "## Database safety", "",
         f"- Source SHA256 before: `{reconciliation['source_sha256_before']}`",
         f"- Source SHA256 after: `{reconciliation['source_sha256_after']}`",
         f"- Source unchanged: **{reconciliation['source_sha256_before'] == reconciliation['source_sha256_after']}**",
         f"- Temp quick_check / FK issues: **{reconciliation['temp_quick_check']} / {reconciliation['temp_fk_issues']}**",
         f"- Schema objects unchanged: **{reconciliation['schema_objects_unchanged']}**",
-        f"- Historical VDE TOTAL ABC unchanged: **{reconciliation['vde_total_abc_unchanged']}**",
-        "",
+        f"- Historical VDE TOTAL ABC unchanged: **{reconciliation['vde_total_abc_unchanged']}**", "",
         "Research evidence was used only for scoped identity/architecture reconciliation. Final component ABC values, where any were materialized, came exclusively from the existing deterministic estimator.",
     ]
     (output / "PHASEA1_COMPLETION_REPORT.md").write_text("\n".join(lines), encoding="utf-8")

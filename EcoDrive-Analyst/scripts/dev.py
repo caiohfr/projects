@@ -39,8 +39,10 @@ FAST_TESTS = (
 RUFF_TARGETS = (
     "app.py",
     "pages",
-    "src",
-    "scripts",
+    "src/vde_core",
+    "src/vde_app",
+    "capabilities/technical_research",
+    "scripts/dev.py",
 )
 CLEAN_TARGETS = {
     "build": ROOT / "build",

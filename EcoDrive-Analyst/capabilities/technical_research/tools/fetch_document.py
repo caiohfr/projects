@@ -83,9 +83,7 @@ class SafeDocumentFetcher:
         self._validate_public_url(current_url)
         content_type = response.headers.get("Content-Type", "application/octet-stream").split(";", 1)[0].lower()
         current_path = urlsplit(current_url).path.lower()
-        if content_type == "application/octet-stream" and (
-            current_path.endswith(".xlsx") or "/xlsx/" in current_path
-        ):
+        if content_type == "application/octet-stream" and (current_path.endswith(".xlsx") or "/xlsx/" in current_path):
             content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         if content_type not in self.ALLOWED_CONTENT_TYPES:
             response.close()
@@ -123,9 +121,7 @@ class SafeDocumentFetcher:
             },
         )
 
-    def _fetch_ddgs_extract(
-        self, source: SourceRecord, original_error: requests.RequestException
-    ) -> FetchedDocument:
+    def _fetch_ddgs_extract(self, source: SourceRecord, original_error: requests.RequestException) -> FetchedDocument:
         self._validate_public_url(source.url)
         try:
             from ddgs import DDGS

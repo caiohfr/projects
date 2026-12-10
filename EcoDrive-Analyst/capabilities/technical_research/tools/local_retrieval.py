@@ -25,4 +25,3 @@ class EvidenceStoreRetriever:
             for field in ("make", "model", "model_year", "engine", "transmission_type")
         ).strip()
         return self.store.search(query, limit=limit)
-

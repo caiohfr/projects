@@ -121,26 +121,13 @@ def summarize_research_batch(
     statuses = Counter(result.status.value for result in batch)
     confidences = Counter(result.candidate.confidence.value for result in batch)
     domains = Counter(result.domain for result in batch)
-    source_ids = {
-        claim.source_id
-        for result in batch
-        for claim in result.evidence.claims
-    }
+    source_ids = {claim.source_id for result in batch for claim in result.evidence.claims}
     return TechnicalResearchBatchSummary(
         request_count=len(batch),
-        unique_request_count=(
-            len(batch) if unique_request_count is None else unique_request_count
-        ),
-        reused_request_count=(
-            0 if unique_request_count is None else len(batch) - unique_request_count
-        ),
-        status_counts={
-            status.value: statuses[status.value] for status in ResearchStatus
-        },
-        confidence_counts={
-            confidence.value: confidences[confidence.value]
-            for confidence in IdentityConfidence
-        },
+        unique_request_count=(len(batch) if unique_request_count is None else unique_request_count),
+        reused_request_count=(0 if unique_request_count is None else len(batch) - unique_request_count),
+        status_counts={status.value: statuses[status.value] for status in ResearchStatus},
+        confidence_counts={confidence.value: confidences[confidence.value] for confidence in IdentityConfidence},
         domain_counts=dict(sorted(domains.items())),
         unique_source_count=len(source_ids),
         conflict_count=sum(len(result.evidence.conflicts) for result in batch),

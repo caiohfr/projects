@@ -11,6 +11,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.vde_core.technical_research_phasea import (
+    initial_cluster_status,
+    initial_group_status,
     apply_combined_results,
     extract_internal_roadload_evidence,
     extract_curated_public_evidence,
@@ -53,53 +55,23 @@ def main() -> int:
         ledgers[row["source_id"]] = row
     ledger_rows = list(ledgers.values())
     cluster_rows, group_rows, child_rows, impact_rows = apply_combined_results(
-        preparation,
-        internal_evidence=internal_evidence,
-        external_evidence=external_evidence,
-        complete_by_group=complete_by_group,
+        preparation, internal_evidence=internal_evidence, external_evidence=external_evidence,
+        complete_by_group=complete_by_group
     )
     write_csv(output / "research_child_tasks.csv", child_rows)
     write_csv(output / "research_cluster_status.csv", cluster_rows)
     write_csv(output / "research_group_status.csv", group_rows)
-    write_csv(
-        output / "research_source_ledger.csv",
-        ledger_rows,
-        [
-            "source_id",
-            "source_title",
-            "source_url_or_id",
-            "source_type",
-            "publication_date",
-            "retrieved_at",
-            "clusters_using_source",
-            "claims_supported",
-        ],
-    )
-    write_csv(
-        output / "research_conflicts.csv",
-        [],
-        [
-            "research_cluster_id",
-            "research_group_id",
-            "child_task_id",
-            "claim_type",
-            "conflicting_values",
-            "source_ids",
-            "resolution",
-            "reason",
-        ],
-    )
-    write_csv(
-        output / "potential_reconciliation_impact.csv",
-        impact_rows,
-        [
-            "research_group_id",
-            "gap_family",
-            "vde_count",
-            "potential_outcome",
-            "qualification",
-        ],
-    )
+    write_csv(output / "research_source_ledger.csv", ledger_rows, [
+        "source_id", "source_title", "source_url_or_id", "source_type", "publication_date",
+        "retrieved_at", "clusters_using_source", "claims_supported",
+    ])
+    write_csv(output / "research_conflicts.csv", [], [
+        "research_cluster_id", "research_group_id", "child_task_id", "claim_type",
+        "conflicting_values", "source_ids", "resolution", "reason",
+    ])
+    write_csv(output / "potential_reconciliation_impact.csv", impact_rows, [
+        "research_group_id", "gap_family", "vde_count", "potential_outcome", "qualification",
+    ])
     with (output / "research_evidence_staging.jsonl").open("w", encoding="utf-8") as handle:
         for row in evidence:
             handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
@@ -117,20 +89,18 @@ def main() -> int:
         "child_tasks_with_external_evidence": len(matched_tasks),
         "unique_sources_used": len(ledger_rows),
     }
-    (output / "search_cost_summary.json").write_text(json.dumps(cost, indent=2, sort_keys=True), encoding="utf-8")
+    (output / "search_cost_summary.json").write_text(
+        json.dumps(cost, indent=2, sort_keys=True), encoding="utf-8"
+    )
     (output / "database_read_only_audit.json").write_text(
         json.dumps(database, indent=2, sort_keys=True), encoding="utf-8"
     )
     normalized_records = []
     for row in evidence:
         normalized_records.append({key: value for key, value in row.items() if key != "retrieved_at"})
-    normalized_sha = (
-        hashlib.sha256(
-            "\n".join(json.dumps(row, ensure_ascii=False, sort_keys=True) for row in normalized_records).encode("utf-8")
-        )
-        .hexdigest()
-        .upper()
-    )
+    normalized_sha = hashlib.sha256(
+        "\n".join(json.dumps(row, ensure_ascii=False, sort_keys=True) for row in normalized_records).encode("utf-8")
+    ).hexdigest().upper()
     (output / "determinism_check.txt").write_text(
         "DETERMINISM_CHECK = PASS\n"
         "BASIS = normalized staged evidence is sorted and hashed with audit-only retrieved_at excluded\n"
@@ -144,15 +114,17 @@ def main() -> int:
     evidenced_task_ids = {row["child_task_id"] for row in external_evidence}
     task_by_id = {row["child_task_id"]: row for row in child_rows}
     macro_vdes = {
-        int(value) for task_id in evidenced_task_ids for value in task_by_id[task_id]["vde_ids"].split(";") if value
+        int(value)
+        for task_id in evidenced_task_ids
+        for value in task_by_id[task_id]["vde_ids"].split(";") if value
     }
-    roadload_vdes = {int(row["normalized_value"]["vde_id"]) for row in internal_evidence}
+    roadload_vdes = {
+        int(row["normalized_value"]["vde_id"]) for row in internal_evidence
+    }
     boundary_vdes = {
         int(value)
-        for row in child_rows
-        if row["final_status"] == "BOUNDARY_STILL_UNKNOWN"
-        for value in row["vde_ids"].split(";")
-        if value
+        for row in child_rows if row["final_status"] == "BOUNDARY_STILL_UNKNOWN"
+        for value in row["vde_ids"].split(";") if value
     }
     report = f"""# EcoDrive Sprint 12 — Technical Research Agent Phase A (P0)
 
@@ -214,12 +186,12 @@ Every positive staged claim has a source, locator, short excerpt, application sc
 
 ## Safety and determinism
 
-- Candidate SHA256 before: `{database["sha256_before"]}`
-- Candidate SHA256 after: `{database["sha256_after"]}`
-- DB hash unchanged: **{database["hash_unchanged"]}**
-- `PRAGMA quick_check`: **{database["quick_check"]}**
-- `PRAGMA foreign_key_check` issues: **{database["foreign_key_issue_count"]}**
-- Protected row counts: `{json.dumps(database["protected_counts"], sort_keys=True)}`
+- Candidate SHA256 before: `{database['sha256_before']}`
+- Candidate SHA256 after: `{database['sha256_after']}`
+- DB hash unchanged: **{database['hash_unchanged']}**
+- `PRAGMA quick_check`: **{database['quick_check']}**
+- `PRAGMA foreign_key_check` issues: **{database['foreign_key_issue_count']}**
+- Protected row counts: `{json.dumps(database['protected_counts'], sort_keys=True)}`
 - Tables created: **0**
 - Rows written: **0**
 - Normalized evidence SHA256: `{normalized_sha}`

@@ -87,28 +87,3 @@ extend-exclude = [
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F"]
-
-[tool.ruff.lint.per-file-ignores]
-# These executable entry points must establish the repository import root before
-# importing project modules. Keep E402 exceptions explicit instead of weakening
-# the rule for all scripts.
-"scripts/create_qa_mock_dbs.py" = ["E402"]
-"scripts/export_rolling_minor_group_estimated_v0_excel.py" = ["E402"]
-"scripts/export_sprint12_final_excel.py" = ["E402"]
-"scripts/finalize_sprint12_closure.py" = ["E402"]
-"scripts/normalize_vde_net_total.py" = ["E402"]
-"scripts/run_canonical_component_materialization.py" = ["E402"]
-"scripts/run_component_enrichment_pass1.py" = ["E402"]
-"scripts/run_component_minor_buildup_pilot.py" = ["E402"]
-"scripts/run_component_minor_buildup_refinement.py" = ["E402"]
-"scripts/run_component_physics_vector_search.py" = ["E402"]
-"scripts/run_component_population_materialization.py" = ["E402"]
-"scripts/run_component_reference_discrimination.py" = ["E402"]
-"scripts/run_component_vector_search.py" = ["E402"]
-"scripts/run_rollingminor_metadata_completion.py" = ["E402"]
-"scripts/run_rule_only_component_matching.py" = ["E402"]
-"scripts/run_rule_only_component_matching_vnext.py" = ["E402"]
-"scripts/run_technical_research_phasea.py" = ["E402"]
-"scripts/verify_component_population_materialization.py" = ["E402"]
-"scripts/verify_rolling_minor_group_estimated_v0_excel.py" = ["E402"]
-"scripts/verify_sprint12_final_excel.py" = ["E402"]

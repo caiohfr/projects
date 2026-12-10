@@ -26,9 +26,7 @@ def main() -> int:
     parser.add_argument("--tire-zip", type=Path, default=ROOT / "inputs/EcoDrive_Synthetic_Tire_DB_v1.zip")
     args = parser.parse_args()
     suffix = datetime.now().strftime("%Y%m%d_%H%M%S")
-    temp_db = (
-        args.temp_db or ROOT / "artifacts/temp_component_population" / f"eco_drive_component_population_{suffix}.db"
-    )
+    temp_db = args.temp_db or ROOT / "artifacts/temp_component_population" / f"eco_drive_component_population_{suffix}.db"
     result = execute_component_population_materialization(
         args.db, temp_db, args.legacy_db, args.component_catalog, args.tire_zip, args.output_dir
     )

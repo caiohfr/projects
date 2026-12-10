@@ -1,5 +1,4 @@
 """Create the v0.4.1 semantic-cleanup and frozen BMW benchmark artifacts."""
-
 from __future__ import annotations
 
 import argparse
@@ -34,13 +33,8 @@ from capabilities.technical_research.semantic_cleanup_v041 import (  # noqa: E40
 DEFAULT_V04 = ROOT / "artifacts/components/component_research_v04"
 DEFAULT_OUTPUT = ROOT / "artifacts/components/component_research_v041"
 NUMERIC_FIELDS = (
-    "cd",
-    "frontal_area_m2",
-    "cda_m2",
-    "final_drive",
-    "source_final_drive",
-    "reduction_front",
-    "reduction_rear",
+    "cd", "frontal_area_m2", "cda_m2", "final_drive",
+    "source_final_drive", "reduction_front", "reduction_rear",
 )
 UNIT_MARKERS = ("m²", "mÂ²", "m2", ":1")
 DB_PATHS = (
@@ -62,51 +56,20 @@ EVIDENCE_FIELDS = {
     "tire_general": ("tire_size_general",),
 }
 COUNTED_FIELDS = (
-    "transmission_code",
-    "transmission_family",
-    "supplier",
-    "marketing_description",
-    "gears",
-    "gear_ratios",
-    "final_drive",
-    "source_final_drive",
-    "reduction_front",
-    "reduction_rear",
-    "cd",
-    "frontal_area_m2",
-    "cda_m2",
-    "tire_front",
-    "tire_rear",
+    "transmission_code", "transmission_family", "supplier", "marketing_description",
+    "gears", "gear_ratios", "final_drive", "source_final_drive", "reduction_front",
+    "reduction_rear", "cd", "frontal_area_m2", "cda_m2", "tire_front", "tire_rear",
     "tire_general",
 )
 APPLICATION_FIELDS = (
-    "vehicle_application",
-    "vde_id",
-    "make",
-    "model",
-    "model_year",
-    "trim_variant",
-    "drive_type",
-    "engine_powertrain",
+    "vehicle_application", "vde_id", "make", "model", "model_year", "trim_variant",
+    "drive_type", "engine_powertrain",
 )
 SELECTED_FIELDS = (
-    "transmission_code",
-    "transmission_family",
-    "supplier",
-    "marketing_description",
-    "gears",
-    "gear_ratios",
-    "final_drive",
-    "source_final_drive",
-    "final_drive_semantics",
-    "reduction_front",
-    "reduction_rear",
-    "cd",
-    "frontal_area_m2",
-    "cda_m2",
-    "tire_front",
-    "tire_rear",
-    "tire_general",
+    "transmission_code", "transmission_family", "supplier", "marketing_description",
+    "gears", "gear_ratios", "final_drive", "source_final_drive", "final_drive_semantics",
+    "reduction_front", "reduction_rear", "cd", "frontal_area_m2", "cda_m2",
+    "tire_front", "tire_rear", "tire_general",
 )
 
 
@@ -167,7 +130,8 @@ def validate_exported_numeric_contract(rows: list[dict[str, str]]) -> dict[str, 
     return {
         "fields": fields,
         "numeric_contract_valid": all(
-            item["non_null_count"] == item["parseable_numeric_count"] and item["unit_bearing_string_count"] == 0
+            item["non_null_count"] == item["parseable_numeric_count"]
+            and item["unit_bearing_string_count"] == 0
             for item in fields.values()
         ),
         "cda_rows_checked": cda_checked,
@@ -182,17 +146,9 @@ def _provenance_for(field: str, old_row: dict[str, str], evidence: list[dict[str
 
 
 def _provenance_row(
-    *,
-    application: str,
-    field: str,
-    selected: Any,
-    provenance: str,
-    old: dict[str, str] | None = None,
-    source: str = "",
-    note: str = "",
-    researched_value: Any = "",
-    calculated_value: Any = "",
-    rule_estimated_value: Any = "",
+    *, application: str, field: str, selected: Any, provenance: str,
+    old: dict[str, str] | None = None, source: str = "", note: str = "",
+    researched_value: Any = "", calculated_value: Any = "", rule_estimated_value: Any = "",
 ) -> dict[str, Any]:
     old = old or {}
     return {
@@ -202,20 +158,15 @@ def _provenance_row(
         "provenance": provenance,
         "researched_value": researched_value if present(researched_value) else old.get("researched_value", ""),
         "calculated_value": calculated_value if present(calculated_value) else old.get("calculated_value", ""),
-        "rule_estimated_value": rule_estimated_value
-        if present(rule_estimated_value)
-        else old.get("rule_estimated_value", ""),
+        "rule_estimated_value": rule_estimated_value if present(rule_estimated_value) else old.get("rule_estimated_value", ""),
         "source": source or old.get("source", ""),
         "note": note or old.get("note", ""),
     }
 
 
 def run(
-    *,
-    v04_dir: Path,
-    output: Path,
-    artifact_suffix: str = "V041",
-    component_version: str = "0.4.1",
+    *, v04_dir: Path, output: Path,
+    artifact_suffix: str = "V041", component_version: str = "0.4.1",
 ) -> dict[str, Any]:
     before = db_hashes()
     base_rows = read_csv(v04_dir / "COMPONENT_RESEARCH_ENRICHMENT_V04.csv")
@@ -237,13 +188,14 @@ def run(
         evidence = evidence_by_app[application]
         row: dict[str, Any] = {field: base.get(field, "") for field in APPLICATION_FIELDS}
         values: dict[str, Any] = {field: base.get(field, "") for field in SELECTED_FIELDS if field in base}
-        provenances = {field: _provenance_for(field, base, evidence) for field in EVIDENCE_FIELDS}
-        provenances.update(
-            {
-                "gears": base.get("gears_provenance", V041Provenance.UNKNOWN.value),
-                "final_drive": base.get("final_drive_provenance", V041Provenance.UNKNOWN.value),
-            }
-        )
+        provenances = {
+            field: _provenance_for(field, base, evidence)
+            for field in EVIDENCE_FIELDS
+        }
+        provenances.update({
+            "gears": base.get("gears_provenance", V041Provenance.UNKNOWN.value),
+            "final_drive": base.get("final_drive_provenance", V041Provenance.UNKNOWN.value),
+        })
 
         architecture = derive_transmission_architecture(base.get("marketing_description"))
         marketing_provenance = provenances["marketing_description"]
@@ -255,12 +207,8 @@ def run(
 
         old_status = base["match_status"]
         match_status = transmission_match_status(
-            exact_code=values.get("transmission_code")
-            if provenances["transmission_code"] in RESEARCHED_PROVENANCE
-            else None,
-            family=values.get("transmission_family")
-            if provenances["transmission_family"] in RESEARCHED_PROVENANCE
-            else None,
+            exact_code=values.get("transmission_code") if provenances["transmission_code"] in RESEARCHED_PROVENANCE else None,
+            family=values.get("transmission_family") if provenances["transmission_family"] in RESEARCHED_PROVENANCE else None,
             marketing_description=base.get("marketing_description"),
             conflict=old_status == "CONFLICT",
         )
@@ -286,38 +234,17 @@ def run(
         product_cda = calculated_cda(values["cd"], values["frontal_area_m2"])
         values["cda_m2"] = product_cda if base.get("cda_method") == "DIRECT_PRODUCT" else direct_cda
 
-        provenances["source_final_drive"] = (
-            base.get("final_drive_provenance", V041Provenance.UNKNOWN.value)
-            if driveline.source_final_drive is not None
-            else V041Provenance.UNKNOWN.value
-        )
-        provenances["final_drive"] = (
-            base.get("final_drive_provenance", V041Provenance.UNKNOWN.value)
-            if driveline.physical_fdr_found
-            else V041Provenance.UNKNOWN.value
-        )
+        provenances["source_final_drive"] = base.get("final_drive_provenance", V041Provenance.UNKNOWN.value) if driveline.source_final_drive is not None else V041Provenance.UNKNOWN.value
+        provenances["final_drive"] = base.get("final_drive_provenance", V041Provenance.UNKNOWN.value) if driveline.physical_fdr_found else V041Provenance.UNKNOWN.value
         ratio_provenance = _provenance_for("gear_ratios", base, evidence)
-        provenances["reduction_front"] = (
-            ratio_provenance if driveline.reduction_front is not None else V041Provenance.UNKNOWN.value
-        )
-        provenances["reduction_rear"] = (
-            ratio_provenance if driveline.reduction_rear is not None else V041Provenance.UNKNOWN.value
-        )
-        provenances["gear_ratios"] = (
-            ratio_provenance if present(values["gear_ratios"]) else V041Provenance.UNKNOWN.value
-        )
+        provenances["reduction_front"] = ratio_provenance if driveline.reduction_front is not None else V041Provenance.UNKNOWN.value
+        provenances["reduction_rear"] = ratio_provenance if driveline.reduction_rear is not None else V041Provenance.UNKNOWN.value
+        provenances["gear_ratios"] = ratio_provenance if present(values["gear_ratios"]) else V041Provenance.UNKNOWN.value
         provenances["cda_m2"] = base.get("cda_m2_provenance", V041Provenance.UNKNOWN.value)
 
         # Numeric engineering fields were normalized above and must not be
         # overwritten by raw source strings during presentation-field copying.
-        for field in (
-            "transmission_code",
-            "supplier",
-            "marketing_description",
-            "tire_front",
-            "tire_rear",
-            "tire_general",
-        ):
+        for field in ("transmission_code", "supplier", "marketing_description", "tire_front", "tire_rear", "tire_general"):
             values[field] = base.get(field, "")
         values["gears"] = numeric_engineering_value(base.get("gears"))
 
@@ -330,20 +257,18 @@ def run(
             "",
             base.get("confidence_note", ""),
         )
-        row.update(
-            {
-                "cda_method": base.get("cda_method", "UNKNOWN"),
-                "match_status": match_status,
-                "confidence_note": f"{match_status}; v0.4.1 semantic cleanup; prior_status={old_status}; {old_confidence}",
-                "source_count": base.get("source_count", "0"),
-                "source_urls": base.get("source_urls", ""),
-                "source_titles": base.get("source_titles", ""),
-                "source_types": base.get("source_types", ""),
-                "evidence_note": base.get("evidence_note", ""),
-                "research_runtime_status": f"{artifact_suffix}_EXISTING_EVIDENCE_ONLY",
-                "canonical_write": "DISABLED",
-            }
-        )
+        row.update({
+            "cda_method": base.get("cda_method", "UNKNOWN"),
+            "match_status": match_status,
+            "confidence_note": f"{match_status}; v0.4.1 semantic cleanup; prior_status={old_status}; {old_confidence}",
+            "source_count": base.get("source_count", "0"),
+            "source_urls": base.get("source_urls", ""),
+            "source_titles": base.get("source_titles", ""),
+            "source_types": base.get("source_types", ""),
+            "evidence_note": base.get("evidence_note", ""),
+            "research_runtime_status": f"{artifact_suffix}_EXISTING_EVIDENCE_ONLY",
+            "canonical_write": "DISABLED",
+        })
         enrichment_rows.append(row)
 
         for field in COUNTED_FIELDS:
@@ -363,44 +288,26 @@ def run(
                 source = provenance_by_key.get((application, "gear_ratios"), {}).get("source", "")
                 note = "Fixed EV drive-unit reduction normalized from researched source ratio text."
             elif field == "source_final_drive" and selected is not None:
-                note = (
-                    "Observed structured final-drive field preserved separately from physical EV reduction semantics."
-                )
+                note = "Observed structured final-drive field preserved separately from physical EV reduction semantics."
             elif field == "cda_m2" and provenance == V041Provenance.CALCULATED.value:
                 calculated_value = selected
-            provenance_rows.append(
-                _provenance_row(
-                    application=application,
-                    field=field,
-                    selected=selected,
-                    provenance=provenance,
-                    old=old,
-                    source=source,
-                    note=note,
-                    researched_value=researched_value,
-                    calculated_value=calculated_value,
-                )
-            )
+            provenance_rows.append(_provenance_row(
+                application=application, field=field, selected=selected, provenance=provenance,
+                old=old, source=source, note=note, researched_value=researched_value,
+                calculated_value=calculated_value,
+            ))
 
         identity = values.get("transmission_code") or values.get("transmission_family") or "UNKNOWN"
-        match_level = (
-            "SAME_EXACT_TRANSMISSION"
-            if match_status == "FOUND_EXACT"
-            else "SAME_FAMILY_OR_VARIANT"
-            if match_status == "FOUND_FAMILY"
-            else "UNKNOWN"
-        )
-        group_rows.append(
-            {
-                "normalized_transmission_identity": identity,
-                "match_level": match_level,
-                "vehicle_application": application,
-                "source_backed_designation": values.get("transmission_code", ""),
-                "family": values.get("transmission_family", ""),
-                "supplier": values.get("supplier", ""),
-                "evidence_note": row["evidence_note"],
-            }
-        )
+        match_level = "SAME_EXACT_TRANSMISSION" if match_status == "FOUND_EXACT" else "SAME_FAMILY_OR_VARIANT" if match_status == "FOUND_FAMILY" else "UNKNOWN"
+        group_rows.append({
+            "normalized_transmission_identity": identity,
+            "match_level": match_level,
+            "vehicle_application": application,
+            "source_backed_designation": values.get("transmission_code", ""),
+            "family": values.get("transmission_family", ""),
+            "supplier": values.get("supplier", ""),
+            "evidence_note": row["evidence_note"],
+        })
 
         benchmark = {field: row.get(field, "") for field in APPLICATION_FIELDS}
         for field in SELECTED_FIELDS:
@@ -443,8 +350,7 @@ def run(
     status_counts = Counter(row["match_status"] for row in enrichment_rows)
     provenance_counts = Counter(row["provenance"] for row in provenance_rows)
     repeated = {
-        identity: items
-        for identity, items in _group_by(group_rows, "normalized_transmission_identity").items()
+        identity: items for identity, items in _group_by(group_rows, "normalized_transmission_identity").items()
         if identity != "UNKNOWN" and len(items) >= 2
     }
     metrics = {
@@ -456,16 +362,9 @@ def run(
         "cd_found": sum(present(row["cd"]) for row in enrichment_rows),
         "frontal_area_found": sum(present(row["frontal_area_m2"]) for row in enrichment_rows),
         "cda_available": sum(present(row["cda_m2"]) for row in enrichment_rows),
-        "tire_specs_found": sum(
-            any(present(row[field]) for field in ("tire_front", "tire_rear", "tire_general")) for row in enrichment_rows
-        ),
-        "fdr_found": sum(
-            row["final_drive_semantics"] == "PHYSICAL_FINAL_DRIVE" and present(row["final_drive"])
-            for row in enrichment_rows
-        ),
-        "drive_reduction_found": sum(
-            any(present(row[field]) for field in ("reduction_front", "reduction_rear")) for row in enrichment_rows
-        ),
+        "tire_specs_found": sum(any(present(row[field]) for field in ("tire_front", "tire_rear", "tire_general")) for row in enrichment_rows),
+        "fdr_found": sum(row["final_drive_semantics"] == "PHYSICAL_FINAL_DRIVE" and present(row["final_drive"]) for row in enrichment_rows),
+        "drive_reduction_found": sum(any(present(row[field]) for field in ("reduction_front", "reduction_rear")) for row in enrichment_rows),
         "gear_ratio_sets_found": sum(present(row["gear_ratios"]) for row in enrichment_rows),
         "repeated_transmission_groups": len(repeated),
         "researched_exact_values": provenance_counts[V041Provenance.RESEARCHED_EXACT.value],
@@ -498,11 +397,11 @@ def run(
 - Combined v0.4.1/v0.4.1a tests: `24 passed`.
 - Technical Research regression: `94 passed, 10 subtests passed`.
 - Current runtime/application regression (`tests/` + Technical Research): `1953 passed, 184 subtests passed`."""
-        completion_flags = f"""NUMERIC_EXPORT_BUG_FIXED = {"YES" if numeric_validation_ok else "NO"}
-END_TO_END_NUMERIC_VALIDATION = {"YES" if numeric_validation_ok else "NO"}
-CDA_REVALIDATED = {"YES" if primary_numeric["cda_inconsistent_rows"] == 0 else "NO"}
+        completion_flags = f"""NUMERIC_EXPORT_BUG_FIXED = {'YES' if numeric_validation_ok else 'NO'}
+END_TO_END_NUMERIC_VALIDATION = {'YES' if numeric_validation_ok else 'NO'}
+CDA_REVALIDATED = {'YES' if primary_numeric['cda_inconsistent_rows'] == 0 else 'NO'}
 SEMANTIC_RESULTS_CHANGED = NO
-BMW_BENCHMARK_FROZEN = {"YES" if ready else "NO"}"""
+BMW_BENCHMARK_FROZEN = {'YES' if ready else 'NO'}"""
     else:
         test_summary = """- Focused v0.4.1 tests: `16 passed`.
 - Technical Research regression: `86 passed, 10 subtests passed`.
@@ -519,10 +418,10 @@ BMW_BENCHMARK_FROZEN = YES"""
 
 | Status | v0.4 | v{component_version} |
 |---|---:|---:|
-| FOUND_EXACT | {sum(row["match_status"] == "FOUND_EXACT" for row in base_rows)} | {metrics["transmission_exact_found"]} |
-| FOUND_FAMILY | {sum(row["match_status"] == "FOUND_FAMILY" for row in base_rows)} | {metrics["transmission_family_found"]} |
-| NOT_FOUND | {sum(row["match_status"] == "NOT_FOUND" for row in base_rows)} | {metrics["transmission_not_found"]} |
-| CONFLICT | {sum(row["match_status"] == "CONFLICT" for row in base_rows)} | {metrics["transmission_conflicts"]} |
+| FOUND_EXACT | {sum(row['match_status'] == 'FOUND_EXACT' for row in base_rows)} | {metrics['transmission_exact_found']} |
+| FOUND_FAMILY | {sum(row['match_status'] == 'FOUND_FAMILY' for row in base_rows)} | {metrics['transmission_family_found']} |
+| NOT_FOUND | {sum(row['match_status'] == 'NOT_FOUND' for row in base_rows)} | {metrics['transmission_not_found']} |
+| CONFLICT | {sum(row['match_status'] == 'CONFLICT' for row in base_rows)} | {metrics['transmission_conflicts']} |
 
 ## B. Coverage
 
@@ -565,46 +464,46 @@ The counts below were produced by reloading `{enrichment_path.name}` after seria
 |---|---:|---:|---:|
 {numeric_table}
 
-- Primary CSV numeric contract valid: `{primary_numeric["numeric_contract_valid"]}`
-- Frozen benchmark numeric contract valid: `{benchmark_numeric["numeric_contract_valid"]}`
-- CdA rows checked: `{primary_numeric["cda_rows_checked"]}`
-- CdA consistent rows: `{primary_numeric["cda_consistent_rows"]}`
-- CdA inconsistent rows: `{primary_numeric["cda_inconsistent_rows"]}`
-- Confirmed overwrite bug fixed: `{"YES" if numeric_validation_ok else "NO"}`
+- Primary CSV numeric contract valid: `{primary_numeric['numeric_contract_valid']}`
+- Frozen benchmark numeric contract valid: `{benchmark_numeric['numeric_contract_valid']}`
+- CdA rows checked: `{primary_numeric['cda_rows_checked']}`
+- CdA consistent rows: `{primary_numeric['cda_consistent_rows']}`
+- CdA inconsistent rows: `{primary_numeric['cda_inconsistent_rows']}`
+- Confirmed overwrite bug fixed: `{'YES' if numeric_validation_ok else 'NO'}`
 
 ```text
 COMPONENT_RESEARCH_VERSION = {component_version}
 
 {completion_flags}
 
-VEHICLES_TOTAL = {metrics["vehicles_total"]}
+VEHICLES_TOTAL = {metrics['vehicles_total']}
 
-TRANSMISSION_EXACT_FOUND = {metrics["transmission_exact_found"]}
-TRANSMISSION_FAMILY_FOUND = {metrics["transmission_family_found"]}
-TRANSMISSION_NOT_FOUND = {metrics["transmission_not_found"]}
-TRANSMISSION_CONFLICTS = {metrics["transmission_conflicts"]}
+TRANSMISSION_EXACT_FOUND = {metrics['transmission_exact_found']}
+TRANSMISSION_FAMILY_FOUND = {metrics['transmission_family_found']}
+TRANSMISSION_NOT_FOUND = {metrics['transmission_not_found']}
+TRANSMISSION_CONFLICTS = {metrics['transmission_conflicts']}
 
-CD_FOUND = {metrics["cd_found"]}
-FRONTAL_AREA_FOUND = {metrics["frontal_area_found"]}
-CDA_AVAILABLE = {metrics["cda_available"]}
-TIRE_SPECS_FOUND = {metrics["tire_specs_found"]}
+CD_FOUND = {metrics['cd_found']}
+FRONTAL_AREA_FOUND = {metrics['frontal_area_found']}
+CDA_AVAILABLE = {metrics['cda_available']}
+TIRE_SPECS_FOUND = {metrics['tire_specs_found']}
 
-FDR_FOUND = {metrics["fdr_found"]}
-DRIVE_REDUCTION_FOUND = {metrics["drive_reduction_found"]}
-GEAR_RATIO_SETS_FOUND = {metrics["gear_ratio_sets_found"]}
+FDR_FOUND = {metrics['fdr_found']}
+DRIVE_REDUCTION_FOUND = {metrics['drive_reduction_found']}
+GEAR_RATIO_SETS_FOUND = {metrics['gear_ratio_sets_found']}
 
-REPEATED_TRANSMISSION_GROUPS = {metrics["repeated_transmission_groups"]}
+REPEATED_TRANSMISSION_GROUPS = {metrics['repeated_transmission_groups']}
 
-RESEARCHED_EXACT_VALUES = {metrics["researched_exact_values"]}
-RESEARCHED_APPROX_VALUES = {metrics["researched_approx_values"]}
-CALCULATED_VALUES = {metrics["calculated_values"]}
-RULE_ESTIMATED_VALUES = {metrics["rule_estimated_values"]}
-UNKNOWN_VALUES = {metrics["unknown_values"]}
+RESEARCHED_EXACT_VALUES = {metrics['researched_exact_values']}
+RESEARCHED_APPROX_VALUES = {metrics['researched_approx_values']}
+CALCULATED_VALUES = {metrics['calculated_values']}
+RULE_ESTIMATED_VALUES = {metrics['rule_estimated_values']}
+UNKNOWN_VALUES = {metrics['unknown_values']}
 
 CANONICAL_WRITE_DISABLED = YES
-PRODUCTION_DB_CHANGED = {"NO" if unchanged else "YES"}
+PRODUCTION_DB_CHANGED = {'NO' if unchanged else 'YES'}
 
-READY_FOR_CROSS_OEM_EXPANSION = {"YES" if ready else "NO"}
+READY_FOR_CROSS_OEM_EXPANSION = {'YES' if ready else 'NO'}
 ```
 """
     (output / f"COMPONENT_RESEARCH_{artifact_suffix}_SUMMARY.md").write_text(summary, encoding="utf-8")

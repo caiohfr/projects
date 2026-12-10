@@ -176,7 +176,8 @@ def _cell_xml(reference: str, value: object, style: int) -> str:
     if isinstance(value, bytes):
         raise ValueError("SQLite BLOB values cannot be exported without changing their representation.")
     return (
-        f'<c r="{reference}" t="inlineStr"{style_attribute}><is><t xml:space="preserve">{_xml_text(value)}</t></is></c>'
+        f'<c r="{reference}" t="inlineStr"{style_attribute}>'
+        f'<is><t xml:space="preserve">{_xml_text(value)}</t></is></c>'
     )
 
 
@@ -226,7 +227,9 @@ class _XlsxWriter:
             for row_number, row in enumerate(rows, start=1):
                 values = tuple(row)
                 if len(values) > EXCEL_MAX_COLUMNS:
-                    raise ValueError(f"Worksheet {name!r} exceeds Excel's {EXCEL_MAX_COLUMNS}-column limit.")
+                    raise ValueError(
+                        f"Worksheet {name!r} exceeds Excel's {EXCEL_MAX_COLUMNS}-column limit."
+                    )
                 column_count = max(column_count, len(values))
                 while len(widths) < len(values):
                     widths.append(0)
@@ -235,7 +238,9 @@ class _XlsxWriter:
                     attributes += ' ht="36" customHeight="1"'
                 body.write(f"<row{attributes}>")
                 for column_index, value in enumerate(values, start=1):
-                    widths[column_index - 1] = max(widths[column_index - 1], _display_length(value))
+                    widths[column_index - 1] = max(
+                        widths[column_index - 1], _display_length(value)
+                    )
                     style = 1 if row_number in header_rows else column_styles.get(column_index, 0)
                     reference = f"{_column_letters(column_index)}{row_number}"
                     body.write(_cell_xml(reference, value, style))
@@ -247,7 +252,7 @@ class _XlsxWriter:
         with final_path.open("w", encoding="utf-8", newline="") as sheet:
             sheet.write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
             sheet.write('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">')
-            sheet.write('<sheetViews><sheetView workbookViewId="0">')
+            sheet.write("<sheetViews><sheetView workbookViewId=\"0\">")
             if freeze_rows:
                 sheet.write(
                     f'<pane ySplit="{freeze_rows}" topLeftCell="A{freeze_rows + 1}" '
@@ -259,7 +264,9 @@ class _XlsxWriter:
                 sheet.write("<cols>")
                 for index, width in enumerate(widths, start=1):
                     adjusted = min(max(width + 4, 12), 44)
-                    sheet.write(f'<col min="{index}" max="{index}" width="{adjusted}" customWidth="1"/>')
+                    sheet.write(
+                        f'<col min="{index}" max="{index}" width="{adjusted}" customWidth="1"/>'
+                    )
                 sheet.write("</cols>")
             sheet.write("<sheetData>")
             with body_path.open("r", encoding="utf-8") as body:
@@ -341,7 +348,7 @@ class _XlsxWriter:
             '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
             '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>'
             '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
-            "</styleSheet>"
+            '</styleSheet>'
         )
 
         root_rels = (
@@ -350,27 +357,29 @@ class _XlsxWriter:
             '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
             '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
             '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
-            "</Relationships>"
+            '</Relationships>'
         )
         core_xml = (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
             'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
             'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
-            "<dc:creator>EcoDrive SQLite review exporter</dc:creator>"
-            "<dc:title>EcoDrive canonical database review</dc:title>"
+            '<dc:creator>EcoDrive SQLite review exporter</dc:creator>'
+            '<dc:title>EcoDrive canonical database review</dc:title>'
             f'<dcterms:created xsi:type="dcterms:W3CDTF">{timestamp}</dcterms:created>'
-            "</cp:coreProperties>"
+            '</cp:coreProperties>'
         )
         app_xml = (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" '
             'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
-            "<Application>EcoDrive</Application></Properties>"
+            '<Application>EcoDrive</Application></Properties>'
         )
 
         try:
-            with zipfile.ZipFile(temporary_output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+            with zipfile.ZipFile(
+                temporary_output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
+            ) as archive:
                 archive.writestr("[Content_Types].xml", "".join(content_types))
                 archive.writestr("_rels/.rels", root_rels)
                 archive.writestr("docProps/core.xml", core_xml)
@@ -410,7 +419,8 @@ def _data_sheet_base(object_name: str, object_type: str) -> str:
 
 def _ordered_objects(connection: sqlite3.Connection) -> list[tuple[str, str]]:
     rows = connection.execute(
-        "SELECT name, type FROM sqlite_schema WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'"
+        "SELECT name, type FROM sqlite_schema "
+        "WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%'"
     ).fetchall()
     by_name = {row["name"]: row["type"] for row in rows}
     ordered_names = [name for name in CORE_OBJECT_ORDER if name in by_name]
@@ -421,7 +431,8 @@ def _ordered_objects(connection: sqlite3.Connection) -> list[tuple[str, str]]:
 def _table_columns(connection: sqlite3.Connection, object_name: str) -> tuple[sqlite3.Row, ...]:
     return tuple(
         connection.execute(
-            'SELECT cid, name, type, "notnull", dflt_value, pk FROM pragma_table_info(?) ORDER BY cid',
+            'SELECT cid, name, type, "notnull", dflt_value, pk '
+            "FROM pragma_table_info(?) ORDER BY cid",
             (object_name,),
         ).fetchall()
     )
@@ -443,7 +454,8 @@ def _numeric_id_summary(
     column = _quote_identifier(candidate["name"])
     table = _quote_identifier(object_name)
     minimum, maximum = connection.execute(
-        f"SELECT MIN({column}), MAX({column}) FROM {table} WHERE typeof({column}) IN ('integer', 'real')"
+        f"SELECT MIN({column}), MAX({column}) FROM {table} "
+        f"WHERE typeof({column}) IN ('integer', 'real')"
     ).fetchone()
     return candidate["name"], minimum, maximum
 
@@ -459,66 +471,39 @@ def _distinct_count(
 
 
 def _has_columns(connection: sqlite3.Connection, table: str, columns: set[str]) -> bool:
-    exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+    exists = connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+    ).fetchone()
     if not exists:
         return False
     actual = {row["name"] for row in connection.execute("SELECT name FROM pragma_table_info(?)", (table,))}
     return columns <= actual
 
 
-def _semantic_review_sheets(
-    connection: sqlite3.Connection,
-) -> dict[str, tuple[tuple[str, ...], list[Sequence[object]]]]:
+def _semantic_review_sheets(connection: sqlite3.Connection) -> dict[str, tuple[tuple[str, ...], list[Sequence[object]]]]:
     specs: dict[str, tuple[tuple[str, ...], list[Sequence[object]]]] = {}
 
     carry_headers = (
-        "vde_id",
-        "model_year",
-        "parent_vde_id",
-        "parent_model_year",
-        "make",
-        "model",
-        "vehicle_configuration_id",
-        "cycle_name",
-        "cycle_source",
-        "roadload_temperature_c",
-        "roadload_ambient_pressure_kpa",
-        "test_groups",
-        "test_vehicle_ids",
-        "configuration_numbers",
-        "test_numbers",
-        "target_A_N",
-        "target_B_N_per_kph",
-        "target_C_N_per_kph2",
-        "test_mass_kg",
-        "lineage_relation",
-        "carryover_status",
-        "carryover_signature_sha256",
-        "source_record_id",
-        "notes",
+        "vde_id", "model_year", "parent_vde_id", "parent_model_year", "make", "model",
+        "vehicle_configuration_id", "cycle_name", "cycle_source",
+        "roadload_temperature_c", "roadload_ambient_pressure_kpa",
+        "test_groups", "test_vehicle_ids", "configuration_numbers", "test_numbers",
+        "target_A_N", "target_B_N_per_kph", "target_C_N_per_kph2", "test_mass_kg",
+        "lineage_relation", "carryover_status", "carryover_signature_sha256",
+        "source_record_id", "notes",
     )
     carry_rows: list[Sequence[object]] = []
     full_carryover_columns = {
-        "id",
-        "year",
-        "vde_id_parent",
-        "vehicle_configuration_id",
-        "provenance_json",
-        "cycle_name",
-        "cycle_source",
-        "roadload_temperature_c",
-        "roadload_ambient_pressure_kpa",
-        "coast_A_N",
-        "coast_B_N_per_kph",
-        "coast_C_N_per_kph2",
-        "test_mass_kg",
+        "id", "year", "vde_id_parent", "vehicle_configuration_id", "provenance_json",
+        "cycle_name", "cycle_source", "roadload_temperature_c",
+        "roadload_ambient_pressure_kpa", "coast_A_N", "coast_B_N_per_kph",
+        "coast_C_N_per_kph2", "test_mass_kg",
     }
     if _has_columns(connection, "vde", full_carryover_columns) and _has_columns(
         connection, "run", {"vde_id", "conditions_json"}
     ):
-        carry_rows = list(
-            connection.execute(
-                """
+        carry_rows = list(connection.execute(
+            """
             SELECT v.id, v.year, v.vde_id_parent, p.year, v.make, v.model,
                    v.vehicle_configuration_id,v.cycle_name,v.cycle_source,
                    v.roadload_temperature_c,v.roadload_ambient_pressure_kpa,
@@ -543,35 +528,19 @@ def _semantic_review_sheets(
             WHERE v.legislation='EPA'
             ORDER BY v.make,v.model,v.vehicle_configuration_id,v.year,v.id
             """
-            )
-        )
+        ))
     specs["EPA_CARRYOVER_REVIEW"] = (carry_headers, carry_rows)
 
     run_headers = (
-        "run_id",
-        "vde_id",
-        "model_year",
-        "make",
-        "model",
-        "test_number",
-        "adfe_test_number",
-        "test_group",
-        "test_vehicle_id",
-        "configuration_number",
-        "set_abc_native",
-        "test_category",
-        "test_procedure",
-        "conflict_fields",
-        "review_status",
-        "carryover_status",
-        "review_reason",
-        "carryover_from_run_id",
+        "run_id", "vde_id", "model_year", "make", "model", "test_number", "adfe_test_number", "test_group",
+        "test_vehicle_id", "configuration_number", "set_abc_native", "test_category",
+        "test_procedure", "conflict_fields", "review_status", "carryover_status",
+        "review_reason", "carryover_from_run_id",
     )
     run_rows: list[Sequence[object]] = []
     if _has_columns(connection, "run", {"run_id", "vde_id", "conditions_json", "provenance_json", "review_status"}):
-        run_rows = list(
-            connection.execute(
-                """
+        run_rows = list(connection.execute(
+            """
             SELECT r.run_id,r.vde_id,v.year,v.make,v.model,
                    json_extract(r.conditions_json,'$.test_number'),
                    json_extract(r.conditions_json,'$.adfe_test_number'),
@@ -591,30 +560,18 @@ def _semantic_review_sheets(
             WHERE r.review_status='RUN_IDENTITY_REVIEW'
             ORDER BY v.year,v.make,v.model,r.run_id
             """
-            )
-        )
+        ))
     specs["RUN_IDENTITY_REVIEW"] = (run_headers, run_rows)
 
     vde_dup_headers = (
-        "signature_count",
-        "carryover_signature_sha256",
-        "vde_id",
-        "model_year",
-        "make",
-        "model",
-        "vehicle_configuration_id",
-        "target_A_N",
-        "target_B_N_per_kph",
-        "target_C_N_per_kph2",
-        "test_mass_kg",
-        "parent_vde_id",
-        "carryover_status",
+        "signature_count", "carryover_signature_sha256", "vde_id", "model_year", "make", "model",
+        "vehicle_configuration_id", "target_A_N", "target_B_N_per_kph", "target_C_N_per_kph2",
+        "test_mass_kg", "parent_vde_id", "carryover_status",
     )
     vde_dup_rows: list[Sequence[object]] = []
     if _has_columns(connection, "vde", {"id", "year", "provenance_json", "coast_A_N", "test_mass_kg"}):
-        vde_dup_rows = list(
-            connection.execute(
-                """
+        vde_dup_rows = list(connection.execute(
+            """
             WITH candidates AS (
               SELECT v.*,
                      json_extract(v.provenance_json,'$.carryover_signature_sha256') signature,
@@ -629,29 +586,18 @@ def _semantic_review_sheets(
             FROM counted WHERE signature_count>1
             ORDER BY signature,year,id
             """
-            )
-        )
+        ))
     specs["VDE_DUPLICATE_CANDIDATES"] = (vde_dup_headers, vde_dup_rows)
 
     fuel_headers = (
-        "signature_count",
-        "carryover_signature_sha256",
-        "fuelcons_id",
-        "vde_id",
-        "model_year",
-        "comparison_basis",
-        "cycle",
-        "fuel_type",
-        "fuel_l_per_100km",
-        "gco2_per_km",
-        "carryover_from_fuelcons_id",
-        "carryover_status",
+        "signature_count", "carryover_signature_sha256", "fuelcons_id", "vde_id", "model_year",
+        "comparison_basis", "cycle", "fuel_type", "fuel_l_per_100km", "gco2_per_km",
+        "carryover_from_fuelcons_id", "carryover_status",
     )
     fuel_rows: list[Sequence[object]] = []
     if _has_columns(connection, "fuelcons", {"id", "vde_id", "provenance_json", "comparison_basis"}):
-        fuel_rows = list(
-            connection.execute(
-                """
+        fuel_rows = list(connection.execute(
+            """
             WITH candidates AS (
               SELECT f.*,v.year,
                      json_extract(f.provenance_json,'$.carryover_signature_sha256') signature,
@@ -669,39 +615,22 @@ def _semantic_review_sheets(
             FROM counted WHERE signature_count>1
             ORDER BY signature,year,id
             """
-            )
-        )
+        ))
     specs["FUELCONS_DUPLICATE_CANDIDATES"] = (fuel_headers, fuel_rows)
 
     scalar_headers = (
-        "vehicle_configuration_id",
-        "program_id",
-        "source_record_id",
-        "raw_rated_horsepower",
-        "engine_rated_power_kw",
-        "expected_power_kw",
-        "power_matches",
-        "raw_cylinders_rotors",
-        "engine_cylinders_rotors",
-        "cylinders_match",
-        "legacy_json_rated_horsepower",
+        "vehicle_configuration_id", "program_id", "source_record_id", "raw_rated_horsepower",
+        "engine_rated_power_kw", "expected_power_kw", "power_matches", "raw_cylinders_rotors",
+        "engine_cylinders_rotors", "cylinders_match", "legacy_json_rated_horsepower",
         "legacy_json_cylinders_rotors",
     )
     scalar_rows: list[Sequence[object]] = []
-    if _has_columns(
-        connection,
-        "vehicle_configuration",
-        {
-            "vehicle_configuration_id",
-            "source_identity_json",
-            "architecture_properties_json",
-            "engine_rated_power_kw",
-            "engine_cylinders_rotors",
-        },
-    ):
-        scalar_rows = list(
-            connection.execute(
-                """
+    if _has_columns(connection, "vehicle_configuration", {
+        "vehicle_configuration_id", "source_identity_json", "architecture_properties_json",
+        "engine_rated_power_kw", "engine_cylinders_rotors",
+    }):
+        scalar_rows = list(connection.execute(
+            """
             SELECT vehicle_configuration_id,program_id,source_record_id,
                    json_extract(source_identity_json,'$.raw_source_values.rated_horsepower') raw_hp,
                    engine_rated_power_kw,
@@ -719,8 +648,7 @@ def _semantic_review_sheets(
             FROM vehicle_configuration
             ORDER BY vehicle_configuration_id
             """
-            )
-        )
+        ))
     specs["JSON_SCALAR_REVIEW"] = (scalar_headers, scalar_rows)
     return specs
 
@@ -732,7 +660,11 @@ def _csv_review_sheet(path: Path) -> tuple[tuple[str, ...], list[Sequence[object
     if not rows:
         raise ValueError(f"Review CSV is empty: {path}")
     headers = tuple(rows[0])
-    numeric_columns = {index for index, name in enumerate(headers) if name in {"old_id", "new_id", "vde_id", "year"}}
+    numeric_columns = {
+        index
+        for index, name in enumerate(headers)
+        if name in {"old_id", "new_id", "vde_id", "year"}
+    }
     converted: list[Sequence[object]] = []
     for row in rows[1:]:
         values: list[object] = list(row)
@@ -761,9 +693,13 @@ def export_database_review(
     file_size = source.stat().st_size
     optional_review_sheets: dict[str, tuple[tuple[str, ...], list[Sequence[object]]]] = {}
     if vde_id_remap is not None:
-        optional_review_sheets["VDE_ID_REMAP"] = _csv_review_sheet(Path(vde_id_remap).resolve(strict=True))
+        optional_review_sheets["VDE_ID_REMAP"] = _csv_review_sheet(
+            Path(vde_id_remap).resolve(strict=True)
+        )
     if fuelcons_id_remap is not None:
-        optional_review_sheets["FUELCONS_ID_REMAP"] = _csv_review_sheet(Path(fuelcons_id_remap).resolve(strict=True))
+        optional_review_sheets["FUELCONS_ID_REMAP"] = _csv_review_sheet(
+            Path(fuelcons_id_remap).resolve(strict=True)
+        )
     metadata_sheet_names = METADATA_SHEETS + tuple(optional_review_sheets)
     used_sheet_names = {name.casefold() for name in metadata_sheet_names}
     schema_rows: list[Sequence[object]] = []
@@ -779,7 +715,9 @@ def export_database_review(
         with closing(open_database_read_only(source)) as connection:
             quick_check_rows = connection.execute("PRAGMA quick_check").fetchall()
             quick_check = "; ".join(str(row[0]) for row in quick_check_rows)
-            foreign_key_issue_count = sum(1 for _row in connection.execute("PRAGMA foreign_key_check"))
+            foreign_key_issue_count = sum(
+                1 for _row in connection.execute("PRAGMA foreign_key_check")
+            )
             semantic_sheets = _semantic_review_sheets(connection)
 
             for object_name, object_type in _ordered_objects(connection):
@@ -790,7 +728,9 @@ def export_database_review(
                 sheet_names = _allocate_sheet_names(
                     _data_sheet_base(object_name, object_type), part_count, used_sheet_names
                 )
-                database_objects.append(DatabaseObject(object_name, object_type, row_count, columns, sheet_names))
+                database_objects.append(
+                    DatabaseObject(object_name, object_type, row_count, columns, sheet_names)
+                )
 
             data_position = len(metadata_sheet_names)
             for database_object in database_objects:
@@ -802,11 +742,19 @@ def export_database_review(
                 table = _quote_identifier(object_name)
 
                 primary_keys = ", ".join(
-                    column["name"] for column in sorted(columns, key=lambda item: item["pk"] or 999_999) if column["pk"]
+                    column["name"]
+                    for column in sorted(columns, key=lambda item: item["pk"] or 999_999)
+                    if column["pk"]
                 )
-                numeric_id_column, minimum_id, maximum_id = _numeric_id_summary(connection, object_name, columns)
-                origin_count = _distinct_count(connection, object_name, column_name_set, "record_origin")
-                status_count = _distinct_count(connection, object_name, column_name_set, "record_status")
+                numeric_id_column, minimum_id, maximum_id = _numeric_id_summary(
+                    connection, object_name, columns
+                )
+                origin_count = _distinct_count(
+                    connection, object_name, column_name_set, "record_origin"
+                )
+                status_count = _distinct_count(
+                    connection, object_name, column_name_set, "record_status"
+                )
                 summary_object_rows.append(
                     (
                         object_name,
@@ -874,7 +822,8 @@ def export_database_review(
                     for column in columns:
                         field = _quote_identifier(column["name"])
                         null_count, distinct_count = connection.execute(
-                            f"SELECT COUNT(*) FILTER (WHERE {field} IS NULL), COUNT(DISTINCT {field}) FROM {table}"
+                            f"SELECT COUNT(*) FILTER (WHERE {field} IS NULL), "
+                            f"COUNT(DISTINCT {field}) FROM {table}"
                         ).fetchone()
                         null_rows.append(
                             (
@@ -882,7 +831,9 @@ def export_database_review(
                                 column["name"],
                                 database_object.row_count,
                                 null_count,
-                                (null_count / database_object.row_count) if database_object.row_count else 0.0,
+                                (null_count / database_object.row_count)
+                                if database_object.row_count
+                                else 0.0,
                                 distinct_count,
                             )
                         )
@@ -941,18 +892,7 @@ def export_database_review(
             position=1,
             name="01_SCHEMA",
             rows=chain(
-                (
-                    (
-                        "object",
-                        "object_type",
-                        "column_order",
-                        "column_name",
-                        "SQLite_type",
-                        "not_null",
-                        "default_value",
-                        "primary_key",
-                    ),
-                ),
+                (("object", "object_type", "column_order", "column_name", "SQLite_type", "not_null", "default_value", "primary_key"),),
                 schema_rows,
             ),
         )
@@ -984,7 +924,9 @@ def export_database_review(
         for position, name in enumerate(METADATA_SHEETS[5:], start=5):
             headers, rows = semantic_sheets[name]
             writer.add_sheet(position=position, name=name, rows=chain((headers,), rows))
-        for position, (name, (headers, rows)) in enumerate(optional_review_sheets.items(), start=len(METADATA_SHEETS)):
+        for position, (name, (headers, rows)) in enumerate(
+            optional_review_sheets.items(), start=len(METADATA_SHEETS)
+        ):
             writer.add_sheet(position=position, name=name, rows=chain((headers,), rows))
         sheet_names = writer.save(output)
 
@@ -1006,7 +948,9 @@ def export_database_review(
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Export a SQLite database to a read-only Excel review workbook.")
+    parser = argparse.ArgumentParser(
+        description="Export a SQLite database to a read-only Excel review workbook."
+    )
     parser.add_argument("--db", required=True, type=Path, help="Source SQLite database path.")
     parser.add_argument("--output", required=True, type=Path, help="Destination .xlsx path.")
     parser.add_argument("--vde-id-remap", type=Path, help="Optional VDE old-to-new ID QA CSV.")

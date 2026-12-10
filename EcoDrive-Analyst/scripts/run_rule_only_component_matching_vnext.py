@@ -134,7 +134,10 @@ def resolve_legacy_application_class(
 
 
 def _require_candidate_schema(connection: sqlite3.Connection) -> None:
-    tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    tables = {
+        row[0]
+        for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }
     required = {
         "program",
         "vehicle_configuration",
@@ -153,11 +156,14 @@ def load_population(
     legacy_lookup: dict[tuple[str, str, int], tuple[str, ...]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     programs = {
-        str(row["program_id"]): dict(row) for row in connection.execute("SELECT * FROM program ORDER BY program_id")
+        str(row["program_id"]): dict(row)
+        for row in connection.execute("SELECT * FROM program ORDER BY program_id")
     }
     configurations = {
         str(row["vehicle_configuration_id"]): dict(row)
-        for row in connection.execute("SELECT * FROM vehicle_configuration ORDER BY vehicle_configuration_id")
+        for row in connection.execute(
+            "SELECT * FROM vehicle_configuration ORDER BY vehicle_configuration_id"
+        )
     }
     vdes_by_config: dict[str, list[dict[str, Any]]] = defaultdict(list)
     vdes: list[dict[str, Any]] = []
@@ -188,7 +194,9 @@ def load_population(
             vehicle_configuration_id=configuration_id,
             drive=normalize_drive(configuration.get("drive_system")),
             transmission=normalize_transmission(configuration.get("transmission_type")),
-            electrification=normalize_electrification(electrification_by_config.get(configuration_id, set())),
+            electrification=normalize_electrification(
+                electrification_by_config.get(configuration_id, set())
+            ),
             application_class=application,
         )
         population.append(
@@ -276,7 +284,9 @@ def normalization_rows(population: list[dict[str, Any]]) -> list[dict[str, Any]]
                 "electrification_status": identity.electrification.status,
                 "electrification_source": identity.electrification.source,
                 "legacy_category_raw_json": _json_dump(list(identity.application_class.raw_values)),
-                "application_class_options_json": _json_dump(list(identity.application_class.normalized_options)),
+                "application_class_options_json": _json_dump(
+                    list(identity.application_class.normalized_options)
+                ),
                 "application_class_status": identity.application_class.status,
                 "application_class_source": identity.application_class.source,
                 "current_vde_categories_json": _json_dump(list(item["current_vde_categories"])),
@@ -295,7 +305,9 @@ def build_unresolved_queue(
         identity: NormalizedTechnicalIdentity = item["identity"]
         decisions = decisions_by_config[identity.vehicle_configuration_id]
         unresolved = tuple(
-            decision for decision in decisions if decision.match_level not in {"EXACT_RULE_MATCH", "STRONG_RULE_MATCH"}
+            decision
+            for decision in decisions
+            if decision.match_level not in {"EXACT_RULE_MATCH", "STRONG_RULE_MATCH"}
         )
         if not unresolved:
             continue
@@ -323,7 +335,11 @@ def build_unresolved_queue(
                 ),
                 "candidate_component_ids_json": _json_dump(
                     sorted(
-                        {component_id for decision in unresolved for component_id in decision.candidate_component_ids}
+                        {
+                            component_id
+                            for decision in unresolved
+                            for component_id in decision.candidate_component_ids
+                        }
                     )
                 ),
                 "affected_vde_count": len(item["vdes"]),
@@ -350,7 +366,9 @@ def build_summary(
                     config_counts[decision.match_level] += 1
                     vde_counts[decision.match_level] += len(item["vdes"])
         by_domain[domain] = {
-            "configuration_slot_decisions": {level: config_counts[level] for level in MATCH_LEVELS},
+            "configuration_slot_decisions": {
+                level: config_counts[level] for level in MATCH_LEVELS
+            },
             "vde_slot_projections": {level: vde_counts[level] for level in MATCH_LEVELS},
         }
 
@@ -378,7 +396,9 @@ def build_summary(
         "drive": Counter(item["identity"].drive.status for item in population),
         "transmission": Counter(item["identity"].transmission.status for item in population),
         "electrification": Counter(item["identity"].electrification.status for item in population),
-        "application_class": Counter(item["identity"].application_class.status for item in population),
+        "application_class": Counter(
+            item["identity"].application_class.status for item in population
+        ),
     }
     return {
         "population": {
@@ -389,8 +409,12 @@ def build_summary(
         "v1_comparison": {
             "v1_matched_vde_domain_projections": 0,
             "v1_result": "0 matches",
-            "vnext_configuration_slot_decisions": {level: overall_config[level] for level in MATCH_LEVELS},
-            "vnext_vde_slot_projections": {level: overall_vde[level] for level in MATCH_LEVELS},
+            "vnext_configuration_slot_decisions": {
+                level: overall_config[level] for level in MATCH_LEVELS
+            },
+            "vnext_vde_slot_projections": {
+                level: overall_vde[level] for level in MATCH_LEVELS
+            },
         },
         "by_domain": by_domain,
         "affected": {
@@ -516,7 +540,9 @@ def run(db_path: Path, legacy_db_path: Path, output_dir: Path) -> dict[str, Any]
         quick_check = candidate.execute("PRAGMA quick_check").fetchone()[0]
         foreign_key_issues = len(candidate.execute("PRAGMA foreign_key_check").fetchall())
         if quick_check != "ok" or foreign_key_issues:
-            raise ValueError(f"Source DB integrity failed: quick_check={quick_check}, fk_issues={foreign_key_issues}")
+            raise ValueError(
+                f"Source DB integrity failed: quick_check={quick_check}, fk_issues={foreign_key_issues}"
+            )
         candidate_objects_before = _objects(candidate)
         legacy_objects_before = _objects(legacy)
         legacy_lookup = load_legacy_category_lookup(legacy)
@@ -594,7 +620,8 @@ def run(db_path: Path, legacy_db_path: Path, output_dir: Path) -> dict[str, Any]
         "vde_match_rows": len(vde_rows),
         "unresolved_identity_rows": len(unresolved),
         "artifact_sha256": {
-            name: hashlib.sha256(payload).hexdigest().upper() for name, payload in sorted(first.items())
+            name: hashlib.sha256(payload).hexdigest().upper()
+            for name, payload in sorted(first.items())
         },
         "coverage": summary,
     }
@@ -604,7 +631,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", required=True, type=Path)
     parser.add_argument("--legacy-db", default=DEFAULT_LEGACY_DB, type=Path)
-    parser.add_argument("--output-dir", default=Path("artifacts/rule_only_vnext"), type=Path)
+    parser.add_argument(
+        "--output-dir", default=Path("artifacts/rule_only_vnext"), type=Path
+    )
     args = parser.parse_args()
     try:
         result = run(args.db, args.legacy_db, args.output_dir)

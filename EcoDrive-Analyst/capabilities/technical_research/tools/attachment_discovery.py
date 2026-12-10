@@ -73,7 +73,9 @@ def discover_technical_attachments(
                 url=url,
                 title=title or parsed.path.rsplit("/", 1)[-1] or "Technical attachment",
                 publisher=host,
-                document_type="xlsx" if path.endswith(".xlsx") or "/xlsx/" in path else ("pdf" if is_pdf else "technical_attachment"),
+                document_type="xlsx"
+                if path.endswith(".xlsx") or "/xlsx/" in path
+                else ("pdf" if is_pdf else "technical_attachment"),
                 tier=SourceTier.UNCLASSIFIED,
                 application_tags=dict(raw.get("application_tags", {})),
                 metadata={
@@ -118,9 +120,8 @@ def _same_publisher_family(landing_host: str, candidate_host: str) -> bool:
         "kiamedia.com",
         "genesis.com",
     ):
-        if (
-            (landing_host == family or landing_host.endswith("." + family))
-            and (candidate_host == family or candidate_host.endswith("." + family))
+        if (landing_host == family or landing_host.endswith("." + family)) and (
+            candidate_host == family or candidate_host.endswith("." + family)
         ):
             return True
     return False

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sqlite3
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
@@ -26,7 +27,10 @@ PACKAGE_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 def _sheet_parts(archive: zipfile.ZipFile) -> dict[str, str]:
     workbook = ET.fromstring(archive.read("xl/workbook.xml"))
     rels = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
-    targets = {node.attrib["Id"]: node.attrib["Target"] for node in rels.findall(f"{{{PACKAGE_REL_NS}}}Relationship")}
+    targets = {
+        node.attrib["Id"]: node.attrib["Target"]
+        for node in rels.findall(f"{{{PACKAGE_REL_NS}}}Relationship")
+    }
     parts: dict[str, str] = {}
     for sheet in workbook.findall(f".//{{{MAIN_NS}}}sheet"):
         name = sheet.attrib["name"]
@@ -53,13 +57,8 @@ def verify(db_path: Path, workbook_path: Path) -> dict[str, object]:
     db_path = db_path.resolve(strict=True)
     workbook_path = workbook_path.resolve(strict=True)
     required = {
-        "00_README",
-        "01_DB_SUMMARY",
-        "02_DATA_DICTIONARY",
-        "03_FOREIGN_KEYS",
-        "VDE_FLAT",
-        "COMP_COVERAGE",
-        *TABLE_SHEETS.values(),
+        "00_README", "01_DB_SUMMARY", "02_DATA_DICTIONARY", "03_FOREIGN_KEYS",
+        "VDE_FLAT", "COMP_COVERAGE", *TABLE_SHEETS.values(),
     }
     failures: list[str] = []
     raw_reconciliation: list[dict[str, object]] = []
@@ -85,17 +84,12 @@ def verify(db_path: Path, workbook_path: Path) -> dict[str, object]:
                     continue
                 excel_rows, excel_columns = _sheet_shape(archive, parts[sheet])
                 ok = db_rows == excel_rows and db_columns == excel_columns
-                raw_reconciliation.append(
-                    {
-                        "table": table,
-                        "sheet": sheet,
-                        "db_rows": db_rows,
-                        "excel_rows": excel_rows,
-                        "db_columns": db_columns,
-                        "excel_columns": excel_columns,
-                        "match": ok,
-                    }
-                )
+                raw_reconciliation.append({
+                    "table": table, "sheet": sheet,
+                    "db_rows": db_rows, "excel_rows": excel_rows,
+                    "db_columns": db_columns, "excel_columns": excel_columns,
+                    "match": ok,
+                })
                 if not ok:
                     failures.append(f"Raw reconciliation mismatch: {table}/{sheet}")
             vde_count = int(connection.execute("SELECT COUNT(*) FROM vde").fetchone()[0])
@@ -104,12 +98,7 @@ def verify(db_path: Path, workbook_path: Path) -> dict[str, object]:
                 if sheet not in parts:
                     continue
                 rows, columns = _sheet_shape(archive, parts[sheet])
-                derived[sheet] = {
-                    "rows": rows,
-                    "columns": columns,
-                    "expected_rows": vde_count,
-                    "match": rows == vde_count,
-                }
+                derived[sheet] = {"rows": rows, "columns": columns, "expected_rows": vde_count, "match": rows == vde_count}
                 if rows != vde_count:
                     failures.append(f"Derived row mismatch: {sheet}")
         finally:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 from datetime import datetime, timezone
 from itertools import chain
 import json
@@ -115,9 +116,7 @@ ORDER BY v.id
 """
 
 
-def _query_rows(
-    connection: sqlite3.Connection, sql: str, parameters: Sequence[object] = ()
-) -> Iterator[Sequence[object]]:
+def _query_rows(connection: sqlite3.Connection, sql: str, parameters: Sequence[object] = ()) -> Iterator[Sequence[object]]:
     cursor = connection.execute(sql, parameters)
     headers = tuple(description[0] for description in cursor.description or ())
     yield headers
@@ -139,10 +138,7 @@ def _text_column_styles(connection: sqlite3.Connection, table: str) -> dict[int,
     styles: dict[int, int] = {}
     for index, column in enumerate(connection.execute(f"PRAGMA table_info({_quote_identifier(table)})"), start=1):
         name = str(column[1]).lower()
-        if name.endswith("_json") or any(
-            token in name
-            for token in ("notes", "description", "payload", "provenance", "assumptions", "conditions", "details")
-        ):
+        if name.endswith("_json") or any(token in name for token in ("notes", "description", "payload", "provenance", "assumptions", "conditions", "details")):
             styles[index] = 3
     return styles
 
@@ -159,17 +155,11 @@ def _readme_rows(audit: dict[str, object]) -> Iterable[Sequence[object]]:
         ("Generated UTC", datetime.now(timezone.utc).replace(microsecond=0).isoformat()),
         ("SQLite quick_check", ", ".join(audit["quick_check"])),
         ("SQLite foreign_key_check issues", audit["foreign_key_issue_count"]),
-        (
-            "Null representation",
-            "Blank cell means SQLite NULL; strings and numeric zero retain their original meaning.",
-        ),
+        ("Null representation", "Blank cell means SQLite NULL; strings and numeric zero retain their original meaning."),
         ("Raw data", "All physical tables are exported completely and without value normalization."),
         ("VDE_FLAT", "One row per VDE; representative FuelCons is selected deterministically for review only."),
         ("COMP_COVERAGE", "One row per VDE. Fine links are supporting evidence unless explicitly marked adopted."),
-        (
-            "Scientific boundary",
-            "Macro coverage is not fine hardware identification; unresolved states remain explicit.",
-        ),
+        ("Scientific boundary", "Macro coverage is not fine hardware identification; unresolved states remain explicit."),
     )
 
 
@@ -192,15 +182,7 @@ def _summary_rows(connection: sqlite3.Connection, audit: dict[str, object]) -> I
         name = str(obj["name"])
         columns = list(connection.execute(f"PRAGMA table_info({_quote_identifier(name)})"))
         count = int(connection.execute(f"SELECT COUNT(*) FROM {_quote_identifier(name)}").fetchone()[0])
-        yield (
-            name,
-            "view",
-            count,
-            len(columns),
-            "",
-            "",
-            "Schema object documented; physical tables are the raw export authority",
-        )
+        yield (name, "view", count, len(columns), "", "", "Schema object documented; physical tables are the raw export authority")
     coverage = component_coverage_rows(connection)
     status_counts: dict[str, int] = {}
     for row in coverage:
@@ -220,47 +202,15 @@ def _summary_rows(connection: sqlite3.Connection, audit: dict[str, object]) -> I
         yield (name, "component_population_kpi", value, "", "", "COMP_COVERAGE", "Recomputed from final release DB")
 
 
-def _dictionary_rows(
-    connection: sqlite3.Connection, objects: Sequence[dict[str, object]]
-) -> Iterable[Sequence[object]]:
-    yield (
-        "object",
-        "object_type",
-        "column_order",
-        "column_name",
-        "sqlite_type",
-        "not_null",
-        "default_value",
-        "primary_key_order",
-    )
+def _dictionary_rows(connection: sqlite3.Connection, objects: Sequence[dict[str, object]]) -> Iterable[Sequence[object]]:
+    yield ("object", "object_type", "column_order", "column_name", "sqlite_type", "not_null", "default_value", "primary_key_order")
     for obj in sorted(objects, key=lambda item: (str(item["type"]), str(item["name"]))):
         for column in connection.execute(f"PRAGMA table_info({_quote_identifier(str(obj['name']))})"):
-            yield (
-                obj["name"],
-                obj["type"],
-                int(column[0]) + 1,
-                column[1],
-                column[2],
-                int(column[3]),
-                column[4],
-                int(column[5]),
-            )
+            yield (obj["name"], obj["type"], int(column[0]) + 1, column[1], column[2], int(column[3]), column[4], int(column[5]))
 
 
-def _foreign_key_rows(
-    connection: sqlite3.Connection, tables: Sequence[dict[str, object]]
-) -> Iterable[Sequence[object]]:
-    yield (
-        "child_table",
-        "fk_id",
-        "sequence",
-        "child_column",
-        "parent_table",
-        "parent_column",
-        "on_update",
-        "on_delete",
-        "match",
-    )
+def _foreign_key_rows(connection: sqlite3.Connection, tables: Sequence[dict[str, object]]) -> Iterable[Sequence[object]]:
+    yield ("child_table", "fk_id", "sequence", "child_column", "parent_table", "parent_column", "on_update", "on_delete", "match")
     for item in sorted(tables, key=lambda row: str(row["table"])):
         table = str(item["table"])
         for fk in connection.execute(f"PRAGMA foreign_key_list({_quote_identifier(table)})"):
@@ -292,13 +242,9 @@ def export_workbook(db_path: Path, output_path: Path, manifest_path: Path) -> di
             position += 1
             writer.add_sheet(position=position, name="01_DB_SUMMARY", rows=_summary_rows(connection, audit))
             position += 1
-            writer.add_sheet(
-                position=position, name="02_DATA_DICTIONARY", rows=_dictionary_rows(connection, audit["objects"])
-            )
+            writer.add_sheet(position=position, name="02_DATA_DICTIONARY", rows=_dictionary_rows(connection, audit["objects"]))
             position += 1
-            writer.add_sheet(
-                position=position, name="03_FOREIGN_KEYS", rows=_foreign_key_rows(connection, audit["tables"])
-            )
+            writer.add_sheet(position=position, name="03_FOREIGN_KEYS", rows=_foreign_key_rows(connection, audit["tables"]))
             position += 1
 
             for table, sheet in TABLE_SHEETS.items():
@@ -309,19 +255,15 @@ def export_workbook(db_path: Path, output_path: Path, manifest_path: Path) -> di
                     rows=_table_rows(connection, table, item["primary_key_columns"]),
                     column_styles=_text_column_styles(connection, table),
                 )
-                raw_manifest.append(
-                    {
-                        "table": table,
-                        "sheet": sheet,
-                        "row_count": item["row_count"],
-                        "column_count": item["column_count"],
-                    }
-                )
+                raw_manifest.append({
+                    "table": table,
+                    "sheet": sheet,
+                    "row_count": item["row_count"],
+                    "column_count": item["column_count"],
+                })
                 position += 1
 
-            vde_flat_count = int(
-                connection.execute(f"SELECT COUNT(*) FROM ({VDE_FLAT_SQL.rstrip().rstrip(';')})").fetchone()[0]
-            )
+            vde_flat_count = int(connection.execute(f"SELECT COUNT(*) FROM ({VDE_FLAT_SQL.rstrip().rstrip(';')})").fetchone()[0])
             writer.add_sheet(position=position, name="VDE_FLAT", rows=_query_rows(connection, VDE_FLAT_SQL))
             position += 1
             coverage = component_coverage_rows(connection)
@@ -358,9 +300,7 @@ def export_workbook(db_path: Path, output_path: Path, manifest_path: Path) -> di
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Export the immutable Sprint 12 canonical DB to a complete review workbook."
-    )
+    parser = argparse.ArgumentParser(description="Export the immutable Sprint 12 canonical DB to a complete review workbook.")
     parser.add_argument("--db", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)

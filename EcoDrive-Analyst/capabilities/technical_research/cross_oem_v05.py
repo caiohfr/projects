@@ -3,6 +3,7 @@
 The module is deliberately review-only.  SQLite is opened with ``mode=ro``
 and an authorizer that rejects every mutating operation.
 """
+
 from __future__ import annotations
 
 from collections import Counter, defaultdict
@@ -37,23 +38,53 @@ OEM_GROUPS: dict[str, frozenset[str]] = {
 }
 
 SAMPLE_FIELDS = (
-    "sample_id", "vehicle_configuration_id", "vde_id", "make", "model",
-    "model_year", "category", "drive_type", "transmission_type", "gears",
-    "source_final_drive", "nv_ratio", "electrification", "carryover_root_id",
-    "selection_reason", "oem_group",
+    "sample_id",
+    "vehicle_configuration_id",
+    "vde_id",
+    "make",
+    "model",
+    "model_year",
+    "category",
+    "drive_type",
+    "transmission_type",
+    "gears",
+    "source_final_drive",
+    "nv_ratio",
+    "electrification",
+    "carryover_root_id",
+    "selection_reason",
+    "oem_group",
 )
 
 VALUE_FIELDS = (
-    "transmission_code", "transmission_family", "transmission_architecture",
-    "transmission_supplier", "transmission_marketing_description", "gears",
-    "gear_ratios", "source_final_drive", "physical_final_drive",
-    "final_drive_semantics", "reduction_front", "reduction_rear", "cd",
-    "frontal_area_m2", "cda_m2", "tire_front", "tire_rear", "tire_general",
+    "transmission_code",
+    "transmission_family",
+    "transmission_architecture",
+    "transmission_supplier",
+    "transmission_marketing_description",
+    "gears",
+    "gear_ratios",
+    "source_final_drive",
+    "physical_final_drive",
+    "final_drive_semantics",
+    "reduction_front",
+    "reduction_rear",
+    "cd",
+    "frontal_area_m2",
+    "cda_m2",
+    "tire_front",
+    "tire_rear",
+    "tire_general",
 )
 
 NUMERIC_FIELDS = (
-    "cd", "frontal_area_m2", "cda_m2", "physical_final_drive",
-    "source_final_drive", "reduction_front", "reduction_rear",
+    "cd",
+    "frontal_area_m2",
+    "cda_m2",
+    "physical_final_drive",
+    "source_final_drive",
+    "reduction_front",
+    "reduction_rear",
 )
 
 
@@ -80,13 +111,29 @@ def file_sha256(path: Path) -> str:
 
 def _read_only_authorizer(action: int, *_args: Any) -> int:
     denied_names = (
-        "SQLITE_INSERT", "SQLITE_UPDATE", "SQLITE_DELETE", "SQLITE_CREATE_INDEX",
-        "SQLITE_CREATE_TABLE", "SQLITE_CREATE_TEMP_INDEX", "SQLITE_CREATE_TEMP_TABLE",
-        "SQLITE_CREATE_TEMP_TRIGGER", "SQLITE_CREATE_TEMP_VIEW", "SQLITE_CREATE_TRIGGER",
-        "SQLITE_CREATE_VIEW", "SQLITE_DROP_INDEX", "SQLITE_DROP_TABLE",
-        "SQLITE_DROP_TEMP_INDEX", "SQLITE_DROP_TEMP_TABLE", "SQLITE_DROP_TEMP_TRIGGER",
-        "SQLITE_DROP_TEMP_VIEW", "SQLITE_DROP_TRIGGER", "SQLITE_DROP_VIEW",
-        "SQLITE_ALTER_TABLE", "SQLITE_REINDEX", "SQLITE_ANALYZE", "SQLITE_ATTACH",
+        "SQLITE_INSERT",
+        "SQLITE_UPDATE",
+        "SQLITE_DELETE",
+        "SQLITE_CREATE_INDEX",
+        "SQLITE_CREATE_TABLE",
+        "SQLITE_CREATE_TEMP_INDEX",
+        "SQLITE_CREATE_TEMP_TABLE",
+        "SQLITE_CREATE_TEMP_TRIGGER",
+        "SQLITE_CREATE_TEMP_VIEW",
+        "SQLITE_CREATE_TRIGGER",
+        "SQLITE_CREATE_VIEW",
+        "SQLITE_DROP_INDEX",
+        "SQLITE_DROP_TABLE",
+        "SQLITE_DROP_TEMP_INDEX",
+        "SQLITE_DROP_TEMP_TABLE",
+        "SQLITE_DROP_TEMP_TRIGGER",
+        "SQLITE_DROP_TEMP_VIEW",
+        "SQLITE_DROP_TRIGGER",
+        "SQLITE_DROP_VIEW",
+        "SQLITE_ALTER_TABLE",
+        "SQLITE_REINDEX",
+        "SQLITE_ANALYZE",
+        "SQLITE_ATTACH",
         "SQLITE_DETACH",
     )
     denied = {getattr(sqlite3, name) for name in denied_names if hasattr(sqlite3, name)}
@@ -103,9 +150,14 @@ def open_read_only(path: Path) -> sqlite3.Connection:
 
 
 def select_value(
-    *, observed: Any = None, researched_exact: Any = None,
-    researched_approx: Any = None, calculated: Any = None,
-    rule_estimated: Any = None, source_url: str = "", evidence_note: str = "",
+    *,
+    observed: Any = None,
+    researched_exact: Any = None,
+    researched_approx: Any = None,
+    calculated: Any = None,
+    rule_estimated: Any = None,
+    source_url: str = "",
+    evidence_note: str = "",
 ) -> SelectedValue:
     candidates = (
         (observed, "OBSERVED"),
@@ -273,8 +325,10 @@ def load_canonical_candidates(db_path: Path) -> list[dict[str, Any]]:
         row = dict(source)
         row["oem_group"] = oem_group(row["make"])
         row["electrification"] = infer_electrification(
-            row.pop("reported_electrification"), row.pop("propulsion_architecture"),
-            row.pop("engine_type"), row["model"],
+            row.pop("reported_electrification"),
+            row.pop("propulsion_architecture"),
+            row.pop("engine_type"),
+            row["model"],
         )
         row["carryover_root_id"] = roots[int(row["vde_id"])]
         result.append(row)
@@ -285,30 +339,43 @@ def deterministic_sample(candidates: Sequence[Mapping[str, Any]], per_group: int
     """Select a stable, diverse sample while collapsing exact carryover chains."""
     selected: list[dict[str, Any]] = []
     for group in OEM_GROUPS:
-        pool = [dict(row) for row in candidates if row.get("oem_group") == group and str(row.get("make", "")).upper() != "BMW"]
+        pool = [
+            dict(row)
+            for row in candidates
+            if row.get("oem_group") == group and str(row.get("make", "")).upper() != "BMW"
+        ]
         # One representative for an application signature, preferring the newest
         # member of a carryover chain and then the smallest stable VDE id.
         by_signature: dict[tuple[Any, ...], dict[str, Any]] = {}
         for row in pool:
             signature = (
-                str(row["make"]).upper(), _model_key(row["model"]),
-                drive_bucket(row["drive_type"]), row["electrification"],
-                str(row["transmission_type"] or "").upper(), row["gears"],
+                str(row["make"]).upper(),
+                _model_key(row["model"]),
+                drive_bucket(row["drive_type"]),
+                row["electrification"],
+                str(row["transmission_type"] or "").upper(),
+                row["gears"],
                 row["carryover_root_id"],
             )
             incumbent = by_signature.get(signature)
-            if incumbent is None or (row["model_year"], -int(row["vde_id"])) > (incumbent["model_year"], -int(incumbent["vde_id"])):
+            if incumbent is None or (row["model_year"], -int(row["vde_id"])) > (
+                incumbent["model_year"],
+                -int(incumbent["vde_id"]),
+            ):
                 by_signature[signature] = row
         remaining = sorted(
             by_signature.values(),
             key=lambda row: (
-                str(row["make"]).upper(), _model_key(row["model"]),
-                -int(row["model_year"] or 0), int(row["vde_id"]),
+                str(row["make"]).upper(),
+                _model_key(row["model"]),
+                -int(row["model_year"] or 0),
+                int(row["vde_id"]),
             ),
         )
         group_selected: list[dict[str, Any]] = []
         seen: dict[str, set[Any]] = defaultdict(set)
         while remaining and len(group_selected) < per_group:
+
             def score(row: Mapping[str, Any]) -> tuple[int, int, int, int, int, int]:
                 architecture = transmission_architecture(row["transmission_type"], row["gears"], row["electrification"])
                 return (
@@ -319,15 +386,19 @@ def deterministic_sample(candidates: Sequence[Mapping[str, Any]], per_group: int
                     int((architecture, row["gears"]) not in seen["transmission"]) * 4,
                     int(row["category"] not in seen["category"]) * 2,
                 )
+
             best = max(remaining, key=lambda row: score(row))
             remaining.remove(best)
             reasons: list[str] = []
             model_key = _model_key(best["model"])
             architecture = transmission_architecture(best["transmission_type"], best["gears"], best["electrification"])
             for label, value in (
-                ("model", model_key), ("make", str(best["make"]).upper()),
-                ("powertrain", best["electrification"]), ("drive", drive_bucket(best["drive_type"])),
-                ("transmission", (architecture, best["gears"])), ("category", best["category"]),
+                ("model", model_key),
+                ("make", str(best["make"]).upper()),
+                ("powertrain", best["electrification"]),
+                ("drive", drive_bucket(best["drive_type"])),
+                ("transmission", (architecture, best["gears"])),
+                ("category", best["category"]),
             ):
                 key = "electrification" if label == "powertrain" else label
                 if value not in seen[key]:
@@ -338,7 +409,14 @@ def deterministic_sample(candidates: Sequence[Mapping[str, Any]], per_group: int
         if len(group_selected) < per_group:
             raise ValueError(f"OEM group {group} has only {len(group_selected)} usable applications")
         selected.extend(group_selected)
-    selected.sort(key=lambda row: (list(OEM_GROUPS).index(str(row["oem_group"])), str(row["make"]).upper(), _model_key(row["model"]), int(row["vde_id"])))
+    selected.sort(
+        key=lambda row: (
+            list(OEM_GROUPS).index(str(row["oem_group"])),
+            str(row["make"]).upper(),
+            _model_key(row["model"]),
+            int(row["vde_id"]),
+        )
+    )
     for index, row in enumerate(selected, start=1):
         row["sample_id"] = f"V05-{index:03d}"
     return selected
@@ -374,7 +452,13 @@ def evidence_selection(rows: Sequence[Mapping[str, str]], field: str) -> tuple[A
         return None, None, "", "", False
     normalized = {str(row["value"]).strip().casefold() for row in matches}
     if len(normalized) > 1:
-        return None, None, ";".join(dict.fromkeys(row.get("source_url", "") for row in matches)), "Credible curated values conflict.", True
+        return (
+            None,
+            None,
+            ";".join(dict.fromkeys(row.get("source_url", "") for row in matches)),
+            "Credible curated values conflict.",
+            True,
+        )
     exact = next((row for row in matches if row.get("application_match", "").upper() == "EXACT"), None)
     chosen = exact or matches[0]
     exact_value = chosen["value"] if exact else None
@@ -387,7 +471,9 @@ def numeric_or_none(value: Any) -> float | None:
     return float(numeric) if numeric is not None else None
 
 
-def enrich_application(row: Mapping[str, Any], evidence: Sequence[Mapping[str, str]]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def enrich_application(
+    row: Mapping[str, Any], evidence: Sequence[Mapping[str, str]]
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     app_evidence = applicable_evidence(row, evidence)
     architecture = transmission_architecture(row["transmission_type"], row["gears"], row["electrification"])
     rules = {"transmission_architecture": architecture if architecture != "UNKNOWN" else None}
@@ -398,10 +484,21 @@ def enrich_application(row: Mapping[str, Any], evidence: Sequence[Mapping[str, s
     selections: dict[str, SelectedValue] = {}
     conflicts: set[str] = set()
     evidence_names = {
-        "transmission_code", "transmission_family", "transmission_architecture",
-        "transmission_supplier", "transmission_marketing_description", "gear_ratios",
-        "physical_final_drive", "reduction_front", "reduction_rear", "cd", "frontal_area_m2", "cda_m2",
-        "tire_front", "tire_rear", "tire_general",
+        "transmission_code",
+        "transmission_family",
+        "transmission_architecture",
+        "transmission_supplier",
+        "transmission_marketing_description",
+        "gear_ratios",
+        "physical_final_drive",
+        "reduction_front",
+        "reduction_rear",
+        "cd",
+        "frontal_area_m2",
+        "cda_m2",
+        "tire_front",
+        "tire_rear",
+        "tire_general",
     }
     for field in evidence_names:
         exact, approx, source, note, conflict = evidence_selection(app_evidence, field)
@@ -411,14 +508,21 @@ def enrich_application(row: Mapping[str, Any], evidence: Sequence[Mapping[str, s
             exact = numeric_or_none(exact)
             approx = numeric_or_none(approx)
         selections[field] = select_value(
-            researched_exact=exact, researched_approx=approx,
-            rule_estimated=rules.get(field), source_url=source, evidence_note=note,
+            researched_exact=exact,
+            researched_approx=approx,
+            rule_estimated=rules.get(field),
+            source_url=source,
+            evidence_note=note,
         )
     selections["gears"] = select_value(observed=observed["gears"])
     selections["source_final_drive"] = select_value(observed=observed["source_final_drive"])
     is_ev = architecture in {"SINGLE_SPEED_EV", "MULTI_SPEED_EV"}
     physical_fdr = None if is_ev else numeric_or_none(row.get("source_final_drive"))
-    semantics = "SOURCE_PLACEHOLDER" if is_ev and present(row.get("source_final_drive")) else ("PHYSICAL_FINAL_DRIVE" if physical_fdr is not None else "UNKNOWN")
+    semantics = (
+        "SOURCE_PLACEHOLDER"
+        if is_ev and present(row.get("source_final_drive"))
+        else ("PHYSICAL_FINAL_DRIVE" if physical_fdr is not None else "UNKNOWN")
+    )
     researched_fdr = selections.get("physical_final_drive", SelectedValue())
     selections["physical_final_drive"] = select_value(
         observed=physical_fdr,
@@ -435,8 +539,14 @@ def enrich_application(row: Mapping[str, Any], evidence: Sequence[Mapping[str, s
     direct_cda = selections["cda_m2"]
     computed_cda = calculated_cda(cd, area)
     if not present(direct_cda.value) and computed_cda is not None:
-        selections["cda_m2"] = select_value(calculated=computed_cda, evidence_note="Cd x frontal_area_m2 (DIRECT_PRODUCT).")
-    cda_method = "DIRECT_SOURCE" if direct_cda.provenance in {"RESEARCHED_EXACT", "RESEARCHED_APPROX"} else ("DIRECT_PRODUCT" if computed_cda is not None else "UNKNOWN")
+        selections["cda_m2"] = select_value(
+            calculated=computed_cda, evidence_note="Cd x frontal_area_m2 (DIRECT_PRODUCT)."
+        )
+    cda_method = (
+        "DIRECT_SOURCE"
+        if direct_cda.provenance in {"RESEARCHED_EXACT", "RESEARCHED_APPROX"}
+        else ("DIRECT_PRODUCT" if computed_cda is not None else "UNKNOWN")
+    )
     status = match_status(
         code=selections["transmission_code"].value,
         family=selections["transmission_family"].value,
@@ -444,13 +554,15 @@ def enrich_application(row: Mapping[str, Any], evidence: Sequence[Mapping[str, s
         conflict=bool(conflicts & {"transmission_code", "transmission_family", "transmission_architecture"}),
     )
     application = {field: row.get(field, "") for field in SAMPLE_FIELDS}
-    application.update({
-        "researched_model": row["model"],
-        "researched_year_range": str(row["model_year"]),
-        "researched_drive": row["drive_type"],
-        "researched_powertrain": row["electrification"],
-        "researched_market": "US EPA",
-    })
+    application.update(
+        {
+            "researched_model": row["model"],
+            "researched_year_range": str(row["model_year"]),
+            "researched_drive": row["drive_type"],
+            "researched_powertrain": row["electrification"],
+            "researched_market": "US EPA",
+        }
+    )
     for field in VALUE_FIELDS:
         selection = selections.get(field, SelectedValue())
         application[field] = selection.value if present(selection.value) else ""
@@ -463,8 +575,12 @@ def enrich_application(row: Mapping[str, Any], evidence: Sequence[Mapping[str, s
         default="UNKNOWN",
     )
     application["source_count"] = len({item.get("source_url") for item in app_evidence if item.get("source_url")})
-    application["source_urls"] = ";".join(dict.fromkeys(item.get("source_url", "") for item in app_evidence if item.get("source_url")))
-    application["evidence_note"] = " | ".join(dict.fromkeys(item.get("evidence_note", "") for item in app_evidence if item.get("evidence_note")))
+    application["source_urls"] = ";".join(
+        dict.fromkeys(item.get("source_url", "") for item in app_evidence if item.get("source_url"))
+    )
+    application["evidence_note"] = " | ".join(
+        dict.fromkeys(item.get("evidence_note", "") for item in app_evidence if item.get("evidence_note"))
+    )
     provenance_counts = Counter(selection.provenance for selection in selections.values())
     if status == "CONFLICT":
         review = "REVIEW_CONFLICT"
@@ -478,19 +594,29 @@ def enrich_application(row: Mapping[str, Any], evidence: Sequence[Mapping[str, s
     audit: list[dict[str, Any]] = []
     for field in VALUE_FIELDS:
         selection = selections.get(field, SelectedValue())
-        audit.append({
-            "sample_id": row["sample_id"], "vde_id": row["vde_id"],
-            "vehicle_application": f"{row['model_year']}|{row['make']}|{row['model']}",
-            "field": field, "selected_value": selection.value if present(selection.value) else "",
-            "provenance": selection.provenance,
-            "observed_value": selection.observed_value if present(selection.observed_value) else "",
-            "researched_exact_value": selection.researched_exact_value if present(selection.researched_exact_value) else "",
-            "researched_approx_value": selection.researched_approx_value if present(selection.researched_approx_value) else "",
-            "calculated_value": selection.calculated_value if present(selection.calculated_value) else "",
-            "rule_estimated_value": selection.rule_estimated_value if present(selection.rule_estimated_value) else "",
-            "source_url": selection.source_url,
-            "note": selection.evidence_note,
-        })
+        audit.append(
+            {
+                "sample_id": row["sample_id"],
+                "vde_id": row["vde_id"],
+                "vehicle_application": f"{row['model_year']}|{row['make']}|{row['model']}",
+                "field": field,
+                "selected_value": selection.value if present(selection.value) else "",
+                "provenance": selection.provenance,
+                "observed_value": selection.observed_value if present(selection.observed_value) else "",
+                "researched_exact_value": selection.researched_exact_value
+                if present(selection.researched_exact_value)
+                else "",
+                "researched_approx_value": selection.researched_approx_value
+                if present(selection.researched_approx_value)
+                else "",
+                "calculated_value": selection.calculated_value if present(selection.calculated_value) else "",
+                "rule_estimated_value": selection.rule_estimated_value
+                if present(selection.rule_estimated_value)
+                else "",
+                "source_url": selection.source_url,
+                "note": selection.evidence_note,
+            }
+        )
     return application, audit
 
 
@@ -504,14 +630,36 @@ def repeated_groups(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     for (identity, level), members in sorted(grouped.items()):
         if len(members) < 2:
             continue
-        result.append({
-            "identity": identity, "identity_level": level,
-            "supplier": ";".join(sorted({str(row.get("transmission_supplier")) for row in members if present(row.get("transmission_supplier"))})),
-            "application_count": len(members),
-            "applications": ";".join(f"{row['model_year']} {row['make']} {row['model']}" for row in members),
-            "model_years": ";".join(map(str, sorted({int(row["model_year"]) for row in members}))),
-            "provenance_mix": ";".join(sorted({str(row.get("transmission_code_provenance") or row.get("transmission_family_provenance") or row.get("transmission_architecture_provenance")) for row in members})),
-        })
+        result.append(
+            {
+                "identity": identity,
+                "identity_level": level,
+                "supplier": ";".join(
+                    sorted(
+                        {
+                            str(row.get("transmission_supplier"))
+                            for row in members
+                            if present(row.get("transmission_supplier"))
+                        }
+                    )
+                ),
+                "application_count": len(members),
+                "applications": ";".join(f"{row['model_year']} {row['make']} {row['model']}" for row in members),
+                "model_years": ";".join(map(str, sorted({int(row["model_year"]) for row in members}))),
+                "provenance_mix": ";".join(
+                    sorted(
+                        {
+                            str(
+                                row.get("transmission_code_provenance")
+                                or row.get("transmission_family_provenance")
+                                or row.get("transmission_architecture_provenance")
+                            )
+                            for row in members
+                        }
+                    )
+                ),
+            }
+        )
     return result
 
 

@@ -1,5 +1,4 @@
 """Run the pragmatic, review-only Components Research & Estimation v0.4."""
-
 from __future__ import annotations
 
 import argparse
@@ -28,6 +27,7 @@ from capabilities.technical_research.contracts import (  # noqa: E402
 from capabilities.technical_research.core import normalize_transmission_type  # noqa: E402
 from capabilities.technical_research.pragmatic_enrichment import (  # noqa: E402
     PragmaticStatus,
+    ResearchedSelection,
     ValueProvenance,
     flat_text,
     selections_for_application,
@@ -53,19 +53,9 @@ DB_PATHS = (
     DEFAULT_DB,
 )
 PRIMARY_FIELDS = (
-    "transmission_code",
-    "transmission_family",
-    "supplier",
-    "marketing_description",
-    "gears",
-    "gear_ratios",
-    "final_drive",
-    "cd",
-    "frontal_area_m2",
-    "cda_m2",
-    "tire_front",
-    "tire_rear",
-    "tire_general",
+    "transmission_code", "transmission_family", "supplier", "marketing_description",
+    "gears", "gear_ratios", "final_drive", "cd", "frontal_area_m2", "cda_m2",
+    "tire_front", "tire_rear", "tire_general",
 )
 
 
@@ -105,9 +95,7 @@ def _v022_fallback_claims(directory: Path) -> dict[str, tuple[EvidenceClaim, ...
     for source in sources:
         source_by_request[source["request_id"]][source["source_id"]] = source
     latest_attempt = {
-        request: max(
-            (int(row.get("attempt_number") or 1) for row in enrichment if row["request_id"] == request), default=1
-        )
+        request: max((int(row.get("attempt_number") or 1) for row in enrichment if row["request_id"] == request), default=1)
         for request in final
     }
     claims: dict[str, list[EvidenceClaim]] = defaultdict(list)
@@ -130,18 +118,14 @@ def _v022_fallback_claims(directory: Path) -> dict[str, tuple[EvidenceClaim, ...
             source = source_by_request.get(request_id, {}).get(source_id, {})
             claims[request_id].append(
                 EvidenceClaim(
-                    field=row["field"],
-                    value=row["value"],
+                    field=row["field"], value=row["value"],
                     normalized_value=row.get("normalized_value") or row["value"],
-                    source_id=f"v022:{source_id}",
-                    source_tier=SourceTier.TIER_2_STRONG_SECONDARY,
+                    source_id=f"v022:{source_id}", source_tier=SourceTier.TIER_2_STRONG_SECONDARY,
                     evidence_location="v0.2.2 retained field audit",
                     evidence_text=f"Retained v0.2.2 researched value for {row['field']}.",
                     extraction_method=ExtractionMethod.STRUCTURED,
-                    extraction_confidence=0.8,
-                    application_match=match,
-                    source_url=source.get("url", ""),
-                    publisher=source.get("publisher", ""),
+                    extraction_confidence=0.8, application_match=match,
+                    source_url=source.get("url", ""), publisher=source.get("publisher", ""),
                     document_title=source.get("title", ""),
                     source_classification=source.get("source_classification", "V022_RETAINED"),
                 )
@@ -169,19 +153,13 @@ def _v022_fallback_claims(directory: Path) -> dict[str, tuple[EvidenceClaim, ...
                 source = source_by_request.get(request_id, {}).get(source_id, {})
                 claims[request_id].append(
                     EvidenceClaim(
-                        field=output_field,
-                        value=row[input_field],
-                        normalized_value=row[input_field],
-                        source_id=f"v022:{source_id}",
-                        source_tier=SourceTier.TIER_2_STRONG_SECONDARY,
+                        field=output_field, value=row[input_field], normalized_value=row[input_field],
+                        source_id=f"v022:{source_id}", source_tier=SourceTier.TIER_2_STRONG_SECONDARY,
                         evidence_location="v0.2.2 final review row",
                         evidence_text=f"Retained v0.2.2 value for {output_field}.",
-                        extraction_method=ExtractionMethod.STRUCTURED,
-                        extraction_confidence=0.8,
-                        application_match=match,
-                        source_url=source.get("url", ""),
-                        publisher=source.get("publisher", ""),
-                        document_title=source.get("title", ""),
+                        extraction_method=ExtractionMethod.STRUCTURED, extraction_confidence=0.8,
+                        application_match=match, source_url=source.get("url", ""),
+                        publisher=source.get("publisher", ""), document_title=source.get("title", ""),
                         source_classification=source.get("source_classification", "V022_RETAINED"),
                     )
                 )
@@ -216,12 +194,7 @@ def _curated_claims(path: Path) -> dict[int, tuple[EvidenceClaim, ...]]:
 def _dedupe_claims(claims: Iterable[EvidenceClaim]) -> tuple[EvidenceClaim, ...]:
     seen, output = set(), []
     for claim in claims:
-        key = (
-            claim.source_url or claim.source_id,
-            claim.field,
-            str(claim.normalized_value),
-            claim.application_match.value,
-        )
+        key = (claim.source_url or claim.source_id, claim.field, str(claim.normalized_value), claim.application_match.value)
         if key not in seen:
             output.append(claim)
             seen.add(key)
@@ -247,13 +220,7 @@ def _transmission_rule_key(known: Mapping[str, Any]) -> str:
     except (TypeError, ValueError):
         pass
     normalized = normalize_transmission_type(known.get("transmission_type"))
-    return {
-        "MANUAL": "MT",
-        "CVT": "CVT",
-        "DCT": "AMT",
-        "TORQUE_CONVERTER_AUTOMATIC": "AT",
-        "SINGLE_SPEED_EV": "SS",
-    }.get(normalized, "OT")
+    return {"MANUAL": "MT", "CVT": "CVT", "DCT": "AMT", "TORQUE_CONVERTER_AUTOMATIC": "AT", "SINGLE_SPEED_EV": "SS"}.get(normalized, "OT")
 
 
 def load_rule_estimate(known: Mapping[str, Any], defaults_path: Path) -> tuple[dict[str, Any], str]:
@@ -271,8 +238,7 @@ def load_rule_estimate(known: Mapping[str, Any], defaults_path: Path) -> tuple[d
     structural_family = f"{known.get('gears', '')}-speed {structural_type}".strip("- ")
     match = next(
         (
-            row
-            for row in rows
+            row for row in rows
             if row.get("category", "").strip().upper() == category
             and row.get("electrification", "").strip().upper() == electrification
             and row.get("transmission_type", "").strip().upper() == transmission
@@ -280,15 +246,10 @@ def load_rule_estimate(known: Mapping[str, Any], defaults_path: Path) -> tuple[d
         None,
     )
     if match is None:
-        return (
-            {
-                "transmission_family": structural_family,
-                "rule_key": f"STRUCTURED_SIGNATURE|{known.get('gears', '')}|{normalize_transmission_type(known.get('transmission_type'))}",
-            },
-            f"{assumption}; no exact category/electrification/transmission default row; no numeric default selected".strip(
-                "; "
-            ),
-        )
+        return {
+            "transmission_family": structural_family,
+            "rule_key": f"STRUCTURED_SIGNATURE|{known.get('gears', '')}|{normalize_transmission_type(known.get('transmission_type'))}",
+        }, f"{assumption}; no exact category/electrification/transmission default row; no numeric default selected".strip("; ")
     return {
         "transmission_family": structural_family,
         "cda_m2": match.get("cdA_default_m2"),
@@ -375,12 +336,7 @@ def run(
         request = replace(
             case.request,
             known_fields=known,
-            limits=ResearchLimits(
-                max_search_rounds=2,
-                max_search_queries_per_round=5,
-                max_sources_fetched=6,
-                max_high_quality_sources_used=2,
-            ),
+            limits=ResearchLimits(max_search_rounds=2, max_search_queries_per_round=5, max_sources_fetched=6, max_high_quality_sources_used=2),
             force_refresh=live,
         )
         live_claims: tuple[EvidenceClaim, ...] = ()
@@ -415,95 +371,60 @@ def run(
             row[field] = flat_text(selections[field].selected_value)
             row[f"{field}_provenance"] = selections[field].provenance.value
         row["cda_method"] = (
-            "DIRECT_SOURCE"
-            if selections["cda_m2"].provenance == ValueProvenance.RESEARCHED
-            else "DIRECT_PRODUCT"
-            if selections["cda_m2"].provenance == ValueProvenance.CALCULATED
-            else "LEGACY_RULE_FALLBACK"
-            if selections["cda_m2"].provenance == ValueProvenance.RULE_ESTIMATED
+            "DIRECT_SOURCE" if selections["cda_m2"].provenance == ValueProvenance.RESEARCHED
+            else "DIRECT_PRODUCT" if selections["cda_m2"].provenance == ValueProvenance.CALCULATED
+            else "LEGACY_RULE_FALLBACK" if selections["cda_m2"].provenance == ValueProvenance.RULE_ESTIMATED
             else "UNKNOWN"
         )
-        row.update(
-            {
-                "match_status": match_status.value,
-                "confidence_note": (
-                    f"{match_status.value}; PARTIAL evidence is usable with visible provenance; "
-                    f"MISMATCH claims excluded; {rule_note or 'no rule assumption'}"
-                ),
-                **source_data,
-                "research_runtime_status": status_text,
-                "search_rounds": search_rounds,
-                "stop_reason": stop_reason,
-                "error": error,
-                "canonical_write": "DISABLED",
-            }
-        )
+        row.update({
+            "match_status": match_status.value,
+            "confidence_note": (
+                f"{match_status.value}; PARTIAL evidence is usable with visible provenance; "
+                f"MISMATCH claims excluded; {rule_note or 'no rule assumption'}"
+            ),
+            **source_data,
+            "research_runtime_status": status_text,
+            "search_rounds": search_rounds,
+            "stop_reason": stop_reason,
+            "error": error,
+            "canonical_write": "DISABLED",
+        })
         enrichment_rows.append(row)
         for field, selection in selections.items():
             provenance_rows.append(_selection_row(application_id, field, selection))
-        for field in (
-            "rrc_N_per_kN",
-            "transmission_A_prior_N",
-            "transmission_B_prior_Npkph",
-            "brake_A_prior_N",
-            "brake_B_prior_Npkph",
-        ):
-            provenance_rows.append(
-                {
-                    "vehicle_application": application_id,
-                    "field": field,
-                    "selected_value": flat_text(rules.get(field)),
-                    "provenance": ValueProvenance.RULE_ESTIMATED.value
-                    if _present(rules.get(field))
-                    else ValueProvenance.UNKNOWN.value,
-                    "researched_value": "",
-                    "calculated_value": "",
-                    "rule_estimated_value": flat_text(rules.get(field)),
-                    "source": "",
-                    "note": f"Scenario prior only; never component test evidence. rule_key={rules.get('rule_key', '')}; {rule_note}",
-                }
-            )
+        for field in ("rrc_N_per_kN", "transmission_A_prior_N", "transmission_B_prior_Npkph", "brake_A_prior_N", "brake_B_prior_Npkph"):
+            provenance_rows.append({
+                "vehicle_application": application_id, "field": field,
+                "selected_value": flat_text(rules.get(field)),
+                "provenance": ValueProvenance.RULE_ESTIMATED.value if _present(rules.get(field)) else ValueProvenance.UNKNOWN.value,
+                "researched_value": "", "calculated_value": "",
+                "rule_estimated_value": flat_text(rules.get(field)), "source": "",
+                "note": f"Scenario prior only; never component test evidence. rule_key={rules.get('rule_key', '')}; {rule_note}",
+            })
         identity, match_level = transmission_match_identity(
             row["transmission_code"] if row["transmission_code_provenance"] == ValueProvenance.RESEARCHED.value else "",
-            row["transmission_family"]
-            if row["transmission_family_provenance"] == ValueProvenance.RESEARCHED.value
-            else "",
-            row["marketing_description"]
-            if row["marketing_description_provenance"] == ValueProvenance.RESEARCHED.value
-            else "",
+            row["transmission_family"] if row["transmission_family_provenance"] == ValueProvenance.RESEARCHED.value else "",
+            row["marketing_description"] if row["marketing_description_provenance"] == ValueProvenance.RESEARCHED.value else "",
         )
-        group_rows.append(
-            {
-                "normalized_transmission_identity": identity,
-                "match_level": match_level,
-                "vehicle_application": application_id,
-                "source_backed_designation": row["transmission_code"],
-                "family": row["transmission_family"],
-                "supplier": row["supplier"],
-                "evidence_note": row["evidence_note"],
-            }
-        )
+        group_rows.append({
+            "normalized_transmission_identity": identity,
+            "match_level": match_level,
+            "vehicle_application": application_id,
+            "source_backed_designation": row["transmission_code"],
+            "family": row["transmission_family"],
+            "supplier": row["supplier"],
+            "evidence_note": row["evidence_note"],
+        })
         for claim in claims:
-            evidence_rows.append(
-                {
-                    "vehicle_application": application_id,
-                    "field": claim.field,
-                    "value": flat_text(claim.value),
-                    "application_match": claim.application_match.value,
-                    "source_tier": claim.source_tier.value,
-                    "source_url": claim.source_url,
-                    "source_title": claim.document_title,
-                    "source_type": claim.source_classification,
-                    "evidence_note": re_space(claim.evidence_text)[:500],
-                    "selected_for_pragmatic_review": "NO"
-                    if claim.application_match == ApplicationMatch.MISMATCH
-                    else "YES",
-                }
-            )
-        print(
-            f"V04_PROGRESS {number}/{len(cases)} vde={case.vde_id} status={match_status.value} claims={len(claims)}",
-            flush=True,
-        )
+            evidence_rows.append({
+                "vehicle_application": application_id, "field": claim.field,
+                "value": flat_text(claim.value), "application_match": claim.application_match.value,
+                "source_tier": claim.source_tier.value, "source_url": claim.source_url,
+                "source_title": claim.document_title, "source_type": claim.source_classification,
+                "evidence_note": re_space(claim.evidence_text)[:500],
+                "selected_for_pragmatic_review": "NO" if claim.application_match == ApplicationMatch.MISMATCH else "YES",
+            })
+        print(f"V04_PROGRESS {number}/{len(cases)} vde={case.vde_id} status={match_status.value} claims={len(claims)}", flush=True)
 
     write_csv(output / "COMPONENT_RESEARCH_ENRICHMENT_V04.csv", enrichment_rows)
     write_csv(output / "TRANSMISSION_MATCH_GROUPS_V04.csv", group_rows)
@@ -515,9 +436,7 @@ def run(
     repeated = {
         identity: rows
         for identity, rows in _grouped(group_rows, "normalized_transmission_identity").items()
-        if identity != "UNKNOWN"
-        and len(rows) >= 2
-        and rows[0]["match_level"] in {"SAME_EXACT_TRANSMISSION", "SAME_FAMILY_OR_VARIANT"}
+        if identity != "UNKNOWN" and len(rows) >= 2 and rows[0]["match_level"] in {"SAME_EXACT_TRANSMISSION", "SAME_FAMILY_OR_VARIANT"}
     }
     researched_fields = {
         row["vehicle_application"]
@@ -531,30 +450,16 @@ def run(
     } - researched_fields
     all_apps = {row["vehicle_application"] for row in enrichment_rows}
     completely_unknown = all_apps - researched_fields - rules_only
-
-    def count(field):
-        return sum(
-            _present(row[field])
-            and row[f"{field}_provenance"] in {ValueProvenance.RESEARCHED.value, ValueProvenance.CALCULATED.value}
-            for row in enrichment_rows
-        )
-
+    count = lambda field: sum(_present(row[field]) and row[f"{field}_provenance"] in {ValueProvenance.RESEARCHED.value, ValueProvenance.CALCULATED.value} for row in enrichment_rows)
     metrics = {
         "vehicles_total": len(enrichment_rows),
         "transmission_exact_found": statuses[PragmaticStatus.FOUND_EXACT.value],
         "transmission_family_found": statuses[PragmaticStatus.FOUND_FAMILY.value],
         "transmission_not_found": statuses[PragmaticStatus.NOT_FOUND.value],
         "transmission_conflicts": statuses[PragmaticStatus.CONFLICT.value],
-        "cd_found": count("cd"),
-        "frontal_area_found": count("frontal_area_m2"),
+        "cd_found": count("cd"), "frontal_area_found": count("frontal_area_m2"),
         "cda_available": sum(_present(row["cda_m2"]) for row in enrichment_rows),
-        "tire_specs_found": sum(
-            any(
-                _present(row[field]) and row[f"{field}_provenance"] == ValueProvenance.RESEARCHED.value
-                for field in ("tire_front", "tire_rear", "tire_general")
-            )
-            for row in enrichment_rows
-        ),
+        "tire_specs_found": sum(any(_present(row[field]) and row[f"{field}_provenance"] == ValueProvenance.RESEARCHED.value for field in ("tire_front", "tire_rear", "tire_general")) for row in enrichment_rows),
         "fdr_found": sum(_present(row["final_drive"]) for row in enrichment_rows),
         "gear_ratio_sets_found": count("gear_ratios"),
         "repeated_transmission_groups": len(repeated),
@@ -564,23 +469,16 @@ def run(
     }
     after = db_hashes()
     db_unchanged = before == after
-    ready = (
-        metrics["rows_with_any_researched_data"] >= 10
-        and (metrics["transmission_exact_found"] + metrics["transmission_family_found"]) >= 3
-        and db_unchanged
-    )
-    repeated_text = (
-        "\n".join(
-            f"- `{identity}`: " + "; ".join(row["vehicle_application"] for row in rows)
-            for identity, rows in repeated.items()
-        )
-        or "- None found in at least two applications."
-    )
+    ready = metrics["rows_with_any_researched_data"] >= 10 and (metrics["transmission_exact_found"] + metrics["transmission_family_found"]) >= 3 and db_unchanged
+    repeated_text = "\n".join(
+        f"- `{identity}`: " + "; ".join(row["vehicle_application"] for row in rows)
+        for identity, rows in repeated.items()
+    ) or "- None found in at least two applications."
     summary = f"""# Component Research & Estimation v0.4 — Summary
 
 ## Research execution
 
-- Live retrieval status: `{live_retrieval_status or ("COMPLETED" if live else "NOT_REQUESTED")}`
+- Live retrieval status: `{live_retrieval_status or ('COMPLETED' if live else 'NOT_REQUESTED')}`
 - Completed rows use human-reviewed official sources, compatible retained v0.2.2 evidence, and deterministic v0.4 selection/provenance rules.
 - No external value was promoted to canonical storage.
 
@@ -604,9 +502,9 @@ def run(
 
 ## D. Data usefulness
 
-- Rows with researched data: {metrics["rows_with_any_researched_data"]}
-- Rows with only rule estimates: {metrics["rows_with_only_rule_estimates"]}
-- Rows completely unknown: {metrics["rows_completely_unknown"]}
+- Rows with researched data: {metrics['rows_with_any_researched_data']}
+- Rows with only rule estimates: {metrics['rows_with_only_rule_estimates']}
+- Rows completely unknown: {metrics['rows_completely_unknown']}
 
 ## E. Safety
 
@@ -621,30 +519,30 @@ PRAGMATIC_RESEARCH_MODE = YES
 PAPER_GRADE_IDENTITY_GATE_REQUIRED = NO
 RULE_BASED_FALLBACK_ENABLED = YES
 
-VEHICLES_TOTAL = {metrics["vehicles_total"]}
+VEHICLES_TOTAL = {metrics['vehicles_total']}
 
-TRANSMISSION_EXACT_FOUND = {metrics["transmission_exact_found"]}
-TRANSMISSION_FAMILY_FOUND = {metrics["transmission_family_found"]}
-TRANSMISSION_NOT_FOUND = {metrics["transmission_not_found"]}
-TRANSMISSION_CONFLICTS = {metrics["transmission_conflicts"]}
+TRANSMISSION_EXACT_FOUND = {metrics['transmission_exact_found']}
+TRANSMISSION_FAMILY_FOUND = {metrics['transmission_family_found']}
+TRANSMISSION_NOT_FOUND = {metrics['transmission_not_found']}
+TRANSMISSION_CONFLICTS = {metrics['transmission_conflicts']}
 
-CD_FOUND = {metrics["cd_found"]}
-FRONTAL_AREA_FOUND = {metrics["frontal_area_found"]}
-CDA_AVAILABLE = {metrics["cda_available"]}
-TIRE_SPECS_FOUND = {metrics["tire_specs_found"]}
-FDR_FOUND = {metrics["fdr_found"]}
-GEAR_RATIO_SETS_FOUND = {metrics["gear_ratio_sets_found"]}
+CD_FOUND = {metrics['cd_found']}
+FRONTAL_AREA_FOUND = {metrics['frontal_area_found']}
+CDA_AVAILABLE = {metrics['cda_available']}
+TIRE_SPECS_FOUND = {metrics['tire_specs_found']}
+FDR_FOUND = {metrics['fdr_found']}
+GEAR_RATIO_SETS_FOUND = {metrics['gear_ratio_sets_found']}
 
-REPEATED_TRANSMISSION_GROUPS = {metrics["repeated_transmission_groups"]}
+REPEATED_TRANSMISSION_GROUPS = {metrics['repeated_transmission_groups']}
 
-ROWS_WITH_ANY_RESEARCHED_DATA = {metrics["rows_with_any_researched_data"]}
-ROWS_WITH_ONLY_RULE_ESTIMATES = {metrics["rows_with_only_rule_estimates"]}
-ROWS_COMPLETELY_UNKNOWN = {metrics["rows_completely_unknown"]}
+ROWS_WITH_ANY_RESEARCHED_DATA = {metrics['rows_with_any_researched_data']}
+ROWS_WITH_ONLY_RULE_ESTIMATES = {metrics['rows_with_only_rule_estimates']}
+ROWS_COMPLETELY_UNKNOWN = {metrics['rows_completely_unknown']}
 
 CANONICAL_WRITE_DISABLED = YES
-PRODUCTION_DB_CHANGED = {"NO" if db_unchanged else "YES"}
+PRODUCTION_DB_CHANGED = {'NO' if db_unchanged else 'YES'}
 
-READY_FOR_CROSS_OEM_EXPANSION = {"YES" if ready else "NO"}
+READY_FOR_CROSS_OEM_EXPANSION = {'YES' if ready else 'NO'}
 ```
 """
     (output / "COMPONENT_RESEARCH_V04_SUMMARY.md").write_text(summary, encoding="utf-8")
@@ -680,17 +578,9 @@ def main() -> int:
     parser.add_argument("--reuse-v022-only", action="store_true")
     args = parser.parse_args()
     metrics = run(
-        sample=args.sample,
-        groups_path=args.groups,
-        output=args.output,
-        db_path=args.db,
-        defaults_path=args.defaults,
-        v022_dir=args.v022_dir,
-        curated_path=args.curated_evidence,
-        model=args.model,
-        reasoning_effort=args.reasoning_effort,
-        live=not args.reuse_v022_only,
-        limit=args.limit,
+        sample=args.sample, groups_path=args.groups, output=args.output, db_path=args.db,
+        defaults_path=args.defaults, v022_dir=args.v022_dir, curated_path=args.curated_evidence, model=args.model,
+        reasoning_effort=args.reasoning_effort, live=not args.reuse_v022_only, limit=args.limit,
         live_retrieval_status=args.live_retrieval_status,
     )
     print(json.dumps(metrics, indent=2, sort_keys=True), flush=True)

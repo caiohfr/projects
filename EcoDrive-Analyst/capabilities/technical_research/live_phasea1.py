@@ -48,9 +48,13 @@ def _source_to_json(source: SourceRecord) -> dict[str, Any]:
 
 def _source_from_json(row: dict[str, Any]) -> SourceRecord:
     return SourceRecord(
-        source_id=row["source_id"], url=row["url"], title=row.get("title", ""),
-        publisher=row.get("publisher", ""), document_type=row.get("document_type", "web_page"),
-        publication_date=row.get("publication_date"), revision=row.get("revision"),
+        source_id=row["source_id"],
+        url=row["url"],
+        title=row.get("title", ""),
+        publisher=row.get("publisher", ""),
+        document_type=row.get("document_type", "web_page"),
+        publication_date=row.get("publication_date"),
+        revision=row.get("revision"),
         tier=SourceTier(row.get("tier", "UNCLASSIFIED")),
         domain_tags=tuple(row.get("domain_tags", ())),
         application_tags=dict(row.get("application_tags", {})),
@@ -116,20 +120,22 @@ class LiveSearchProvider:
             caption = result_node.select_one(".b_caption p") if result_node else None
             snippet = " ".join(caption.get_text(" ", strip=True).split()) if caption else ""
             source_id = "src-" + hashlib.sha256(href.encode("utf-8")).hexdigest()[:16]
-            records.append(SourceRecord(
-                source_id=source_id,
-                url=href,
-                title=" ".join(node.get_text(" ", strip=True).split()),
-                publisher=host,
-                document_type="pdf" if urlsplit(href).path.lower().endswith(".pdf") else "web_page",
-                tier=SourceTier.UNCLASSIFIED,
-                metadata={
-                    "search_provider": self.provider_name,
-                    "search_query": query,
-                    "search_rank": rank,
-                    "snippet": snippet,
-                },
-            ))
+            records.append(
+                SourceRecord(
+                    source_id=source_id,
+                    url=href,
+                    title=" ".join(node.get_text(" ", strip=True).split()),
+                    publisher=host,
+                    document_type="pdf" if urlsplit(href).path.lower().endswith(".pdf") else "web_page",
+                    tier=SourceTier.UNCLASSIFIED,
+                    metadata={
+                        "search_provider": self.provider_name,
+                        "search_query": query,
+                        "search_rank": rank,
+                        "snippet": snippet,
+                    },
+                )
+            )
             if len(records) >= limit:
                 break
         return tuple(records)
@@ -150,14 +156,23 @@ def _decode_bing_url(url: str) -> str:
 
 
 def _query_for(task: dict[str, str]) -> tuple[str, list[str]]:
-    years = task["model_year_min"] if task["model_year_min"] == task["model_year_max"] else f"{task['model_year_min']}-{task['model_year_max']}"
+    years = (
+        task["model_year_min"]
+        if task["model_year_min"] == task["model_year_max"]
+        else f"{task['model_year_min']}-{task['model_year_max']}"
+    )
     query = (
         f"{task['make']} {task['model']} {years} {task.get('transmission_code_raw', '')} "
         f"{task.get('transmission_type_raw', '')} technical specifications transmission architecture final drive differential"
     )
     return " ".join(query.split()), [
-        "make", "model", "model_year_min", "model_year_max",
-        "transmission_code_raw", "transmission_type_raw", "gap_families",
+        "make",
+        "model",
+        "model_year_min",
+        "model_year_max",
+        "transmission_code_raw",
+        "transmission_type_raw",
+        "gap_families",
     ]
 
 
@@ -188,7 +203,11 @@ def _extract_claim(task: dict[str, str], source: SourceRecord, text: str, conten
     boundary = ""
     confidence = "MEDIUM"
     terms: tuple[str, ...]
-    if make == "TOYOTA" and "hybrid" in lowered and any(term in lowered for term in ("planetary", "power split", "e-cvt", "ecvt")):
+    if (
+        make == "TOYOTA"
+        and "hybrid" in lowered
+        and any(term in lowered for term in ("planetary", "power split", "e-cvt", "ecvt"))
+    ):
         normalized = "HYBRID_POWER_SPLIT_ECVT"
         boundary = "HYBRID_TRANSAXLE_AGGREGATE"
         terms = ("power split", "planetary", "e-cvt", "ecvt")
@@ -272,13 +291,22 @@ def run_live_subset(
     for task in selected:
         query, created_from = _query_for(task)
         normalized = normalize_query(query)
-        query_id = "QA1-" + hashlib.sha256(f"{task['child_task_id']}|{normalized}".encode("utf-8")).hexdigest()[:14].upper()
-        queries.append({
-            "query_id": query_id, "child_task_id": task["child_task_id"],
-            "normalized_query": normalized, "claim_type": "TRANSMISSION_AXLE_BOUNDARY" if task["make"] == "MAZDA" else "DRIVETRAIN_ARCHITECTURE",
-            "gap_family": "TRANSMISSION_AXLE_BOUNDARY_UNKNOWN" if task["make"] == "MAZDA" else "ARCHITECTURE_UNRESOLVED",
-            "provider": provider.provider_name, "created_from_fields": created_from,
-        })
+        query_id = (
+            "QA1-" + hashlib.sha256(f"{task['child_task_id']}|{normalized}".encode("utf-8")).hexdigest()[:14].upper()
+        )
+        queries.append(
+            {
+                "query_id": query_id,
+                "child_task_id": task["child_task_id"],
+                "normalized_query": normalized,
+                "claim_type": "TRANSMISSION_AXLE_BOUNDARY" if task["make"] == "MAZDA" else "DRIVETRAIN_ARCHITECTURE",
+                "gap_family": "TRANSMISSION_AXLE_BOUNDARY_UNKNOWN"
+                if task["make"] == "MAZDA"
+                else "ARCHITECTURE_UNRESOLVED",
+                "provider": provider.provider_name,
+                "created_from_fields": created_from,
+            }
+        )
         key = cache_key("BING_HTML", normalized, "search", {"limit": 5})
         cached_results = cache.get("search", key)
         if cached_results is None:
@@ -291,10 +319,17 @@ def run_live_subset(
         results = [_source_from_json(item) for item in cached_results]
         ranked = sorted(results, key=lambda item: _rank(item, task))[:2]
         for rank, source in enumerate(ranked, start=1):
-            sources_ledger.append({
-                "query_id": query_id, "child_task_id": task["child_task_id"], "source_id": source.source_id,
-                "rank": rank, "url": source.url, "title": source.title, "publisher": source.publisher,
-            })
+            sources_ledger.append(
+                {
+                    "query_id": query_id,
+                    "child_task_id": task["child_task_id"],
+                    "source_id": source.source_id,
+                    "rank": rank,
+                    "url": source.url,
+                    "title": source.title,
+                    "publisher": source.publisher,
+                }
+            )
             fetch_key = cache_key("HTTP_FETCH", source.url, "fetch", {"max_bytes": 10_000_000})
             cached_doc = cache.get("fetch", fetch_key)
             if cached_doc is None:
@@ -304,29 +339,44 @@ def run_live_subset(
                 try:
                     document = fetcher.fetch(source)
                     cached_doc = {
-                        "source_id": source.source_id, "content": document.content,
-                        "content_type": document.content_type, "content_hash": document.content_hash,
-                        "metadata": dict(document.metadata), "status": "OK",
+                        "source_id": source.source_id,
+                        "content": document.content,
+                        "content_type": document.content_type,
+                        "content_hash": document.content_hash,
+                        "metadata": dict(document.metadata),
+                        "status": "OK",
                     }
                 except Exception as exc:
                     cached_doc = {
-                        "source_id": source.source_id, "content": "", "content_type": "",
-                        "content_hash": "", "metadata": {}, "status": "ERROR",
+                        "source_id": source.source_id,
+                        "content": "",
+                        "content_type": "",
+                        "content_hash": "",
+                        "metadata": {},
+                        "status": "ERROR",
                         "error": type(exc).__name__,
                     }
                 cache.put("fetch", fetch_key, cached_doc)
-            fetch_log.append({
-                "query_id": query_id, "child_task_id": task["child_task_id"], "source_id": source.source_id,
-                "url": source.url, "status": cached_doc["status"], "content_hash": cached_doc.get("content_hash", ""),
-                "error": cached_doc.get("error", ""),
-            })
+            fetch_log.append(
+                {
+                    "query_id": query_id,
+                    "child_task_id": task["child_task_id"],
+                    "source_id": source.source_id,
+                    "url": source.url,
+                    "status": cached_doc["status"],
+                    "content_hash": cached_doc.get("content_hash", ""),
+                    "error": cached_doc.get("error", ""),
+                }
+            )
             if cached_doc["status"] == "OK":
                 claim = _extract_claim(task, source, cached_doc["content"], cached_doc["content_hash"])
                 if claim:
                     evidence.append(claim)
 
     task_status: list[dict[str, Any]] = []
-    prior_by_task = {str(row.get("child_task_id")) for row in prior_evidence if row.get("evidence_origin") == "EXTERNAL_PUBLIC"}
+    prior_by_task = {
+        str(row.get("child_task_id")) for row in prior_evidence if row.get("evidence_origin") == "EXTERNAL_PUBLIC"
+    }
     for task in selected:
         claims = [row for row in evidence if row["child_task_id"] == task["child_task_id"]]
         is_mazda = task["make"] == "MAZDA"
@@ -336,20 +386,31 @@ def run_live_subset(
             status = "BOUNDARY_STILL_UNKNOWN"
         else:
             status = "NOT_FOUND"
-        task_status.append({
-            "child_task_id": task["child_task_id"], "make": task["make"], "model": task["model"],
-            "status": status, "accepted_evidence_records": len(claims),
-            "prior_curated_source_available": task["child_task_id"] in prior_by_task,
-        })
+        task_status.append(
+            {
+                "child_task_id": task["child_task_id"],
+                "make": task["make"],
+                "model": task["model"],
+                "status": status,
+                "accepted_evidence_records": len(claims),
+                "prior_curated_source_available": task["child_task_id"] in prior_by_task,
+            }
+        )
 
     normalized_hash = _normalized_evidence_hash(evidence)
+
     def dump_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
         path.write_text("".join(_stable_json(row) + "\n" for row in rows), encoding="utf-8")
+
     dump_jsonl(output_dir / "live_evidence_staging.jsonl", evidence)
     (output_dir / "query_log.json").write_text(json.dumps(queries, indent=2, ensure_ascii=False), encoding="utf-8")
-    (output_dir / "source_ledger.json").write_text(json.dumps(sources_ledger, indent=2, ensure_ascii=False), encoding="utf-8")
+    (output_dir / "source_ledger.json").write_text(
+        json.dumps(sources_ledger, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     (output_dir / "fetch_log.json").write_text(json.dumps(fetch_log, indent=2, ensure_ascii=False), encoding="utf-8")
-    (output_dir / "task_status.json").write_text(json.dumps(task_status, indent=2, ensure_ascii=False), encoding="utf-8")
+    (output_dir / "task_status.json").write_text(
+        json.dumps(task_status, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     if cache_only:
         state = "LIVE_RESEARCH_AGENT_VALIDATED"
     elif search_requests and any(row["status"] == "OK" for row in fetch_log) and evidence:

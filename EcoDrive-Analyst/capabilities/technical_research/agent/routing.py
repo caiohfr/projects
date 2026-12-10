@@ -20,11 +20,13 @@ def route_after_verification(state: TechnicalResearchState, runtime: ResearchRun
         authoritative_sources = {
             claim.source_id
             for claim in state.get("extracted_claims", [])
-            if claim.source_tier in {
+            if claim.source_tier
+            in {
                 SourceTier.TIER_1_PRIMARY,
                 SourceTier.TIER_2_STRONG_SECONDARY,
             }
-            and claim.application_match in {
+            and claim.application_match
+            in {
                 ApplicationMatch.EXACT,
                 ApplicationMatch.STRONG,
             }

@@ -124,7 +124,9 @@ def validate_source(
         if rows:
             headers.update(str(header).lower() for header in rows[0])
     leaked = sorted(
-        header for header in headers if header in FORBIDDEN_EXPORT_HEADERS or header.startswith("sales_code")
+        header
+        for header in headers
+        if header in FORBIDDEN_EXPORT_HEADERS or header.startswith("sales_code")
     )
     if leaked:
         errors.append(f"Forbidden identity headers present: {leaked}")
@@ -134,7 +136,9 @@ def validate_source(
 
     domain_counts = Counter(norm(row.get("component_domain")).upper() for row in component_rows)
     if dict(domain_counts) != EXPECTED_SOURCE_DOMAIN_COUNTS:
-        errors.append(f"Source domain counts={dict(domain_counts)} expected={EXPECTED_SOURCE_DOMAIN_COUNTS}")
+        errors.append(
+            f"Source domain counts={dict(domain_counts)} expected={EXPECTED_SOURCE_DOMAIN_COUNTS}"
+        )
 
     component_ids = [norm(row.get("component_id")) for row in component_rows]
     resolution_ids = [norm(row.get("component_resolution_id")) for row in resolution_rows]
@@ -157,11 +161,7 @@ def validate_source(
         if len(values) != len(set(values)):
             errors.append(f"{label} are not unique")
 
-    if (
-        set(component_ids) != set(manifest_component_ids)
-        or set(component_ids) != set(catalog_component_ids)
-        or set(component_ids) != set(qa_component_ids)
-    ):
+    if set(component_ids) != set(manifest_component_ids) or set(component_ids) != set(catalog_component_ids) or set(component_ids) != set(qa_component_ids):
         errors.append("Component IDs do not reconcile across seed, manifest, catalog and QA")
     if set(resolution_ids) != set(manifest_resolution_ids) or set(resolution_ids) != set(catalog_resolution_ids):
         errors.append("Resolution IDs do not reconcile across seed, manifest and catalog")
@@ -218,7 +218,9 @@ def adapt_seed_rows(
         provenance = parse_json(row.get("provenance_json"))
         provenance["seed_confidence_original"] = original_confidence
         provenance["seed_fidelity_level_original"] = original_fidelity
-        provenance.setdefault("synthetic_reference_component_id", components_by_resolution.get(resolution_id))
+        provenance.setdefault(
+            "synthetic_reference_component_id", components_by_resolution.get(resolution_id)
+        )
         provenance.setdefault("synthetic_reference", True)
         provenance.setdefault("source_artifact", "EcoDrive_Synthetic_Components_v1.zip")
         row["provenance_json"] = dump_json(provenance)
@@ -249,7 +251,9 @@ def ensure_kpi_columns(conn: sqlite3.Connection, *, apply: bool) -> list[str]:
     missing = [name for name in KPI_COLUMNS if name not in existing]
     if apply:
         for name in missing:
-            conn.execute(f'ALTER TABLE component_resolution ADD COLUMN "{name}" {KPI_COLUMNS[name]}')
+            conn.execute(
+                f'ALTER TABLE component_resolution ADD COLUMN "{name}" {KPI_COLUMNS[name]}'
+            )
     return missing
 
 
@@ -296,7 +300,7 @@ def insert_rows(
             names = list(payload)
             conn.execute(
                 f'INSERT INTO "{table}" ({",".join(f"{name}" for name in names)}) '
-                f"VALUES ({','.join('?' for _ in names)})",
+                f'VALUES ({",".join("?" for _ in names)})',
                 [payload[name] for name in names],
             )
         inserted += 1
@@ -324,8 +328,8 @@ def run_import(
     component_rows, resolution_rows = load_and_adapt_seed(seed_zip)
     hash_before = sha256(db_path)
     if apply:
-        backup_path = (
-            Path(backup) if backup else db_path.with_suffix(db_path.suffix + ".pre_sprint12_component_seed.bak")
+        backup_path = Path(backup) if backup else db_path.with_suffix(
+            db_path.suffix + ".pre_sprint12_component_seed.bak"
         )
         if backup_path.resolve() == db_path.resolve():
             raise ValueError("Backup path must differ from DB path")
@@ -346,25 +350,36 @@ def run_import(
             "vde",
             "vehicle_configuration",
         }
-        existing = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        existing = {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
         missing = required - existing
         if missing:
             raise ValueError(f"Canonical DB missing required tables: {sorted(missing)}")
         quick_before = conn.execute("PRAGMA quick_check").fetchone()[0]
         fk_before = len(conn.execute("PRAGMA foreign_key_check").fetchall())
         if quick_before != "ok" or fk_before:
-            raise ValueError(f"Pre-write integrity failed: quick_check={quick_before}, fk_issues={fk_before}")
+            raise ValueError(
+                f"Pre-write integrity failed: quick_check={quick_before}, fk_issues={fk_before}"
+            )
 
         before_counts = {
-            table: _count(conn, table) for table in ("component_db", "component_resolution", "component_instance")
+            table: _count(conn, table)
+            for table in ("component_db", "component_resolution", "component_instance")
         }
         missing_kpis = ensure_kpi_columns(conn, apply=apply)
         component_stats = insert_rows(conn, "component_db", component_rows, apply=apply)
-        resolution_stats = insert_rows(conn, "component_resolution", resolution_rows, apply=apply)
+        resolution_stats = insert_rows(
+            conn, "component_resolution", resolution_rows, apply=apply
+        )
         quick_pending = conn.execute("PRAGMA quick_check").fetchone()[0]
         fk_pending = len(conn.execute("PRAGMA foreign_key_check").fetchall())
         if quick_pending != "ok" or fk_pending:
-            raise ValueError(f"Pending-write integrity failed: quick_check={quick_pending}, fk_issues={fk_pending}")
+            raise ValueError(
+                "Pending-write integrity failed: "
+                f"quick_check={quick_pending}, fk_issues={fk_pending}"
+            )
         if apply:
             conn.commit()
         else:
@@ -373,10 +388,13 @@ def run_import(
         quick_after = conn.execute("PRAGMA quick_check").fetchone()[0]
         fk_after = len(conn.execute("PRAGMA foreign_key_check").fetchall())
         after_counts = {
-            table: _count(conn, table) for table in ("component_db", "component_resolution", "component_instance")
+            table: _count(conn, table)
+            for table in ("component_db", "component_resolution", "component_instance")
         }
         if quick_after != "ok" or fk_after:
-            raise ValueError(f"Post-write integrity failed: quick_check={quick_after}, fk_issues={fk_after}")
+            raise ValueError(
+                f"Post-write integrity failed: quick_check={quick_after}, fk_issues={fk_after}"
+            )
     except Exception:
         conn.rollback()
         raise

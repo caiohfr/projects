@@ -1,4 +1,5 @@
 """Deterministic semantic cleanup helpers for Components Research v0.4.1."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -63,8 +64,11 @@ class V041ValueSelection:
 
 
 def select_v041_value(
-    *, observed: Any = None, researched_exact: Any = None,
-    researched_approx: Any = None, calculated: Any = None,
+    *,
+    observed: Any = None,
+    researched_exact: Any = None,
+    researched_approx: Any = None,
+    calculated: Any = None,
     rule_estimated: Any = None,
 ) -> V041ValueSelection:
     """Select by v0.4.1 precedence while retaining every lower-level value."""
@@ -81,14 +85,22 @@ def select_v041_value(
             selected, provenance = value, candidate_provenance
             break
     return V041ValueSelection(
-        selected, provenance, observed, researched_exact, researched_approx,
-        calculated, rule_estimated,
+        selected,
+        provenance,
+        observed,
+        researched_exact,
+        researched_approx,
+        calculated,
+        rule_estimated,
     )
 
 
 def transmission_match_status(
-    *, exact_code: Any = None, family: Any = None,
-    marketing_description: Any = None, conflict: bool = False,
+    *,
+    exact_code: Any = None,
+    family: Any = None,
+    marketing_description: Any = None,
+    conflict: bool = False,
 ) -> str:
     if conflict:
         return "CONFLICT"
@@ -99,9 +111,7 @@ def transmission_match_status(
     return "NOT_FOUND"
 
 
-def researched_provenance_for_evidence(
-    evidence_rows: Iterable[Mapping[str, Any]], fields: Iterable[str]
-) -> str:
+def researched_provenance_for_evidence(evidence_rows: Iterable[Mapping[str, Any]], fields: Iterable[str]) -> str:
     accepted = {str(field) for field in fields}
     ranks = {
         V041Provenance.UNKNOWN.value: 0,
@@ -126,7 +136,11 @@ def v041_provenance(
     evidence_fields: Iterable[str],
 ) -> str:
     if old_provenance != "RESEARCHED":
-        return old_provenance if old_provenance in {item.value for item in V041Provenance} else V041Provenance.UNKNOWN.value
+        return (
+            old_provenance
+            if old_provenance in {item.value for item in V041Provenance}
+            else V041Provenance.UNKNOWN.value
+        )
     researched = researched_provenance_for_evidence(evidence_rows, evidence_fields)
     return researched if researched != V041Provenance.UNKNOWN.value else V041Provenance.RESEARCHED_APPROX.value
 
@@ -152,7 +166,9 @@ def normalize_gear_ratios(value: Any) -> str:
             parsed = {}
         numbers = [numeric_engineering_value(parsed.get(key)) for key in ROMAN_FORWARD_ORDER if key in parsed]
         return ";".join(format_number(number) for number in numbers if number is not None)
-    labeled = re.findall(r"(?:^|;)\s*(VIII|VII|VI|IV|V|III|II|IX|X|I)\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)", text, flags=re.IGNORECASE)
+    labeled = re.findall(
+        r"(?:^|;)\s*(VIII|VII|VI|IV|V|III|II|IX|X|I)\s*[:=]?\s*([-+]?\d+(?:[.,]\d+)?)", text, flags=re.IGNORECASE
+    )
     if labeled:
         by_label = {label.upper(): numeric_engineering_value(number) for label, number in labeled}
         return ";".join(format_number(by_label[key]) for key in ROMAN_FORWARD_ORDER if by_label.get(key) is not None)

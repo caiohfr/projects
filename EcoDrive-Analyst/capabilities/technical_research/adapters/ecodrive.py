@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from ..contracts import TechnicalResearchRequest, TechnicalResearchResult
 from ..core import normalize_identity_value, parse_vehicle_application_identity
@@ -36,8 +36,7 @@ def load_bmw_benchmark_cases(
         roots = [
             row
             for row in csv.DictReader(handle)
-            if row.get("make", "").strip().upper() == "BMW"
-            and row.get("carryover_status") == "ROOT"
+            if row.get("make", "").strip().upper() == "BMW" and row.get("carryover_status") == "ROOT"
         ]
     by_group: dict[str, list[dict[str, str]]] = {}
     for row in roots:
@@ -131,9 +130,7 @@ def load_bmw_benchmark_cases(
     return tuple(cases)
 
 
-def result_for_ecodrive_review(
-    case: EcoDriveBenchmarkCase, result: TechnicalResearchResult
-) -> dict[str, Any]:
+def result_for_ecodrive_review(case: EcoDriveBenchmarkCase, result: TechnicalResearchResult) -> dict[str, Any]:
     """Review-only transformation; deliberately has no persistence operation."""
     return {
         "vde_id": case.vde_id,
@@ -144,16 +141,12 @@ def result_for_ecodrive_review(
         "model_year": case.request.known_fields.get("model_year"),
         "transmission_hardware_designation": result.candidate.identity,
         "researched_family": result.candidate.attributes.get("transmission_family"),
-        "transmission_marketing_description": result.candidate.attributes.get(
-            "transmission_marketing_description"
-        ),
+        "transmission_marketing_description": result.candidate.attributes.get("transmission_marketing_description"),
         "final_drive_confirmation": result.candidate.attributes.get("final_drive_ratio"),
         "gear_ratio_evidence": result.candidate.attributes.get("gear_ratios"),
         "identity_confidence": result.candidate.confidence.value,
         "status": result.status.value,
         "conflict_count": len(result.evidence.conflicts),
-        "evidence_source_ids": ";".join(
-            sorted({claim.source_id for claim in result.evidence.claims})
-        ),
+        "evidence_source_ids": ";".join(sorted({claim.source_id for claim in result.evidence.claims})),
         "stop_reason": result.stop_reason,
     }

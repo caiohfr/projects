@@ -40,11 +40,7 @@ class DDGSSearchProvider:
 
         retrieved_at = datetime.now(timezone.utc).isoformat()
         try:
-            raw = list(
-                DDGS(timeout=self.timeout_seconds, verify=certifi.where()).text(
-                    query, max_results=limit
-                )
-            )
+            raw = list(DDGS(timeout=self.timeout_seconds, verify=certifi.where()).text(query, max_results=limit))
         except Exception as exc:
             self.audit.append(
                 {

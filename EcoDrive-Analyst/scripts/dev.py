@@ -55,7 +55,9 @@ LOCK_CONSTRAINTS = (
 
 
 class DevError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, exit_code: int = 1):
+        super().__init__(message)
+        self.exit_code = int(exit_code)
 
 
 def _print_command(command: Sequence[str]) -> None:
@@ -72,7 +74,10 @@ def run_command(
     _print_command(normalized)
     completed = subprocess.run(normalized, cwd=ROOT, env=env, check=False)
     if check and completed.returncode:
-        raise DevError(f"Command failed with exit code {completed.returncode}: {normalized[0]}")
+        raise DevError(
+            f"Command failed with exit code {completed.returncode}: {normalized[0]}",
+            exit_code=completed.returncode,
+        )
     return completed.returncode
 
 
@@ -80,13 +85,29 @@ def _venv_python(venv: Path) -> Path:
     candidates = (venv / "Scripts" / "python.exe", venv / "bin" / "python")
     for candidate in candidates:
         if candidate.is_file():
-            return candidate.resolve()
+            # Preserve the venv invocation path.  On POSIX this is commonly a
+            # symlink to the global interpreter; resolving it would make later
+            # commands bypass the selected environment.
+            return candidate.absolute()
     raise DevError(f"No Python interpreter found in virtual environment: {venv}")
+
+
+def _require_venv_membership(python: Path, venv: Path) -> None:
+    try:
+        python.absolute().relative_to(venv.absolute())
+    except ValueError as exc:
+        raise DevError(f"Selected interpreter is outside the requested virtual environment: {python}") from exc
+    details = _python_details(python)
+    if not details["is_venv"] or Path(str(details["prefix"])).resolve() != venv.resolve():
+        raise DevError(f"Selected interpreter does not report membership in the requested virtual environment: {venv}")
 
 
 def selected_python(args: argparse.Namespace, *, require_venv: bool = False) -> Path:
     if args.venv is not None:
-        return _venv_python(args.venv.expanduser().resolve())
+        venv = args.venv.expanduser().resolve()
+        python = _venv_python(venv)
+        _require_venv_membership(python, venv)
+        return python
     if require_venv:
         raise DevError("This command requires an explicit --venv PATH.")
     if args.python is not None:
@@ -102,23 +123,28 @@ def _require_supported_runtime(python: Path) -> None:
         [
             str(python),
             "-c",
-            "import platform,sys; print(platform.python_version()); raise SystemExit(sys.version_info[:2] != (3, 11))",
+            "import json,platform,struct,sys; "
+            "print(json.dumps({'version': platform.python_version(), "
+            "'implementation': platform.python_implementation(), 'bits': struct.calcsize('P') * 8})); "
+            "raise SystemExit(not (sys.version_info[:2] == (3, 11) "
+            "and platform.python_implementation() == 'CPython' and struct.calcsize('P') * 8 == 64))",
         ],
         cwd=ROOT,
         check=False,
         capture_output=True,
         text=True,
     )
-    version = probe.stdout.strip() or "unknown"
+    details = probe.stdout.strip() or "unknown"
     if probe.returncode:
-        raise DevError(f"EcoDrive requires CPython 3.11; selected interpreter reports {version}.")
+        raise DevError(f"EcoDrive requires 64-bit CPython 3.11; selected interpreter reports {details}.")
 
 
 def _python_details(python: Path) -> dict[str, object]:
     source = (
         "import json,platform,sys; "
         "print(json.dumps({'version': platform.python_version(), 'implementation': platform.python_implementation(), "
-        "'prefix': sys.prefix, 'base_prefix': sys.base_prefix, 'is_venv': sys.prefix != sys.base_prefix}))"
+        "'executable': sys.executable, 'prefix': sys.prefix, 'base_prefix': sys.base_prefix, "
+        "'is_venv': sys.prefix != sys.base_prefix}))"
     )
     probe = subprocess.run(
         [str(python), "-c", source],
@@ -154,6 +180,7 @@ def isolated_database(python: Path) -> Iterator[dict[str, str]]:
         run_command([python, ROOT / "scripts" / "create_qa_mock_dbs.py", "--output", database])
         env = os.environ.copy()
         env["ECO_DRIVE_DB_PATH"] = str(database)
+        env["ECO_DRIVE_QA_DB_PATH"] = str(database)
         env["ECODRIVE_QA_MODE"] = "1"
         print(f"Synthetic QA database: {database}")
         yield env
@@ -173,6 +200,7 @@ def command_setup(args: argparse.Namespace) -> int:
         print(f"Creating virtual environment: {venv}")
         run_command([bootstrap, "-m", "venv", venv])
         python = _venv_python(venv)
+    _require_venv_membership(python, venv)
     _require_supported_runtime(python)
     run_command([python, "-m", "pip", "install", "--require-hashes", "-r", FULL_LOCK])
     run_command([python, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "-e", ALL_EXTRAS])
@@ -342,12 +370,25 @@ def command_lock(args: argparse.Namespace) -> int:
 def command_clean(args: argparse.Namespace) -> int:
     for name in args.targets:
         target = CLEAN_TARGETS[name]
+        absolute = target.absolute()
         resolved = target.resolve()
-        if resolved.parent != ROOT.resolve():
+        if not absolute.parent.exists() or not os.path.samefile(absolute.parent, ROOT.resolve()):
             raise DevError(f"Refusing unsafe clean target outside the project root: {resolved}")
         if not resolved.exists():
             print(f"Already absent: {resolved}")
             continue
+        attributes = int(getattr(absolute.lstat(), "st_file_attributes", 0))
+        if absolute.is_symlink() or attributes & 0x400:
+            raise DevError(f"Refusing redirected clean target: {resolved}")
+        relative = resolved.relative_to(ROOT.resolve())
+        tracked = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "--", relative.as_posix()],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if tracked.stdout.strip():
+            raise DevError(f"Refusing to remove tracked content below clean target: {relative}")
         if resolved.is_dir():
             shutil.rmtree(resolved)
         else:
@@ -443,7 +484,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return COMMANDS[args.command](args)
     except DevError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
-        return 1
+        return exc.exit_code
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
         return 130

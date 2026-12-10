@@ -43,6 +43,7 @@ calling `scripts/dev.py` directly. The PowerShell wrapper automatically uses
 | `verify-ml` | Verify the committed canonical ML artifact and runtime; arbitrary artifact paths are not accepted. |
 | `lock [--profile NAME]` | Explicitly regenerate selected Windows locks using the Sprint 16C constraints. |
 | `verify` | Run fast tests, lint, format check, ML verification, build and artifact inspection, stopping at the first failure. |
+| `quality-gate [--summary PATH]` | Run every mandatory release-candidate gate and write a PASS/FAIL/NOT_RUN JSON summary. |
 | `clean TARGET...` | Remove only named root outputs: `build`, `dist`, `egg-info`, `pytest-cache`. |
 
 Arguments after `--` on `run`, `test` and `test-fast` are forwarded to the
@@ -54,11 +55,14 @@ Equivalent optional Make targets use `PYTHON` when configuration is needed:
 ```text
 make PYTHON=python help
 make PYTHON=.venv/Scripts/python.exe test-fast
+make PYTHON=.venv/Scripts/python.exe quality-gate
 ```
+
+PowerShell equivalent: `.\dev.ps1 --venv .venv quality-gate`.
 
 ## Test and data isolation
 
-`test`, `test-fast` and the test phase of `verify` create a new synthetic QA
+`test`, `test-fast`, the test phase of `verify`, and `quality-gate` create a new synthetic QA
 SQLite database in a temporary directory and set `ECO_DRIVE_DB_PATH` only for
 the child process. The database is discarded afterward. They never silently
 select PROD or STAGING, and existing fixture failures remain visible.
@@ -67,24 +71,27 @@ The established regression is exactly `tests/`. `test-fast` is not a release
 gate and currently selects:
 
 - `tests/test_dev_cli_16d.py`
+- `tests/test_dev_cli_16e.py`
 - `tests/test_dependency_management_16c.py`
 - `tests/test_ml_artifact_integrity_16c.py`
+- `tests/test_ml_artifact_safety_16e.py`
 - `tests/test_packaging_16b.py`
+- `tests/test_quality_gate_16e.py`
 
-Sprint 16E will define the final quality-gate policy. A successful fast subset
-does not imply that the established regression, Ruff checks or future release
-gate are green.
+A successful fast subset does not imply that the established regression or
+release gate is green. Only a `quality-gate` result with every mandatory gate
+marked `PASS` is release-candidate evidence.
 
 ## Ruff baseline
 
-Ruff 0.14.10 is pinned in the `dev` extra. The initial maintained-runtime
+Ruff 0.14.10 is pinned in the `dev` extra. The approved maintained-runtime
 scope is `app.py`, `pages/`, `src/vde_core/`, `src/vde_app/`,
 `capabilities/technical_research/` and `scripts/dev.py`. Generated outputs,
 bulk data, ETL experiments, models, notebooks and the research package's
-embedded test tree are excluded because Sprint 16D targets maintained runtime
-code and does not authorize broad legacy cleanup or formatting. Lint findings,
-format findings and runtime failures are separate results; nonzero Ruff exits
-are never hidden.
+embedded test tree are excluded because the gate targets maintained runtime
+code and does not authorize broad legacy cleanup. Sprint 16E resolves the
+recorded lint and formatting baseline inside this scope. Nonzero exits are
+never hidden.
 
 ## Build, artifacts, ML and locks
 
@@ -100,12 +107,17 @@ inspector rejects databases, serialized models, notebooks and other forbidden
 repository content. `verify-ml` accepts only the trusted path declared by the
 versioned manifest and validates integrity before any deserialization.
 
+The production-facing loader also rejects noncanonical explicit artifact paths
+before `pickle.load` or `joblib.load`. Deterministic tests may still inject an
+in-memory callable predictor. `quality-gate` verifies runtime, exact pins,
+Ruff, the full isolated regression, canonical ML reference inference, a fresh
+wheel/sdist build and artifact contents. On failure it preserves the nonzero
+exit code, marks later gates `NOT_RUN` and still writes its JSON summary.
+
 ## Known limits
 
 - Locks and clean setup are verified only on 64-bit Windows/CPython 3.11.
 - GNU Make and POSIX virtual-environment interpreter discovery are supported
   interfaces, but no native Linux dependency installation is claimed.
 - The source-tree Streamlit application remains the supported app workflow.
-- Ruff's initial findings may remain until Sprint 16E; checks still fail when
-  findings exist.
 - The Sprint 15 visual release gate remains pending.

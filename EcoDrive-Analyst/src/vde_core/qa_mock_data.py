@@ -16,7 +16,7 @@ from src.vde_core.component_repositories import build_mock_component_seed_rows
 REPO_ROOT = Path(__file__).resolve().parents[2]
 QA_DATA_DIR = REPO_ROOT / "data" / "qa"
 DEFAULT_QA_DB_PATH = QA_DATA_DIR / "eco_drive_qa.db"
-INERTIA_TABLE_PATH = REPO_ROOT / "data" / "standards" / "inertia_classes_by_mass.csv"
+INERTIA_TABLE_PATH = Path(__file__).resolve().parent / "resources" / "standards" / "inertia_classes_by_mass.csv"
 SYNTHETIC_QA_WARNING = (
     "All values are synthetic engineering QA fixtures and must not be treated as production or manufacturer data."
 )

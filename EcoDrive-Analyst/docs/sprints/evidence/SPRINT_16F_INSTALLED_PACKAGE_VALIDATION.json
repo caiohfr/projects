@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "commit_sha": "c1a9d6d9b842c41df8c6af1f517cb562549ff6cb",
+  "platform": "Windows 64-bit",
+  "python": "3.11.9",
+  "status": "PASS",
+  "environment_contract": {
+    "working_directory": "outside-source-repository",
+    "pythonpath_injected": false,
+    "sys_path_modified": false,
+    "dependencies": "approved hash-locked profiles",
+    "project_install": "wheel with --no-deps"
+  },
+  "base": {
+    "status": "PASS",
+    "profile": "base-py311-windows.txt",
+    "pip_check": "PASS",
+    "pin_mismatches": {},
+    "module_origin": "site-packages/src/vde_core",
+    "cycle_resources": [
+      "FTP75",
+      "FTP75_HWFET",
+      "FTP_75_3BAGs",
+      "HWFET",
+      "WLTP_Class3ab"
+    ],
+    "optional_ui_ml_dependencies": "ABSENT",
+    "vehicle_demand_reference": {
+      "distance_km": 28.497,
+      "total_vde_mj_per_km": 0.29647580978462595,
+      "net_vde_mj_per_km": 0.2865426973814091,
+      "positive_tractive_energy_mj": 8.448671151432485
+    }
+  },
+  "ml": {
+    "status": "PASS",
+    "profile": "ml-py311-windows.txt",
+    "pip_check": "PASS",
+    "pin_mismatches": {},
+    "module_origin": "site-packages/src/vde_core",
+    "artifact_location": "external-root/models/powertrain_scenario_ml.joblib",
+    "artifact_packaged_in_wheel": false,
+    "artifact_verification": {
+      "status": "verified",
+      "sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d",
+      "size_bytes": 17461719
+    },
+    "reference_inference": {
+      "fuel_l_100km": 6.212344646453857,
+      "fuel_l_per_100km_urb": 7.804624557495117,
+      "fuel_l_per_100km_hw": 4.317347526550293,
+      "gco2_km": 143.50516133308412
+    }
+  },
+  "limitations": [
+    "Full installed Streamlit application portability was not required or claimed.",
+    "The production database and trusted ML artifact remain external resources.",
+    "Linux and container validation remain Sprint 17 work."
+  ]
+}

@@ -64,6 +64,14 @@ def test_packaged_cycles_match_source_tree_bytes():
         assert (packaged_dir / f"{cycle_name}.csv").read_bytes() == (source_dir / f"{cycle_name}.csv").read_bytes()
 
 
+def test_packaged_inertia_table_matches_source_tree_content():
+    source = ROOT / "data" / "standards" / "inertia_classes_by_mass.csv"
+    packaged = (
+        ROOT / "src" / "vde_core" / "resources" / "standards" / "inertia_classes_by_mass.csv"
+    )
+    assert packaged.read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
+
+
 def test_cycle_loader_uses_packaged_resource_outside_source_working_directory(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert set(list_cycle_names()) == EXPECTED_CYCLES

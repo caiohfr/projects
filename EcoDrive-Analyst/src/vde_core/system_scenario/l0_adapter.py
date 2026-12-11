@@ -130,9 +130,7 @@ def build_energy_balance_l0_request(
     vehicle_features["electrification"] = None
 
     vehicle_selection = resolved.resolved_domains.get(DomainKind.VEHICLE_DEMAND)
-    if vehicle_selection is not None and isinstance(
-        vehicle_selection.configuration, VehicleDemandConfiguration
-    ):
+    if vehicle_selection is not None and isinstance(vehicle_selection.configuration, VehicleDemandConfiguration):
         config = vehicle_selection.configuration
         result = config.vehicle_demand_result
         if config.source_identity and config.source_identity.startswith("vde:"):
@@ -144,13 +142,9 @@ def build_energy_balance_l0_request(
         # A frozen VehicleDemandResult carries whole-cycle TOTAL/NET only.
         # Reusing phase values from another request template would silently
         # mix two VDE sources, so absence remains explicit here.
-        vehicle_features["vde_total_mj_per_km"] = (
-            result.total_summary.vde_mj_per_km if result is not None else None
-        )
+        vehicle_features["vde_total_mj_per_km"] = result.total_summary.vde_mj_per_km if result is not None else None
         vehicle_features["vde_net_mj_per_km"] = (
-            result.net_summary.vde_mj_per_km
-            if result is not None and result.net_summary is not None
-            else None
+            result.net_summary.vde_mj_per_km if result is not None and result.net_summary is not None else None
         )
         if result is not None and request.cycle is None:
             request.cycle = result.total_summary.cycle_name
@@ -236,9 +230,7 @@ class EnergyBalanceL0Adapter:
     def run(self, resolved: ResolvedSystemScenario) -> SystemScenarioResult:
         vehicle_selection = resolved.resolved_domains.get(DomainKind.VEHICLE_DEMAND)
         vehicle_identity = None
-        if vehicle_selection is not None and isinstance(
-            vehicle_selection.configuration, VehicleDemandConfiguration
-        ):
+        if vehicle_selection is not None and isinstance(vehicle_selection.configuration, VehicleDemandConfiguration):
             vehicle_identity = vehicle_selection.configuration.source_identity
 
         configuration_provenance: dict[str, Any] = {}

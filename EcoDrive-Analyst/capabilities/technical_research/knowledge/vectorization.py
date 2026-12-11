@@ -17,4 +17,3 @@ class NullVectorizer:
 
     def index(self, source_id: str, chunks: Sequence[str]) -> None:
         return None
-

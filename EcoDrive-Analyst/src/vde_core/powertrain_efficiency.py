@@ -119,17 +119,23 @@ def build_powertrain_efficiency_summary(
     vehicle_features = dict(getattr(request, "vehicle_features", {}) or {})
     powertrain_features = dict(getattr(request, "powertrain_features", {}) or {})
     demand_mj_per_km = _resolve_demand_mj_per_km(request, energy_basis_used)
-    electrification = _clean_text(
-        vehicle_features.get("electrification") or assumptions.get("electrification"),
-        "ICE",
-        upper=True,
-    ) or "ICE"
+    electrification = (
+        _clean_text(
+            vehicle_features.get("electrification") or assumptions.get("electrification"),
+            "ICE",
+            upper=True,
+        )
+        or "ICE"
+    )
 
-    fuel_type = _clean_text(
-        powertrain_features.get("fuel_type") or assumptions.get("fuel_type"),
-        "Gasoline",
-        upper=False,
-    ) or "Gasoline"
+    fuel_type = (
+        _clean_text(
+            powertrain_features.get("fuel_type") or assumptions.get("fuel_type"),
+            "Gasoline",
+            upper=False,
+        )
+        or "Gasoline"
+    )
     lhv_mj_per_l = _to_float(
         powertrain_features.get("LHV_MJ_per_L") or assumptions.get("lhv_mj_per_l"),
         LHV_MJ_PER_L.get(fuel_type, LHV_MJ_PER_L["Gasoline"]),
@@ -151,20 +157,22 @@ def build_powertrain_efficiency_summary(
     if electrification == "BEV":
         total_consumed_mj_per_km = electric_consumed_mj_per_km
     elif electrification == "PHEV":
-        available_components = [value for value in (fuel_consumed_mj_per_km, electric_consumed_mj_per_km) if value is not None]
+        available_components = [
+            value for value in (fuel_consumed_mj_per_km, electric_consumed_mj_per_km) if value is not None
+        ]
         if available_components:
             total_consumed_mj_per_km = sum(available_components)
     else:
-        total_consumed_mj_per_km = fuel_consumed_mj_per_km if fuel_consumed_mj_per_km is not None else electric_consumed_mj_per_km
+        total_consumed_mj_per_km = (
+            fuel_consumed_mj_per_km if fuel_consumed_mj_per_km is not None else electric_consumed_mj_per_km
+        )
 
     pse_value = None
     if demand_mj_per_km is not None and total_consumed_mj_per_km not in (None, 0):
         pse_value = demand_mj_per_km / total_consumed_mj_per_km
 
     available = pse_value is not None
-    warning_text = (
-        "PSE is cycle-effective and should not be interpreted as pure engine efficiency."
-    )
+    warning_text = "PSE is cycle-effective and should not be interpreted as pure engine efficiency."
     source_context = _pse_source_context(
         method,
         has_result=available,
@@ -176,8 +184,14 @@ def build_powertrain_efficiency_summary(
     ]
     if source_context["source"] == "ml_fuel_prediction":
         limitations.append("Current ML artifact predicts final fuel/energy outputs; PSE is derived from that result.")
-    if electrification not in {"BEV", "PHEV"} and fuel_consumed_mj_per_km is not None and electric_consumed_mj_per_km is not None:
-        limitations.append("Equivalent Wh/km derived from fuel is informational for ICE/HEV and is not added twice into PSE.")
+    if (
+        electrification not in {"BEV", "PHEV"}
+        and fuel_consumed_mj_per_km is not None
+        and electric_consumed_mj_per_km is not None
+    ):
+        limitations.append(
+            "Equivalent Wh/km derived from fuel is informational for ICE/HEV and is not added twice into PSE."
+        )
 
     return {
         "value": pse_value,

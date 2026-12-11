@@ -77,7 +77,9 @@ def tire_resolver_inputs_from_details(proposal_type: str | None, details: dict |
     return {
         "tire_db_id": payload.get("tire_db_id"),
         "tire_code": payload.get("tire_code"),
-        "tire_snapshot": deepcopy(dict(payload.get("tire_snapshot") or {})) if isinstance(payload.get("tire_snapshot"), dict) else None,
+        "tire_snapshot": deepcopy(dict(payload.get("tire_snapshot") or {}))
+        if isinstance(payload.get("tire_snapshot"), dict)
+        else None,
         "rrc_N_per_kN": payload.get("rrc_N_per_kN"),
         "target_rrc_N_per_kN": payload.get("target_rrc_N_per_kN"),
         "tire_improvement_pct": payload.get("tire_improvement_pct"),

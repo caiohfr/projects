@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 import re
 from copy import deepcopy
 
@@ -148,7 +147,9 @@ TEMPLATE_PROPOSAL_MAP = {
             "Delta ABC",
             "UPDATE_TRANS_DRAG_ABC",
         ),
-        "Transmission coastdown share": _proposal_entry("transmission", "Transmission coastdown share", "TRANS_LOSS_PCT"),
+        "Transmission coastdown share": _proposal_entry(
+            "transmission", "Transmission coastdown share", "TRANS_LOSS_PCT"
+        ),
         "Not used": _proposal_entry(
             "transmission",
             "Not used",
@@ -326,7 +327,6 @@ TEMPLATE_PROPOSAL_ALIASES = {
         "delta cda": "Delta CdA",
         "delta abc": "Delta CdA",
         "not used": "Not used",
-        "not used": "Not used",
     },
     "tire": {
         "inherit": "Inherit",
@@ -337,10 +337,8 @@ TEMPLATE_PROPOSAL_ALIASES = {
         "manual rrc": "Target final RRC",
         "tire smerf rrc change": "Target final RRC",
         "tire target rrc": "Target final RRC",
-        "tire smerf rrc change": "Target final RRC",
         "tire improvement %": "Tire improvement %",
         "tire improvement pct": "Tire improvement %",
-        "not used": "Not used",
         "not used": "Not used",
     },
     "transmission": {
@@ -352,7 +350,6 @@ TEMPLATE_PROPOSAL_ALIASES = {
         "transmission loss pct": "Transmission coastdown share",
         "transmission coastdown share": "Transmission coastdown share",
         "not used": "Not used",
-        "not used": "Not used",
     },
     "brake": {
         "inherit": "Inherit",
@@ -361,7 +358,6 @@ TEMPLATE_PROPOSAL_ALIASES = {
         "delta abc": "Delta ABC",
         "residual torque": "Residual torque",
         "not used": "Not used",
-        "not used": "Not used",
     },
     "axle_hubs": {
         "inherit": "Inherit",
@@ -369,14 +365,12 @@ TEMPLATE_PROPOSAL_ALIASES = {
         "absolute abc": "Absolute ABC",
         "delta abc": "Delta ABC",
         "not used": "Not used",
-        "not used": "Not used",
     },
     "parasitic": {
         "inherit": "Inherit",
         "lookup from db": "Lookup from DB",
         "absolute abc": "Absolute ABC",
         "delta abc": "Delta ABC",
-        "not used": "Not used",
         "not used": "Not used",
     },
 }

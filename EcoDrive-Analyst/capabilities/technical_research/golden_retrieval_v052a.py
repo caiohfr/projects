@@ -1,4 +1,5 @@
 """Final deterministic planner and evidence plumbing for v0.5.2a."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,10 +11,21 @@ from .golden_retrieval_v052 import OEM_SOURCE_HINTS, PlannedQuery, normalize_sea
 
 
 RESULT_VALUE_FIELDS = (
-    "transmission_code", "transmission_family", "transmission_architecture",
-    "transmission_supplier", "transmission_marketing_description", "gear_ratios",
-    "physical_final_drive", "reduction_front", "reduction_rear", "cd",
-    "frontal_area_m2", "cda_m2", "tire_front", "tire_rear", "tire_general",
+    "transmission_code",
+    "transmission_family",
+    "transmission_architecture",
+    "transmission_supplier",
+    "transmission_marketing_description",
+    "gear_ratios",
+    "physical_final_drive",
+    "reduction_front",
+    "reduction_rear",
+    "cd",
+    "frontal_area_m2",
+    "cda_m2",
+    "tire_front",
+    "tire_rear",
+    "tire_general",
 )
 
 PROVENANCE_RANK = {"EXACT": 3, "STRONG": 2, "PARTIAL": 1}
@@ -35,10 +47,30 @@ def official_first_queries(row: Mapping[str, Any], identity: str) -> tuple[Plann
     official_identity = normalize_search_identity(row, model_alias=official_alias) if official_alias else identity
     site = f"site:{primary_hint} " if primary_hint else ""
     return (
-        PlannedQuery("OFFICIAL_TECHNICAL", f'{site}"{official_identity}" technical specifications', 1, "OFFICIAL_TECHNICAL_DISCOVERY"),
-        PlannedQuery("OFFICIAL_POWERTRAIN", f'{site}"{official_identity}" transmission specifications', 1, "OFFICIAL_POWERTRAIN_DISCOVERY"),
-        PlannedQuery("SECONDARY_TECHNICAL", f'"{identity}" technical specifications transmission', 2, "TRUSTED_SECONDARY_AFTER_OFFICIAL"),
-        PlannedQuery("GAP", f'"{identity.replace("+", " Plus")}" gear ratios final drive drag coefficient tire size', 2, "HIGH_VALUE_GAPS_AFTER_PRIMARY_EXTRACTION"),
+        PlannedQuery(
+            "OFFICIAL_TECHNICAL",
+            f'{site}"{official_identity}" technical specifications',
+            1,
+            "OFFICIAL_TECHNICAL_DISCOVERY",
+        ),
+        PlannedQuery(
+            "OFFICIAL_POWERTRAIN",
+            f'{site}"{official_identity}" transmission specifications',
+            1,
+            "OFFICIAL_POWERTRAIN_DISCOVERY",
+        ),
+        PlannedQuery(
+            "SECONDARY_TECHNICAL",
+            f'"{identity}" technical specifications transmission',
+            2,
+            "TRUSTED_SECONDARY_AFTER_OFFICIAL",
+        ),
+        PlannedQuery(
+            "GAP",
+            f'"{identity.replace("+", " Plus")}" gear ratios final drive drag coefficient tire size',
+            2,
+            "HIGH_VALUE_GAPS_AFTER_PRIMARY_EXTRACTION",
+        ),
     )
 
 
@@ -48,8 +80,12 @@ def is_official_phase(query: PlannedQuery) -> bool:
 
 def official_first_order_is_valid(queries: Sequence[PlannedQuery]) -> bool:
     themes = [item.theme for item in queries]
-    secondary_index = next((index for index, theme in enumerate(themes) if theme.startswith("SECONDARY") or theme == "GAP"), len(themes))
-    return themes[:2] == ["OFFICIAL_TECHNICAL", "OFFICIAL_POWERTRAIN"] and all(theme.startswith("OFFICIAL_") for theme in themes[:secondary_index])
+    secondary_index = next(
+        (index for index, theme in enumerate(themes) if theme.startswith("SECONDARY") or theme == "GAP"), len(themes)
+    )
+    return themes[:2] == ["OFFICIAL_TECHNICAL", "OFFICIAL_POWERTRAIN"] and all(
+        theme.startswith("OFFICIAL_") for theme in themes[:secondary_index]
+    )
 
 
 def evidence_key(row: Mapping[str, Any]) -> tuple[str, str, str]:
@@ -86,7 +122,8 @@ def select_final_evidence(rows: Iterable[Mapping[str, Any]]) -> SelectedEvidence
             if (
                 PROVENANCE_RANK.get(str(row.get("application_match", "")).upper(), 0),
                 TIER_RANK.get(str(row.get("source_tier", "")), 0),
-            ) == best_rank
+            )
+            == best_rank
         }
         if len(peer_values) > 1:
             conflicts.add(field)
@@ -114,7 +151,8 @@ def distinct_useful_field_count(values: Mapping[str, Any]) -> int:
 def claim_drop_errors(rows: Iterable[Mapping[str, Any]], selected: SelectedEvidence) -> int:
     by_field = {key[0] for key in selected.selected_keys}
     accepted_fields = {
-        str(row.get("field")) for row in rows
+        str(row.get("field"))
+        for row in rows
         if str(row.get("field")) in RESULT_VALUE_FIELDS and present(row.get("value"))
     }
     return len(accepted_fields - by_field - set(selected.conflicts))

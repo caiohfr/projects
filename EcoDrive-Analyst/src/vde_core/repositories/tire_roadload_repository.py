@@ -75,10 +75,12 @@ def get_tire_roadload_by_code(tire_test_code: str) -> dict:
 
 
 def list_tire_roadload_active() -> list[dict]:
-    return _adapt_rows(db_module.fetchall(
-        f"SELECT * FROM {_table()} WHERE COALESCE(is_active, 1)=1 "
-        "ORDER BY manufacturer, model, size_code, tire_test_code;"
-    ))
+    return _adapt_rows(
+        db_module.fetchall(
+            f"SELECT * FROM {_table()} WHERE COALESCE(is_active, 1)=1 "
+            "ORDER BY manufacturer, model, size_code, tire_test_code;"
+        )
+    )
 
 
 def search_tire_roadload(

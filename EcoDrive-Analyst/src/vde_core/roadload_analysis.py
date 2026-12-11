@@ -53,7 +53,9 @@ def build_cycle_power_analysis(cycle_frame, scenarios: list[dict]) -> dict:
                 continue
             force_n = np.asarray(roadload_force_N(abc["A"], abc["B"], abc["C"], speed_mps * 3.6), dtype=float)
             roadload_power_kw = force_n * speed_mps / 1000.0
-            demanded_power_kw = roadload_power_kw + inertial_power_kw if inertial_power_kw is not None else roadload_power_kw
+            demanded_power_kw = (
+                roadload_power_kw + inertial_power_kw if inertial_power_kw is not None else roadload_power_kw
+            )
             series.append(
                 {
                     "scenario_id": str(scenario.get("id") or ""),
@@ -81,10 +83,9 @@ def roadload_force_N(A, B, C, speed_kph):
     c_value = float(C)
     if isinstance(speed_kph, (int, float)):
         speed_value = float(speed_kph)
-        return a_value + (b_value * speed_value) + (c_value * (speed_value ** 2))
+        return a_value + (b_value * speed_value) + (c_value * (speed_value**2))
     return [
-        a_value + (b_value * float(speed_value)) + (c_value * (float(speed_value) ** 2))
-        for speed_value in speed_kph
+        a_value + (b_value * float(speed_value)) + (c_value * (float(speed_value) ** 2)) for speed_value in speed_kph
     ]
 
 

@@ -11,7 +11,7 @@ from src.vde_app.home_context import VDE_SETUP_STATE_KEY, resolve_home_context
 def page_methodology():
     st.title("🏠 EcoDrive Analyzer – Scientific Home Page")
     st.markdown("---")
-    
+
     # ======= OVERVIEW =======
     st.header("🚗 Overview")
     st.markdown("""
@@ -39,8 +39,8 @@ def page_methodology():
     # ======= SCIENTIFIC METHODOLOGY =======
     st.header("🧠 Scientific Methodology")
     # use absolute path provided by the project owner (simple and direct)
-    ABS_DIR = Path(__file__).resolve().parent          # pasta do arquivo atual
-    abs_path = ABS_DIR.parent / 'data' / 'images' / 'vehicle-longitudinal-dynamics.png'
+    ABS_DIR = Path(__file__).resolve().parent  # pasta do arquivo atual
+    abs_path = ABS_DIR.parent / "data" / "images" / "vehicle-longitudinal-dynamics.png"
     render_inline_image(abs_path, width=1000)
 
     st.subheader("1. Core Concept")
@@ -169,19 +169,21 @@ def page_methodology():
     # ======= EQUATIONS =======
     st.header("🧮 Core Equations")
 
-    st.table({
-        "Symbol": ["F_road", "A, B, C", "m_test", "v(t)", "a(t)", "VDE_NET", "VDE_TOTAL"],
-        "Meaning": [
-            "Total resistive force",
-            "Coastdown coefficients",
-            "Test mass",
-            "Speed trace",
-            "Acceleration",
-            "Energy per distance (no transmission losses)",
-            "Energy per distance (with transmission losses)"
-        ],
-        "Units": ["N", "N, N/kph, N/kph²", "kg", "kph", "m/s²", "MJ/km", "MJ/km"]
-    })
+    st.table(
+        {
+            "Symbol": ["F_road", "A, B, C", "m_test", "v(t)", "a(t)", "VDE_NET", "VDE_TOTAL"],
+            "Meaning": [
+                "Total resistive force",
+                "Coastdown coefficients",
+                "Test mass",
+                "Speed trace",
+                "Acceleration",
+                "Energy per distance (no transmission losses)",
+                "Energy per distance (with transmission losses)",
+            ],
+            "Units": ["N", "N, N/kph, N/kph²", "kg", "kph", "m/s²", "MJ/km", "MJ/km"],
+        }
+    )
 
     st.markdown("---")
     # ======= ROADMAP =======
@@ -196,8 +198,6 @@ def page_methodology():
     | **MVP3** | Transmission Losses + BEV/PHEV extensions | 🔜 Planned |
     | **MVP4** | ML Application using Scikit Learning to determine specific components efficiency | 🔜 Planned | 
                        """)
-    
-    
 
     st.markdown("---")
     # ======= TRANSPARENCY =======
@@ -218,6 +218,7 @@ def page_methodology():
     as part of the **CS50 Final Project** and ongoing research in automotive energy benchmarking.  
     Built with **Python**, **Streamlit**, and **SQLite**, using open-access regulatory data.
         """)
+
 
 def _home_styles() -> None:
     st.markdown(
@@ -287,17 +288,28 @@ def _page_home_v03():
         if context.baseline:
             _context_card("Baseline", context.baseline.title, context.baseline.detail, context.baseline.source)
         else:
-            st.markdown('<div class="ed-empty"><strong>Baseline</strong><br>No recoverable VDE selected.</div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="ed-empty"><strong>Baseline</strong><br>No recoverable VDE selected.</div>',
+                unsafe_allow_html=True,
+            )
     with proposal_col:
         if context.proposal:
             _context_card("Proposal", context.proposal.title, context.proposal.detail, context.proposal.source)
         else:
-            st.markdown('<div class="ed-empty"><strong>Proposal</strong><br>No configured temporary proposal.</div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="ed-empty"><strong>Proposal</strong><br>No configured temporary proposal.</div>',
+                unsafe_allow_html=True,
+            )
     with fuel_col:
         if context.fuelcons:
-            _context_card("FuelCons reference", context.fuelcons.title, context.fuelcons.detail, context.fuelcons.source)
+            _context_card(
+                "FuelCons reference", context.fuelcons.title, context.fuelcons.detail, context.fuelcons.source
+            )
         else:
-            st.markdown('<div class="ed-empty"><strong>FuelCons reference</strong><br>No persisted L0 reference selected.</div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="ed-empty"><strong>FuelCons reference</strong><br>No persisted L0 reference selected.</div>',
+                unsafe_allow_html=True,
+            )
 
     st.markdown('<div class="ed-section">Start an engineering task</div>', unsafe_allow_html=True)
     first, second, third = st.columns(3)
@@ -311,7 +323,9 @@ def _page_home_v03():
             if st.button("Roadload & Load Case Lab", width="stretch", key="home_open_lab"):
                 st.session_state["roadload_load_case_vde_id"] = int(context.baseline.vde_id)
                 st.switch_page("pages/Roadload_Load_Case_Lab.py")
-            st.caption(f"Open persisted baseline VDE #{context.baseline.vde_id}; Lab remains in-memory and does not save.")
+            st.caption(
+                f"Open persisted baseline VDE #{context.baseline.vde_id}; Lab remains in-memory and does not save."
+            )
         else:
             st.button("Roadload & Load Case Lab", disabled=True, width="stretch", key="home_open_lab_disabled")
             st.caption("Select a persisted VDE baseline first. Temporary preview handoff is not supported yet.")
@@ -351,8 +365,7 @@ def _hero_image_uri() -> str:
 
 def _home_styles_v02(hero_uri: str) -> None:
     hero_background = (
-        f"linear-gradient(90deg,rgba(5,34,55,.98) 0%,rgba(8,48,74,.9) 43%,rgba(8,48,74,.2) 72%),"
-        f"url('{hero_uri}')"
+        f"linear-gradient(90deg,rgba(5,34,55,.98) 0%,rgba(8,48,74,.9) 43%,rgba(8,48,74,.2) 72%),url('{hero_uri}')"
         if hero_uri
         else "linear-gradient(112deg,#082940 0%,#0a3c60 54%,#136b87 100%)"
     )
@@ -447,16 +460,31 @@ def page_home():
         st.warning(warning)
 
     st.markdown('<div class="ed-section-title">Start an engineering task</div>', unsafe_allow_html=True)
-    st.markdown('<div class="ed-section-note">Open a real EcoDrive workflow while keeping the current engineering context.</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="ed-section-note">Open a real EcoDrive workflow while keeping the current engineering context.</div>',
+        unsafe_allow_html=True,
+    )
     comparison, setup, powertrain, database = st.columns(4)
     with comparison:
-        _task_card("▥", "Comparison Report", "Benchmark persisted results and inspect program gaps.", "pages/Comparison_Report.py")
+        _task_card(
+            "▥",
+            "Comparison Report",
+            "Benchmark persisted results and inspect program gaps.",
+            "pages/Comparison_Report.py",
+        )
     with setup:
         _task_card("▣", "VDE Setup", "Build and resolve vehicle-demand proposals.", "pages/VDE_Setup.py")
     with powertrain:
-        _task_card("⌘", "Powertrain Scenario", "Evaluate demand-linked fuel and electrical consumption.", "pages/Powertrain_Scenario.py")
+        _task_card(
+            "⌘",
+            "Powertrain Scenario",
+            "Evaluate demand-linked fuel and electrical consumption.",
+            "pages/Powertrain_Scenario.py",
+        )
     with database:
-        _task_card("▤", "Database Management", "Review engineering records and provenance.", "pages/Database_Management.py")
+        _task_card(
+            "▤", "Database Management", "Review engineering records and provenance.", "pages/Database_Management.py"
+        )
 
     st.markdown('<div class="ed-section-title">Roadload &amp; Load Case Lab</div>', unsafe_allow_html=True)
     with st.container(border=True):
@@ -479,17 +507,28 @@ def page_home():
         if context.baseline:
             _context_card("Baseline", context.baseline.title, context.baseline.detail, context.baseline.source)
         else:
-            st.markdown('<div class="ed-empty"><strong>Baseline</strong><br>No recoverable VDE selected.</div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="ed-empty"><strong>Baseline</strong><br>No recoverable VDE selected.</div>',
+                unsafe_allow_html=True,
+            )
     with proposal_col:
         if context.proposal:
             _context_card("Proposal", context.proposal.title, context.proposal.detail, context.proposal.source)
         else:
-            st.markdown('<div class="ed-empty"><strong>Proposal</strong><br>No configured temporary proposal.</div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="ed-empty"><strong>Proposal</strong><br>No configured temporary proposal.</div>',
+                unsafe_allow_html=True,
+            )
     with fuel_col:
         if context.fuelcons:
-            _context_card("FuelCons reference", context.fuelcons.title, context.fuelcons.detail, context.fuelcons.source)
+            _context_card(
+                "FuelCons reference", context.fuelcons.title, context.fuelcons.detail, context.fuelcons.source
+            )
         else:
-            st.markdown('<div class="ed-empty"><strong>FuelCons reference</strong><br>No persisted L0 reference selected.</div>', unsafe_allow_html=True)
+            st.markdown(
+                '<div class="ed-empty"><strong>FuelCons reference</strong><br>No persisted L0 reference selected.</div>',
+                unsafe_allow_html=True,
+            )
 
     flow_col, capability_col = st.columns([1.7, 1])
     with flow_col:

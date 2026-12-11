@@ -226,15 +226,10 @@ def _tire_readiness(outcome: Mapping[str, Any]) -> DomainReadiness:
 
 
 def _tire_issue_messages(outcome: Mapping[str, Any]) -> list[str]:
-    return [
-        str(item.get("message") or "Tire resolution issue.")
-        for item in list(outcome.get("issues") or ())
-    ]
+    return [str(item.get("message") or "Tire resolution issue.") for item in list(outcome.get("issues") or ())]
 
 
-def _apply_tire_outcome(
-    working_row: Mapping[str, Any], outcome: Mapping[str, Any]
-) -> dict[str, Any]:
+def _apply_tire_outcome(working_row: Mapping[str, Any], outcome: Mapping[str, Any]) -> dict[str, Any]:
     """Apply canonical Tire state and its delta to authoritative TOTAL ABC.
 
     The delta itself is produced exclusively by resolve_tire_proposal().
@@ -381,9 +376,7 @@ def _resolve_tire(
     outcome_base_row = mass_resolved_row
 
     if tire_change.source is TireSource.TIRE_DB:
-        source_outcome = _canonical_tire_call(
-            source_row, mass_resolved_row, "TIRE_DB_LOOKUP", base_inputs
-        )
+        source_outcome = _canonical_tire_call(source_row, mass_resolved_row, "TIRE_DB_LOOKUP", base_inputs)
         source_status = _tire_readiness(source_outcome)
         if source_status is not DomainReadiness.READY:
             return (
@@ -443,10 +436,7 @@ def _resolve_tire(
             source_row,
             mass_resolved_row,
             "TIRE_TARGET_RRC",
-            {
-                "target_rrc_N_per_kN": float(reference_rrc)
-                + float(tire_change.rrc_delta_n_per_kn)
-            },
+            {"target_rrc_N_per_kN": float(reference_rrc) + float(tire_change.rrc_delta_n_per_kn)},
         )
     elif mode is TireTransformMode.IMPROVEMENT_PCT:
         outcome = _canonical_tire_call(
@@ -487,9 +477,7 @@ def _resolve_tire(
         pressure_source = dict(source_row)
         pressure_source["front_pressure_psi"] = reference_front
         pressure_source["rear_pressure_psi"] = reference_rear
-        pressure_proposal_type = _pressure_proposal_type(
-            tire_change, selected_tire, pressure_provenance
-        )
+        pressure_proposal_type = _pressure_proposal_type(tire_change, selected_tire, pressure_provenance)
         pressure_current = mass_resolved_row
         if tire_change.source is TireSource.TIRE_DB and pressure_proposal_type == "TIRE_TARGET_RRC":
             # Selection was stage one; the canonical pressure-only path now
@@ -546,8 +534,7 @@ def _resolve_aero(
     if source_cda is not None:
         reference_cda = float(source_cda)
     elif (
-        aero_reference_cda_provenance is ReferencePressureProvenance.USER_PROVIDED
-        and aero_reference_cda_m2 is not None
+        aero_reference_cda_provenance is ReferencePressureProvenance.USER_PROVIDED and aero_reference_cda_m2 is not None
     ):
         # Decision 2: mirrors the canonical resolver's own manual
         # baseline_CdA override for AERO_ABSOLUTE_CDA -- never a silent
@@ -614,9 +601,7 @@ def resolve_quick_vehicle_scenario(
     """
 
     source_row: Mapping[str, Any] = (
-        dict(source_vde_row)
-        if source_vde_row is not None
-        else _fetch_source_vde_row(quick_scenario.source_identity)
+        dict(source_vde_row) if source_vde_row is not None else _fetch_source_vde_row(quick_scenario.source_identity)
     )
 
     overrides: VehicleQuickOverrides = quick_scenario.vehicle_overrides
@@ -649,9 +634,7 @@ def resolve_quick_vehicle_scenario(
         )
 
     tire_updates = {
-        key: value
-        for key, value in tire_resolved_row.items()
-        if key not in source_row or source_row.get(key) != value
+        key: value for key, value in tire_resolved_row.items() if key not in source_row or source_row.get(key) != value
     }
     synthetic_row = _build_synthetic_row(source_row, mass_updates, tire_updates, aero_updates)
 
@@ -683,20 +666,13 @@ def resolve_quick_vehicle_scenario(
         reference_rrc_n_per_kn=(tire_state or {}).get("tire_source_rrc_N_per_kN"),
         resolved_front_pressure_psi=synthetic_row.get("front_pressure_psi"),
         resolved_rear_pressure_psi=synthetic_row.get("rear_pressure_psi"),
-        reference_front_pressure_psi=(tire_state or {}).get(
-            "tire_reference_front_pressure_psi"
-        ),
-        reference_rear_pressure_psi=(tire_state or {}).get(
-            "tire_reference_rear_pressure_psi"
-        ),
-        reference_pressure_provenance=(
-            None if pressure_provenance is None else pressure_provenance.value
-        ),
+        reference_front_pressure_psi=(tire_state or {}).get("tire_reference_front_pressure_psi"),
+        reference_rear_pressure_psi=(tire_state or {}).get("tire_reference_rear_pressure_psi"),
+        reference_pressure_provenance=(None if pressure_provenance is None else pressure_provenance.value),
         resolved_tire_a_n=synthetic_row.get("tire_A_final"),
         resolved_tire_b_n_per_kph=synthetic_row.get("tire_B_final"),
         resolved_tire_c_n_per_kph2=synthetic_row.get("tire_C_final"),
-        tire_calculation_source=synthetic_row.get("tire_adjustment_method")
-        or synthetic_row.get("tire_calc_source"),
+        tire_calculation_source=synthetic_row.get("tire_adjustment_method") or synthetic_row.get("tire_calc_source"),
         tire_abc_method=synthetic_row.get("tire_abc_method"),
         tire_load_mass_basis=synthetic_row.get("tire_load_mass_basis"),
         tire_load_mass_used_kg=synthetic_row.get("tire_load_mass_used_kg"),

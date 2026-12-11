@@ -7,7 +7,6 @@ from uuid import uuid4
 
 from src.vde_core import db as db_module
 from src.vde_core.component_repositories import (
-    _CANONICAL_STORAGE_FIELDS,
     _canonical_db_row_to_component,
     _component_to_storage,
     _db_row_to_component,
@@ -118,13 +117,21 @@ def preview_change(command: ChangeCommand, actor_context: ActorContext | None = 
             continue
         access = field_access_for(entity, origin, field)
         if access is FieldAccess.UNKNOWN:
-            issues.append(ValidationIssue("ERROR", "field_unknown", f"Field {field!r} is not part of the {entity.value} contract.", field))
+            issues.append(
+                ValidationIssue(
+                    "ERROR", "field_unknown", f"Field {field!r} is not part of the {entity.value} contract.", field
+                )
+            )
             continue
         if access is FieldAccess.IMMUTABLE:
-            issues.append(ValidationIssue("ERROR", "field_immutable", f"Field {field!r} cannot be edited directly.", field))
+            issues.append(
+                ValidationIssue("ERROR", "field_immutable", f"Field {field!r} cannot be edited directly.", field)
+            )
             continue
         if access is FieldAccess.DERIVED:
-            issues.append(ValidationIssue("ERROR", "field_derived", f"Field {field!r} is resolver-owned and read-only.", field))
+            issues.append(
+                ValidationIssue("ERROR", "field_derived", f"Field {field!r} is resolver-owned and read-only.", field)
+            )
             continue
         normalized_payload[field] = after
         before = current.get(field)
@@ -177,7 +184,12 @@ def _rows_for_action(action: ChangeAction, record_id, payload: dict) -> dict[str
     rows = {"create": (), "update": (), "archive": (), "delete": ()}
     if action in {ChangeAction.CREATE, ChangeAction.DUPLICATE, ChangeAction.RECALCULATE_NEW}:
         rows["create"] = (target,)
-    elif action in {ChangeAction.UPDATE, ChangeAction.RECALCULATE_UPDATE, ChangeAction.REASSIGN_RELATIONSHIP, ChangeAction.RESTORE}:
+    elif action in {
+        ChangeAction.UPDATE,
+        ChangeAction.RECALCULATE_UPDATE,
+        ChangeAction.REASSIGN_RELATIONSHIP,
+        ChangeAction.RESTORE,
+    }:
         rows["update"] = (target,)
     elif action is ChangeAction.ARCHIVE:
         rows["archive"] = (target,)
@@ -225,7 +237,14 @@ _LEGACY_TEXT_SEARCH_FIELDS = {
 }
 _CANONICAL_TEXT_SEARCH_FIELDS = {
     **_LEGACY_TEXT_SEARCH_FIELDS,
-    EntityType.COMPONENT: ("component_id", "manufacturer", "model", "source_name", "source_record_id", "hardware_reference"),
+    EntityType.COMPONENT: (
+        "component_id",
+        "manufacturer",
+        "model",
+        "source_name",
+        "source_record_id",
+        "hardware_reference",
+    ),
 }
 
 
@@ -271,7 +290,9 @@ def browse_records(
         params.append(normalized_domain if db_module.LEGACY_FIXTURE_MODE else normalized_domain.upper())
     needle = str(query or "").strip()
     if needle:
-        search_fields = (_LEGACY_TEXT_SEARCH_FIELDS if db_module.LEGACY_FIXTURE_MODE else _CANONICAL_TEXT_SEARCH_FIELDS)[entity]
+        search_fields = (
+            _LEGACY_TEXT_SEARCH_FIELDS if db_module.LEGACY_FIXTURE_MODE else _CANONICAL_TEXT_SEARCH_FIELDS
+        )[entity]
         search = " OR ".join(f"COALESCE(CAST({field} AS TEXT), '') LIKE ?" for field in search_fields)
         clauses.append(f"({search})")
         params.extend([f"%{needle}%"] * len(search_fields))
@@ -356,7 +377,9 @@ def apply_change(
         if action is ChangeAction.DELETE:
             dependencies = _simple_dependencies(con, entity, preview.record_id)
             if dependencies:
-                raise ValueError("Delete is blocked because this record has direct dependencies. Archive it or resolve the relationship first.")
+                raise ValueError(
+                    "Delete is blocked because this record has direct dependencies. Archive it or resolve the relationship first."
+                )
         else:
             dependencies = ()
 
@@ -389,7 +412,9 @@ def _apply_preview(
     before: dict | None,
 ) -> int:
     if action in {ChangeAction.CREATE, ChangeAction.DUPLICATE}:
-        return _create_record(con, entity, dict(preview.normalized_payload), before=before, duplicate=action is ChangeAction.DUPLICATE)
+        return _create_record(
+            con, entity, dict(preview.normalized_payload), before=before, duplicate=action is ChangeAction.DUPLICATE
+        )
     if before is None:
         raise ValueError(f"Record {preview.record_id!r} no longer exists.")
     if action is ChangeAction.UPDATE:
@@ -424,7 +449,9 @@ def _create_record(
         data = autoresolve_test_mass(data)
     elif entity is EntityType.TIRE:
         if duplicate:
-            data["tire_test_code"] = _next_code(con, _management_write_table(entity), "tire_test_code", data.get("tire_test_code"))
+            data["tire_test_code"] = _next_code(
+                con, _management_write_table(entity), "tire_test_code", data.get("tire_test_code")
+            )
         data = _normalize_tire_payload(data)
     elif entity is EntityType.COMPONENT:
         return _create_component(con, data, duplicate=duplicate)
@@ -499,7 +526,11 @@ def _update_component(con: sqlite3.Connection, record_id: int, payload: dict, be
 
 def _insert_row(con: sqlite3.Connection, table: str, payload: dict) -> int:
     columns = set(db_module.table_columns(table))
-    data = {field: value for field, value in dict(payload).items() if field in columns and field not in {"id", "created_at", "updated_at"}}
+    data = {
+        field: value
+        for field, value in dict(payload).items()
+        if field in columns and field not in {"id", "created_at", "updated_at"}
+    }
     if not data:
         raise ValueError("No writable values were supplied.")
     names = list(data)
@@ -513,9 +544,13 @@ def _insert_row(con: sqlite3.Connection, table: str, payload: dict) -> int:
     return int(cursor.lastrowid)
 
 
-def _update_row(con: sqlite3.Connection, table: str, record_id: int | str, payload: dict, *, id_field: str = "id") -> None:
+def _update_row(
+    con: sqlite3.Connection, table: str, record_id: int | str, payload: dict, *, id_field: str = "id"
+) -> None:
     columns = set(db_module.table_columns(table))
-    data = {field: value for field, value in dict(payload).items() if field in columns and field not in {"id", "created_at"}}
+    data = {
+        field: value for field, value in dict(payload).items() if field in columns and field not in {"id", "created_at"}
+    }
     if not data:
         return
     names = list(data)
@@ -555,7 +590,9 @@ def _simple_dependencies(con: sqlite3.Connection, entity: EntityType, record_id:
         return ()
     if entity is EntityType.VDE:
         con.row_factory = sqlite3.Row
-        rows = con.execute("SELECT id, vde_id, electrification FROM fuelcons_db WHERE vde_id=? ORDER BY id", (int(record_id),)).fetchall()
+        rows = con.execute(
+            "SELECT id, vde_id, electrification FROM fuelcons_db WHERE vde_id=? ORDER BY id", (int(record_id),)
+        ).fetchall()
         return tuple({"entity_type": "FUEL_CONSUMPTION", **dict(row)} for row in rows)
     return ()
 

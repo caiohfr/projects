@@ -322,7 +322,7 @@ class MlRecommendationTests(QuickEfficiencyResolverTestCase):
             scenario, vresult, ml_model_options={"ml_artifact_path": "/nonexistent/model.joblib"}
         )
         self.assertEqual(eresult.ml_recommendation.status, "unavailable")
-        self.assertEqual(eresult.ml_recommendation.artifact_status, "artifact_load_failed")
+        self.assertEqual(eresult.ml_recommendation.artifact_status, "untrusted_artifact_rejected")
         self.assertIsNone(eresult.ml_recommendation.value_percent)
 
     def test_no_invented_confidence_metric(self):

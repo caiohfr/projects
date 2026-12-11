@@ -19,11 +19,7 @@ def audit_research_request(
     request: TechnicalResearchRequest | Mapping[str, Any],
 ) -> RequestIdentityAudit:
     fields = request.known_fields if isinstance(request, TechnicalResearchRequest) else request
-    missing = tuple(
-        field
-        for field in _REQUIRED_IDENTITY_FIELDS
-        if not _is_meaningful(fields.get(field))
-    )
+    missing = tuple(field for field in _REQUIRED_IDENTITY_FIELDS if not _is_meaningful(fields.get(field)))
     conflicts: list[RequestFieldConflict] = []
     identity = parse_vehicle_application_identity(fields.get("model"))
     drive = _drive_family(fields.get("drive_type"))
@@ -60,11 +56,7 @@ def audit_research_request(
     # and usable as independent request identity evidence.
     conflicting_fields = tuple(sorted({conflict.field_b for conflict in conflicts}))
     trusted_fields = tuple(
-        sorted(
-            field
-            for field, value in fields.items()
-            if _is_meaningful(value) and field not in conflicting_fields
-        )
+        sorted(field for field, value in fields.items() if _is_meaningful(value) and field not in conflicting_fields)
     )
     if conflicts:
         status = RequestConsistencyStatus.CONFLICTING_SOURCE_FIELDS

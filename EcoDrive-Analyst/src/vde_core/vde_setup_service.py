@@ -362,26 +362,30 @@ def load_baselines_df():
                 "notes": r.get("notes", ""),
             }
         )
-    return pd.DataFrame(data) if data else pd.DataFrame(
-        columns=[
-            "id",
-            "legislation",
-            "category",
-            "make",
-            "model",
-            "year",
-            "A",
-            "B",
-            "C",
-            "mass_kg",
-            "test_mass_kg",
-            "inertia_class",
-            "cd",
-            "frontal_area_m2",
-            "crr",
-            "driveline_eff",
-            "notes",
-        ]
+    return (
+        pd.DataFrame(data)
+        if data
+        else pd.DataFrame(
+            columns=[
+                "id",
+                "legislation",
+                "category",
+                "make",
+                "model",
+                "year",
+                "A",
+                "B",
+                "C",
+                "mass_kg",
+                "test_mass_kg",
+                "inertia_class",
+                "cd",
+                "frontal_area_m2",
+                "crr",
+                "driveline_eff",
+                "notes",
+            ]
+        )
     )
 
 
@@ -405,7 +409,9 @@ def baseline_filter_options(df: pd.DataFrame) -> dict:
     }
 
 
-def apply_baseline_filters(df: pd.DataFrame, *, legislation: str, make: str, category_contains: str, year_eq: str) -> pd.DataFrame:
+def apply_baseline_filters(
+    df: pd.DataFrame, *, legislation: str, make: str, category_contains: str, year_eq: str
+) -> pd.DataFrame:
     out = df.copy()
     if legislation != "(all)" and "legislation" in out.columns:
         out = out[out["legislation"] == legislation]
@@ -501,7 +507,13 @@ def build_live_vde_preview(ctx: dict) -> dict:
         equiv = resolve_equiv_from_ctx(calc_ctx)
         A1, B1, C1, mass_kg1 = equiv.A, equiv.B, equiv.C, equiv.mass_kg
     except Exception as e:
-        return {"ok": False, "error": f"Preview not available (inputs): {e}", "total_mj_km": None, "phases": {}, "equiv": None}
+        return {
+            "ok": False,
+            "error": f"Preview not available (inputs): {e}",
+            "total_mj_km": None,
+            "phases": {},
+            "equiv": None,
+        }
 
     total_mj_km = None
     phases = {}
@@ -809,14 +821,17 @@ def build_vde_phase_update(
 
     upd = {}
     if str(leg).upper() == "EPA":
-        res = epa_city_hwy_from_phase(
-            df_cycle,
-            A,
-            B,
-            C,
-            mass_kg,
-            mass_is_resolved_twc=epa_mass_is_resolved_twc,
-        ) or {}
+        res = (
+            epa_city_hwy_from_phase(
+                df_cycle,
+                A,
+                B,
+                C,
+                mass_kg,
+                mass_is_resolved_twc=epa_mass_is_resolved_twc,
+            )
+            or {}
+        )
         if res.get("urb_MJ") is not None:
             upd["vde_urb_mj"] = float(res["urb_MJ"])
         if res.get("hw_MJ") is not None:
@@ -925,14 +940,17 @@ def compute_vde_preview_from_inputs(
     by_phase = {}
     if "phase" in df_cycle.columns:
         if str(leg).upper() == "EPA":
-            res = epa_city_hwy_from_phase(
-                df_cycle,
-                A,
-                B,
-                C,
-                mass_kg,
-                mass_is_resolved_twc=epa_mass_is_resolved_twc,
-            ) or {}
+            res = (
+                epa_city_hwy_from_phase(
+                    df_cycle,
+                    A,
+                    B,
+                    C,
+                    mass_kg,
+                    mass_is_resolved_twc=epa_mass_is_resolved_twc,
+                )
+                or {}
+            )
             city = res.get("city_MJ_km") or res.get("urb_MJ_km") or res.get("city_MJ_per_km")
             hwy = res.get("hwy_MJ_km") or res.get("hw_MJ_km") or res.get("hwy_MJ_per_km")
             if city is not None:

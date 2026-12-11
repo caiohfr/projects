@@ -133,9 +133,7 @@ class QuickVehicleReadiness:
     @property
     def all_ready(self) -> bool:
         requested = (
-            status
-            for status in (self.mass, self.aero, self.tire)
-            if status is not DomainReadiness.NOT_REQUESTED
+            status for status in (self.mass, self.aero, self.tire) if status is not DomainReadiness.NOT_REQUESTED
         )
         return all(status is DomainReadiness.READY for status in requested)
 
@@ -282,9 +280,7 @@ class TireQuickChange:
                 f"{self.transform_mode.value} cannot be stacked with {', '.join(extraneous)}."
             )
         if self.source is TireSource.CURRENT and self.tire_db_id is not None:
-            raise ValueError(
-                "TireQuickChange.tire_db_id is only valid when source is TIRE_DB."
-            )
+            raise ValueError("TireQuickChange.tire_db_id is only valid when source is TIRE_DB.")
 
 
 @dataclass(frozen=True)
@@ -401,16 +397,13 @@ class EfficiencyQuickInputs:
             )
         if self.benchmark_source_identity is not None and not self.benchmark_source_identity:
             raise ValueError(
-                "EfficiencyQuickInputs.benchmark_source_identity must be a non-empty "
-                "identity string or None."
+                "EfficiencyQuickInputs.benchmark_source_identity must be a non-empty identity string or None."
             )
 
     @property
     def is_empty(self) -> bool:
         return (
-            self.benchmark_source_identity is None
-            and not self.request_ml_recommendation
-            and not self.technology_deltas
+            self.benchmark_source_identity is None and not self.request_ml_recommendation and not self.technology_deltas
         )
 
 

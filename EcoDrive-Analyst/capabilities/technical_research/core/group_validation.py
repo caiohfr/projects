@@ -28,9 +28,7 @@ def evaluate_hardware_group(
         and not member.material_hardware_conflict
     ]
     identities = tuple(sorted({str(member.hardware_identity) for member in supported}))
-    resolved_independent = {
-        member.independent_application_id for member in supported
-    }
+    resolved_independent = {member.independent_application_id for member in supported}
     all_hardware = {
         str(member.hardware_identity)
         for member in rows
@@ -51,9 +49,13 @@ def evaluate_hardware_group(
     for application_id, descriptions in descriptions_by_application.items():
         for description in descriptions:
             repeated_descriptions[description].add(application_id)
-    descriptive_only = bool(descriptions_by_application) and not all_hardware and (
-        len(independent) == 1
-        or any(len(application_ids) >= 2 for application_ids in repeated_descriptions.values())
+    descriptive_only = (
+        bool(descriptions_by_application)
+        and not all_hardware
+        and (
+            len(independent) == 1
+            or any(len(application_ids) >= 2 for application_ids in repeated_descriptions.values())
+        )
     )
 
     if len(all_hardware) >= 2:
@@ -81,11 +83,7 @@ def evaluate_hardware_group(
         n_rows=len(rows),
         n_independent_applications=len(independent),
         hardware_identities=tuple(sorted(all_hardware)),
-        identity_confidences=tuple(
-            sorted({member.identity_confidence.value for member in rows})
-        ),
-        supporting_source_count=len(
-            {source_id for member in supported for source_id in member.source_ids}
-        ),
+        identity_confidences=tuple(sorted({member.identity_confidence.value for member in rows})),
+        supporting_source_count=len({source_id for member in supported for source_id in member.source_ids}),
         notes=notes,
     )

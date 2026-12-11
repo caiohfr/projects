@@ -6,9 +6,7 @@ from typing import Iterable
 from ..contracts import ApplicationMatch, EvidenceClaim, IdentityConfidence, SourceTier
 
 
-def identity_confidence(
-    claims: Iterable[EvidenceClaim], identity_field: str
-) -> IdentityConfidence:
+def identity_confidence(claims: Iterable[EvidenceClaim], identity_field: str) -> IdentityConfidence:
     identity_claims = [
         claim
         for claim in claims
@@ -23,8 +21,7 @@ def identity_confidence(
         return IdentityConfidence.UNRESOLVED
     supporting = next(iter(by_value.values()))
     if any(
-        claim.source_tier == SourceTier.TIER_1_PRIMARY
-        and claim.application_match == ApplicationMatch.EXACT
+        claim.source_tier == SourceTier.TIER_1_PRIMARY and claim.application_match == ApplicationMatch.EXACT
         for claim in supporting
     ):
         return IdentityConfidence.DIRECT
@@ -32,7 +29,8 @@ def identity_confidence(
         claim.source_id
         for claim in supporting
         if claim.source_tier in {SourceTier.TIER_1_PRIMARY, SourceTier.TIER_2_STRONG_SECONDARY}
-        and claim.application_match in {
+        and claim.application_match
+        in {
             ApplicationMatch.EXACT,
             ApplicationMatch.STRONG,
             ApplicationMatch.PARTIAL,

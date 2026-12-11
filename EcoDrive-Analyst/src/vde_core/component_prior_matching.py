@@ -140,8 +140,7 @@ def _domain_match(
         exact = tuple(
             ref
             for ref in candidates
-            if _token(ref.hardware_reference) == hardware
-            and hardware != "SYNTHETIC_REFERENCE"
+            if _token(ref.hardware_reference) == hardware and hardware != "SYNTHETIC_REFERENCE"
         )
         if len(exact) == 1:
             ref = exact[0]
@@ -160,11 +159,7 @@ def _domain_match(
 
     explicit_class = _token(identity.application_class)
     category_class = _token(identity.category)
-    catalog_classes = {
-        ref.normalized_application_class()
-        for ref in candidates
-        if ref.normalized_application_class()
-    }
+    catalog_classes = {ref.normalized_application_class() for ref in candidates if ref.normalized_application_class()}
     if explicit_class in catalog_classes:
         application_class = explicit_class
         class_source = "application_class"
@@ -209,16 +204,13 @@ def _domain_match(
     filtered = tuple(
         ref
         for ref in candidates
-        if ref.normalized_application_class() == application_class
-        and ref.normalized_drive_architecture() == drive
+        if ref.normalized_application_class() == application_class and ref.normalized_drive_architecture() == drive
     )
     matched_on = [f"{class_source}={application_class}", f"drive_system={drive}"]
 
     if domain in {"AXLE", "HUB_BEARING"}:
         assert position is not None
-        filtered = tuple(
-            ref for ref in filtered if ref.normalized_position() == position
-        )
+        filtered = tuple(ref for ref in filtered if ref.normalized_position() == position)
         matched_on.append(f"component_position={position}")
 
     if len(filtered) == 1:
@@ -261,7 +253,4 @@ def match_component_priors(
             key=lambda ref: (ref.boundary, ref.component_id, ref.component_resolution_id),
         )
     )
-    return [
-        _domain_match(technical_identity, references, domain)
-        for domain in MATCH_DOMAINS
-    ]
+    return [_domain_match(technical_identity, references, domain) for domain in MATCH_DOMAINS]

@@ -47,19 +47,12 @@ def _unique_documents(documents: list[Any]) -> list[Any]:
 
 
 def _source_priority(source: Any) -> tuple[int, int, int, str]:
-    document_type = str(
-        source.metadata.get("classified_document_type", source.document_type)
-    ).upper()
+    document_type = str(source.metadata.get("classified_document_type", source.document_type)).upper()
     is_attachment = bool(source.metadata.get("is_technical_attachment"))
     is_technical_document = is_attachment or "PDF" in document_type or "TECHNICAL_DOCUMENT" in document_type
     is_structured_technical = "TECHNICAL_PAGE" in document_type or "DATABASE" in document_type
     is_article_landing = "/article/detail/" in source.url.lower()
-    format_rank = (
-        0 if is_technical_document
-        else 1 if is_structured_technical
-        else 2 if is_article_landing
-        else 3
-    )
+    format_rank = 0 if is_technical_document else 1 if is_structured_technical else 2 if is_article_landing else 3
     tier_rank = 0 if source.tier.value == "TIER_1_PRIMARY" else 1
     return (
         tier_rank,
@@ -89,11 +82,7 @@ def build_nodes(runtime: ResearchRuntime) -> dict[str, Node]:
 
     def retrieve_local_knowledge(state: TechnicalResearchState) -> dict[str, Any]:
         request = state["request"]
-        hits = list(
-            runtime.local_retriever.retrieve(
-                request, limit=request.limits.max_high_quality_sources_used
-            )
-        )
+        hits = list(runtime.local_retriever.retrieve(request, limit=request.limits.max_high_quality_sources_used))
         return {
             "local_retrieval_hits": hits,
             "fetched_documents": hits,
@@ -160,18 +149,13 @@ def build_nodes(runtime: ResearchRuntime) -> dict[str, Node]:
 
     def source_policy_filter(state: TechnicalResearchState) -> dict[str, Any]:
         decisions = [runtime.source_policy.evaluate(source) for source in state.get("classified_sources", [])]
-        accepted = [
-            decision.source
-            for decision in decisions
-            if decision.decision == SourceDecision.ACCEPT
-        ]
+        accepted = [decision.source for decision in decisions if decision.decision == SourceDecision.ACCEPT]
         accepted.sort(key=_source_priority)
         accepted = accepted[: state["request"].limits.max_sources_fetched * 2]
         rejected = [decision for decision in decisions if decision.decision != SourceDecision.ACCEPT]
         all_accepted = _unique_sources([*state.get("all_accepted_sources", []), *accepted])
         rejected_by_id = {
-            decision.source.source_id: decision
-            for decision in [*state.get("all_rejected_sources", []), *rejected]
+            decision.source.source_id: decision for decision in [*state.get("all_rejected_sources", []), *rejected]
         }
         return {
             "accepted_sources": accepted,
@@ -296,14 +280,9 @@ def build_nodes(runtime: ResearchRuntime) -> dict[str, Node]:
         existing = list(state.get("extracted_claims", []))
         extracted = tuple(
             normalize_transmission_identity_claim(claim)
-            for claim in runtime.claim_extractor.extract(
-                state["request"], state.get("fetched_documents", [])
-            )
+            for claim in runtime.claim_extractor.extract(state["request"], state.get("fetched_documents", []))
         )
-        seen = {
-            (claim.source_id, claim.field, str(claim.normalized_value))
-            for claim in existing
-        }
+        seen = {(claim.source_id, claim.field, str(claim.normalized_value)) for claim in existing}
         for claim in extracted:
             key = (claim.source_id, claim.field, str(claim.normalized_value))
             if key not in seen:
@@ -350,12 +329,8 @@ def build_nodes(runtime: ResearchRuntime) -> dict[str, Node]:
                     "missing_fields": ";".join(decision.missing_fields),
                     "mismatches": dict(decision.mismatches),
                     "reason": decision.reason,
-                    "trusted_request_fields": ";".join(
-                        decision.trusted_request_fields
-                    ),
-                    "conflicting_request_fields": ";".join(
-                        decision.conflicting_request_fields
-                    ),
+                    "trusted_request_fields": ";".join(decision.trusted_request_fields),
+                    "conflicting_request_fields": ";".join(decision.conflicting_request_fields),
                 }
             )
         return {
@@ -416,10 +391,7 @@ def build_nodes(runtime: ResearchRuntime) -> dict[str, Node]:
         all_fetched_documents = state.get("all_fetched_documents", state.get("fetched_documents", []))
         accepted_ids = {source.source_id for source in all_accepted_sources}
         fetched_ids = {document.source.source_id for document in all_fetched_documents}
-        rejected_by_id = {
-            decision.source.source_id: decision
-            for decision in all_rejected_sources
-        }
+        rejected_by_id = {decision.source.source_id: decision for decision in all_rejected_sources}
         source_audit = []
         for source in all_classified_sources:
             rejected_decision = rejected_by_id.get(source.source_id)
@@ -434,8 +406,11 @@ def build_nodes(runtime: ResearchRuntime) -> dict[str, Node]:
                     "document_type": source.metadata.get("classified_document_type", source.document_type),
                     "classification_reason": source.metadata.get("classification_reason", ""),
                     "policy_decision": (
-                        "ACCEPT" if source.source_id in accepted_ids
-                        else rejected_decision.decision.value if rejected_decision else "UNKNOWN"
+                        "ACCEPT"
+                        if source.source_id in accepted_ids
+                        else rejected_decision.decision.value
+                        if rejected_decision
+                        else "UNKNOWN"
                     ),
                     "policy_reason": rejected_decision.reason if rejected_decision else "HIGH_QUALITY_SOURCE",
                     "fetched": source.source_id in fetched_ids,
@@ -463,9 +438,7 @@ def build_nodes(runtime: ResearchRuntime) -> dict[str, Node]:
                 "search_rounds": state.get("search_round", 0),
                 "request_identity_audit": asdict(state["request_identity_audit"]),
             },
-            research_summary=(
-                f"{status.value}; identity confidence {candidate.confidence.value}."
-            ),
+            research_summary=(f"{status.value}; identity confidence {candidate.confidence.value}."),
             source_summary={
                 "local_hits": len(state.get("local_retrieval_hits", [])),
                 "discovered": len(state.get("all_discovered_sources", state.get("discovered_sources", []))),
@@ -473,12 +446,10 @@ def build_nodes(runtime: ResearchRuntime) -> dict[str, Node]:
                 "rejected": len(all_rejected_sources),
                 "fetched": len(all_fetched_documents),
                 "technical_attachments_fetched": sum(
-                    bool(document.source.metadata.get("is_technical_attachment"))
-                    for document in all_fetched_documents
+                    bool(document.source.metadata.get("is_technical_attachment")) for document in all_fetched_documents
                 ),
                 "bmwtechinfo_fetched": sum(
-                    "bmwtechinfo.bmwgroup.com" in document.source.url.lower()
-                    for document in all_fetched_documents
+                    "bmwtechinfo.bmwgroup.com" in document.source.url.lower() for document in all_fetched_documents
                 ),
                 "application_match_audit": state.get("application_match_audit", []),
                 "request_identity_audit": asdict(state["request_identity_audit"]),

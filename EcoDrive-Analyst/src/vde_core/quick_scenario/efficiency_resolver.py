@@ -161,9 +161,7 @@ def _build_fuel_estimate_request(
     )
 
 
-def _pse_reference_from_row(
-    row: Mapping[str, Any] | None, *, donor_source_identity: str | None = None
-) -> PseReference:
+def _pse_reference_from_row(row: Mapping[str, Any] | None, *, donor_source_identity: str | None = None) -> PseReference:
     if not row:
         return PseReference(status="unavailable", donor_source_identity=donor_source_identity)
     outcome = derive_reference_pse(dict(row))
@@ -186,9 +184,7 @@ def _resolve_benchmark_pse(benchmark_source_identity: str | None) -> PseReferenc
     try:
         kind, record_id = _parse_source_identity(benchmark_source_identity)
     except ValueError as exc:
-        return PseReference(
-            status="unavailable", donor_source_identity=benchmark_source_identity, warnings=(str(exc),)
-        )
+        return PseReference(status="unavailable", donor_source_identity=benchmark_source_identity, warnings=(str(exc),))
     if kind != "fc":
         return PseReference(
             status="unavailable",
@@ -228,9 +224,7 @@ def _resolve_ml_recommendation(
     if not quick_scenario.efficiency_inputs.request_ml_recommendation:
         return MlPseRecommendation(status="not_requested")
     if vehicle_resolution.vehicle_demand_result is None:
-        return MlPseRecommendation(
-            status="unavailable", warnings=("Vehicle Quick result is unavailable.",)
-        )
+        return MlPseRecommendation(status="unavailable", warnings=("Vehicle Quick result is unavailable.",))
 
     request = _build_fuel_estimate_request(
         vehicle_resolution,
@@ -246,9 +240,7 @@ def _resolve_ml_recommendation(
     quick_affected = _quick_affected_ml_features(quick_scenario)
     recommendation = MlPseRecommendation(
         status="available" if pse_summary.get("value") is not None else "unavailable",
-        value_percent=(
-            float(pse_summary["value"]) * 100.0 if pse_summary.get("value") is not None else None
-        ),
+        value_percent=(float(pse_summary["value"]) * 100.0 if pse_summary.get("value") is not None else None),
         confidence_label=result.confidence,
         artifact_status=assumptions.get("integration_status"),
         model_version=assumptions.get("model_version"),
@@ -271,9 +263,7 @@ def _resolve_tech_delta_suggestion(
     if not deltas:
         return TechDeltaSuggestion(status="not_requested")
     if vehicle_resolution.vehicle_demand_result is None:
-        return TechDeltaSuggestion(
-            status="unavailable", warnings=("Vehicle Quick result is unavailable.",)
-        )
+        return TechDeltaSuggestion(status="unavailable", warnings=("Vehicle Quick result is unavailable.",))
 
     current_pse = _pse_reference_from_row(source_fuelcons_row)
     if not current_pse.is_available:
@@ -298,9 +288,7 @@ def _resolve_tech_delta_suggestion(
         for index, delta in enumerate(deltas)
     ]
     demand = _demand_mj_per_km(vehicle_resolution, basis)
-    stack = apply_delta_stack_to_baseline(
-        baseline_result, ctx={"energy_value_mj_per_km": demand}, deltas=normalized
-    )
+    stack = apply_delta_stack_to_baseline(baseline_result, ctx={"energy_value_mj_per_km": demand}, deltas=normalized)
     counts = dict(stack.get("delta_counts") or {})
     suggested_pse = stack["proposal"].get("pse")
     if suggested_pse is None:

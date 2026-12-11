@@ -72,7 +72,5 @@ class FetchedDocument:
     content: str
     content_type: str = "text/plain"
     content_hash: str = ""
-    retrieved_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
-    )
+    retrieved_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     metadata: Mapping[str, Any] = field(default_factory=dict)

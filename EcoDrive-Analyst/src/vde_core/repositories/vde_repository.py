@@ -19,14 +19,8 @@ def fetch_vde_component_resolutions(vde_id: int) -> list[dict]:
     Legacy fixtures may not contain the canonical lineage tables, so absence of
     those tables means that no reusable baseline resolution is available.
     """
-    link_columns = {
-        str(row.get("name") or "")
-        for row in fetchall('PRAGMA table_info("vde_component_resolution");')
-    }
-    resolution_columns = {
-        str(row.get("name") or "")
-        for row in fetchall('PRAGMA table_info("component_resolution");')
-    }
+    link_columns = {str(row.get("name") or "") for row in fetchall('PRAGMA table_info("vde_component_resolution");')}
+    resolution_columns = {str(row.get("name") or "") for row in fetchall('PRAGMA table_info("component_resolution");')}
     if not {"vde_id", "component_resolution_id", "boundary"}.issubset(link_columns):
         return []
     if "component_resolution_id" not in resolution_columns:
@@ -47,10 +41,7 @@ def fetch_vde_component_resolutions(vde_id: int) -> list[dict]:
     selected = [
         "link.component_resolution_id AS component_resolution_id",
         "link.boundary AS boundary",
-        *[
-            f'link."{name}" AS "{name}"' if name in link_columns else f'NULL AS "{name}"'
-            for name in link_optional
-        ],
+        *[f'link."{name}" AS "{name}"' if name in link_columns else f'NULL AS "{name}"' for name in link_optional],
         *[
             f'resolution."{name}" AS "{name}"' if name in resolution_columns else f'NULL AS "{name}"'
             for name in resolution_fields
@@ -124,19 +115,13 @@ def fetch_vde_make_rows(legislation: str, category: str) -> list[dict]:
 
 
 def fetch_vde_distinct_makes() -> list[str]:
-    rows = fetchall(
-        "SELECT DISTINCT make FROM vde_db "
-        "WHERE make IS NOT NULL AND make <> '' "
-        "ORDER BY make;"
-    )
+    rows = fetchall("SELECT DISTINCT make FROM vde_db WHERE make IS NOT NULL AND make <> '' ORDER BY make;")
     return [r["make"] for r in rows] if rows else []
 
 
 def fetch_vde_distinct_categories() -> list[str]:
     rows = fetchall(
-        "SELECT DISTINCT category FROM vde_db "
-        "WHERE category IS NOT NULL AND category <> '' "
-        "ORDER BY category;"
+        "SELECT DISTINCT category FROM vde_db WHERE category IS NOT NULL AND category <> '' ORDER BY category;"
     )
     return [r["category"] for r in rows] if rows else []
 

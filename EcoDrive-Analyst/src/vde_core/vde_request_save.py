@@ -184,8 +184,14 @@ def _domain_summary_label(domain_key: str, proposal_type: str, proposal_result: 
         return ""
     if domain_key == "mass":
         source_mass = dict(dict(proposal_result or {}).get("source_snapshot") or {}).get("mass_kg")
-        resolved_mass = dict(dict(proposal_result or {}).get("resolved_snapshot") or {}).get("resolved_mass_setup") or {}
-        target_mass = dict(dict(proposal_result or {}).get("resolved_snapshot") or {}).get("mass_kg") or resolved_mass.get("resolved_mass_used_kg") or resolved_mass.get("test_mass_kg")
+        resolved_mass = (
+            dict(dict(proposal_result or {}).get("resolved_snapshot") or {}).get("resolved_mass_setup") or {}
+        )
+        target_mass = (
+            dict(dict(proposal_result or {}).get("resolved_snapshot") or {}).get("mass_kg")
+            or resolved_mass.get("resolved_mass_used_kg")
+            or resolved_mass.get("test_mass_kg")
+        )
         if source_mass not in (None, "") and target_mass not in (None, ""):
             delta = float(target_mass) - float(source_mass)
             if abs(delta) < 0.5:
@@ -223,7 +229,9 @@ def generate_auto_proposal_name(proposal_result: dict | None) -> str:
     display_index = proposal.get("display_index")
     if display_index not in (None, ""):
         return f"Requested #{int(display_index)}"
-    return _clean_text(proposal.get("source_column")) or _clean_text(proposal.get("proposal_id")) or "Requested proposal"
+    return (
+        _clean_text(proposal.get("source_column")) or _clean_text(proposal.get("proposal_id")) or "Requested proposal"
+    )
 
 
 def _baseline_reference_snapshot(resolution_result: dict | None) -> dict:
@@ -275,7 +283,11 @@ def _proposal_row_payload(
         "legislation": snapshot.get("legislation") or baseline_ref.get("legislation"),
         "category": snapshot.get("category") or baseline_ref.get("category"),
         "make": snapshot.get("make") or baseline_ref.get("make") or "NEW TEST",
-        "model": snapshot.get("model") or baseline_ref.get("model") or final_name or proposal.get("proposal_id") or "Requested proposal",
+        "model": snapshot.get("model")
+        or baseline_ref.get("model")
+        or final_name
+        or proposal.get("proposal_id")
+        or "Requested proposal",
         "year": snapshot.get("year") or baseline_ref.get("year") or datetime.now(timezone.utc).year,
         "notes": note_text or final_name,
         "mass_kg": snapshot.get("mass_kg"),
@@ -344,7 +356,9 @@ def _proposal_row_payload(
     return {key: value for key, value in payload.items() if value not in (None, "")}
 
 
-def _component_creation_payload(domain_key: str, component_action: dict, proposal_row: dict) -> tuple[dict | None, str | None]:
+def _component_creation_payload(
+    domain_key: str, component_action: dict, proposal_row: dict
+) -> tuple[dict | None, str | None]:
     snapshot = dict(component_action.get("component_snapshot") or {})
     required_fields = MOCK_COMPONENT_SNAPSHOT_FIELDS.get(domain_key)
     if not required_fields:
@@ -370,10 +384,18 @@ def _component_creation_payload(domain_key: str, component_action: dict, proposa
         values["parasitic_A"] = snapshot.get("parasitic_A")
         values["parasitic_B"] = snapshot.get("parasitic_B")
         values["parasitic_C"] = snapshot.get("parasitic_C")
-    if any(is_blank(values.get(field_name)) for field_name in values if field_name not in {"loss_pct", "residual_torque_front_nm", "residual_torque_rear_nm", "wheel_radius_m"}):
+    if any(
+        is_blank(values.get(field_name))
+        for field_name in values
+        if field_name not in {"loss_pct", "residual_torque_front_nm", "residual_torque_rear_nm", "wheel_radius_m"}
+    ):
         return None, "insufficient_snapshot"
     proposal_id = _clean_text(proposal_row.get("proposal_id"))
-    digest = hashlib.sha1(f"{domain_key}|{proposal_id}|{json.dumps(values, sort_keys=True, default=str)}".encode("utf-8")).hexdigest()[:10].upper()
+    digest = (
+        hashlib.sha1(f"{domain_key}|{proposal_id}|{json.dumps(values, sort_keys=True, default=str)}".encode("utf-8"))
+        .hexdigest()[:10]
+        .upper()
+    )
     payload = {
         "component_id": f"{domain_key.upper()}-USER-{digest}",
         "component_name": _clean_text(proposal_row.get("final_name")) or f"{domain_key.title()} component",
@@ -455,7 +477,11 @@ def _audit_note_lines(
             text += f"({comp})"
         component_bits.append(text)
     domain_bits = [f"{key}={value}" for key, value in domain_types.items() if _clean_text(value) and value != "INHERIT"]
-    review_codes = [dict(item).get("code") for item in list(proposal.get("issues") or []) if str(dict(item).get("severity") or "").strip().lower() == "review"]
+    review_codes = [
+        dict(item).get("code")
+        for item in list(proposal.get("issues") or [])
+        if str(dict(item).get("severity") or "").strip().lower() == "review"
+    ]
     lines = [
         f"Request schema {request_source.get('schema_version') or VDE_REQUEST_SCHEMA_VERSION}",
         f"Request source: {_clean_text(request_source.get('filename') or request_source.get('workbook_name') or 'manual_v21_request')}",
@@ -468,7 +494,8 @@ def _audit_note_lines(
         "Component actions: " + (", ".join(component_bits) if component_bits else "none"),
         "Explicit Not used: " + (", ".join(explicit_not_used) if explicit_not_used else "none"),
         f"Status at save: {_clean_text(proposal.get('status')) or 'OK'}",
-        "Review issues confirmed: " + (", ".join(str(code) for code in review_codes if code) if confirmed_review else "none"),
+        "Review issues confirmed: "
+        + (", ".join(str(code) for code in review_codes if code) if confirmed_review else "none"),
     ]
     return lines
 
@@ -561,7 +588,9 @@ def _proposal_plan_row(
         "display_index": proposal.get("display_index"),
         "source_column": proposal.get("source_column"),
         "status": status,
-        "walk_from": dict(proposal.get("walk_from") or {}).get("label") or dict(proposal.get("walk_from") or {}).get("column_id") or "Baseline",
+        "walk_from": dict(proposal.get("walk_from") or {}).get("label")
+        or dict(proposal.get("walk_from") or {}).get("column_id")
+        or "Baseline",
         "review_required": review_required,
         "review_confirmed": review_confirmed,
         "vde_total_mj_per_km": total_vde,
@@ -628,17 +657,25 @@ def build_vde_request_save_plan(
     saved_ids = {str(item) for item in list(previously_saved_proposal_ids or []) if _clean_text(item)}
 
     if not resolution:
-        blocking_issues.append(_issue("missing_resolution", "blocked", "Validate & Preview must run before building a Save Plan."))
+        blocking_issues.append(
+            _issue("missing_resolution", "blocked", "Validate & Preview must run before building a Save Plan.")
+        )
     if preview_is_stale:
         blocking_issues.append(_issue("preview_stale", "blocked", "Preview outdated — run Validate & Preview again."))
     if current_fp and resolved_fp and current_fp != resolved_fp:
-        blocking_issues.append(_issue("fingerprint_mismatch", "blocked", "Current workbook fingerprint does not match the validated Preview."))
+        blocking_issues.append(
+            _issue(
+                "fingerprint_mismatch", "blocked", "Current workbook fingerprint does not match the validated Preview."
+            )
+        )
 
     all_ids = [row["proposal_id"] for row in proposal_rows]
     if normalized_mode == SAVE_MODE_SELECTED:
         requested_ids = selected_ids
         if not requested_ids:
-            blocking_issues.append(_issue("no_selected_proposals", "blocked", "Choose at least one proposal for Save selected mode."))
+            blocking_issues.append(
+                _issue("no_selected_proposals", "blocked", "Choose at least one proposal for Save selected mode.")
+            )
     elif normalized_mode == SAVE_MODE_REQUIRE_ALL_VALID:
         requested_ids = all_ids
     else:
@@ -679,7 +716,11 @@ def build_vde_request_save_plan(
                 and component_row.get("creation_supported")
             )
             row["component_plan"].append(component_row)
-            if wants_create and component_row.get("action") == "eligible_for_new_component" and not component_row.get("creation_supported"):
+            if (
+                wants_create
+                and component_row.get("action") == "eligible_for_new_component"
+                and not component_row.get("creation_supported")
+            ):
                 warnings.append(
                     _issue(
                         "component_creation_unavailable",
@@ -694,7 +735,9 @@ def build_vde_request_save_plan(
             skipped_rows.append({"proposal_id": proposal_id, "reason": "not_selected", "status": row["status"]})
             continue
         if duplicate:
-            skipped_rows.append({"proposal_id": proposal_id, "reason": "already_saved_for_current_preview", "status": row["status"]})
+            skipped_rows.append(
+                {"proposal_id": proposal_id, "reason": "already_saved_for_current_preview", "status": row["status"]}
+            )
             continue
         if not row["eligible"]:
             blocking_issues.append(
@@ -710,9 +753,17 @@ def build_vde_request_save_plan(
             continue
         plan_rows.append(row)
 
-    baseline_update_requests = [row for row in baseline_rows if row.get("selected") and row.get("supported") and not row.get("duplicate_alias")]
+    baseline_update_requests = [
+        row for row in baseline_rows if row.get("selected") and row.get("supported") and not row.get("duplicate_alias")
+    ]
     if baseline_update_requests and is_blank(_baseline_reference_snapshot(resolution).get("selected_baseline_vde_id")):
-        blocking_issues.append(_issue("baseline_update_without_baseline_id", "blocked", "Baseline updates were selected but the original baseline ID is unavailable."))
+        blocking_issues.append(
+            _issue(
+                "baseline_update_without_baseline_id",
+                "blocked",
+                "Baseline updates were selected but the original baseline ID is unavailable.",
+            )
+        )
 
     if not plan_rows and not blocking_issues:
         warnings.append(_issue("nothing_to_save", "review", "No eligible proposals remain in the current Save Plan."))
@@ -723,7 +774,10 @@ def build_vde_request_save_plan(
         "mode": normalized_mode,
         "baseline_updates": [row["field_key"] for row in baseline_update_requests],
     }
-    operation_id = "saveop_" + hashlib.sha1(json.dumps(operation_seed, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]
+    operation_id = (
+        "saveop_"
+        + hashlib.sha1(json.dumps(operation_seed, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:12]
+    )
 
     plan = {
         "operation_id": operation_id,
@@ -820,7 +874,7 @@ def execute_vde_request_save_plan(save_plan, repositories=None, services=None) -
         con.execute("PRAGMA foreign_keys = ON")
         con.execute("BEGIN")
         try:
-            baseline_reference = _baseline_reference_snapshot({"baseline": {"effective": {}}})
+            _ = _baseline_reference_snapshot({"baseline": {"effective": {}}})
             baseline_id = None
             if list(plan.get("baseline_update_requests") or []):
                 first_row = next(iter(plan.get("proposals_to_save") or []), {})
@@ -844,7 +898,11 @@ def execute_vde_request_save_plan(save_plan, repositories=None, services=None) -
                     )
 
             for proposal_row in list(plan.get("proposals_to_save") or []):
-                row_payload = {key: value for key, value in dict(proposal_row.get("row_payload") or {}).items() if key in supported_columns}
+                row_payload = {
+                    key: value
+                    for key, value in dict(proposal_row.get("row_payload") or {}).items()
+                    if key in supported_columns
+                }
                 inserted_id = _insert_row_in_transaction(con, row_payload, target=write_target)
                 result["saved_proposals"].append(
                     {

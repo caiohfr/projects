@@ -32,7 +32,6 @@ from src.vde_core.quick_scenario import (
     ReferencePressureProvenance,
     ScalarChange,
     ScalarChangeMode,
-    TechDeltaAssumption,
     TirePressureDelta,
     TireQuickChange,
     TireSource,
@@ -215,7 +214,7 @@ def _render_slot_editor(
             )
         with state_col:
             state_placeholder = st.empty()
-            for issue in (vehicle_resolution.issues if vehicle_resolution is not None else ()):
+            for issue in vehicle_resolution.issues if vehicle_resolution is not None else ():
                 st.caption(f"Note: {issue}")
         with remove_col:
             remove = st.button("Remove", key=f"comparison_quick_remove_{source_identity}_{slot}")
@@ -334,9 +333,7 @@ def _render_aero_section(
     return change, ref_cda, ref_prov
 
 
-def _render_tire_section(
-    source_identity: str, slot: int, current: TireQuickChange | None
-) -> TireQuickChange | None:
+def _render_tire_section(source_identity: str, slot: int, current: TireQuickChange | None) -> TireQuickChange | None:
     st.markdown("**Tire**")
     key_prefix = f"comparison_quick_tire_{source_identity}_{slot}"
     source_options = list(TireSource)
@@ -363,7 +360,9 @@ def _render_tire_section(
                 "Tire DB row",
                 ids,
                 index=ids.index(default_id),
-                format_func=lambda tid: str(options_by_id[tid].get("tire_code") or options_by_id[tid].get("code") or tid),
+                format_func=lambda tid: str(
+                    options_by_id[tid].get("tire_code") or options_by_id[tid].get("code") or tid
+                ),
                 key=f"{key_prefix}_tire_db_id",
             )
 

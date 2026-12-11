@@ -66,8 +66,7 @@ class TechnicalResearchResult:
             confidence=IdentityConfidence(candidate_payload["confidence"]),
             supporting_claim_ids=tuple(candidate_payload.get("supporting_claim_ids", ())),
             attribute_status={
-                key: AttributeStatus(value)
-                for key, value in candidate_payload.get("attribute_status", {}).items()
+                key: AttributeStatus(value) for key, value in candidate_payload.get("attribute_status", {}).items()
             },
             field_support={
                 key: FieldEvidenceSummary(
@@ -76,13 +75,9 @@ class TechnicalResearchResult:
                     support_status=AttributeStatus(value["support_status"]),
                     source_ids=tuple(value.get("source_ids", ())),
                     strongest_source_tier=(
-                        SourceTier(value["strongest_source_tier"])
-                        if value.get("strongest_source_tier")
-                        else None
+                        SourceTier(value["strongest_source_tier"]) if value.get("strongest_source_tier") else None
                     ),
-                    application_match=ApplicationMatch(
-                        value.get("application_match", ApplicationMatch.UNKNOWN.value)
-                    ),
+                    application_match=ApplicationMatch(value.get("application_match", ApplicationMatch.UNKNOWN.value)),
                     conflict_status=str(value.get("conflict_status", "NONE")),
                 )
                 for key, value in candidate_payload.get("field_support", {}).items()

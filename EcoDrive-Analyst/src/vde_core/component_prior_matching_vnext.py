@@ -244,13 +244,9 @@ def _match_one(
 
     application = identity.application_class
     if application.status == "AMBIGUOUS":
-        candidates = tuple(
-            ref for ref in boundary_refs if _reference_class(ref) in application.normalized_options
-        )
+        candidates = tuple(ref for ref in boundary_refs if _reference_class(ref) in application.normalized_options)
         if identity.drive.normalized:
-            candidates = tuple(
-                ref for ref in candidates if _reference_drive(ref) == identity.drive.normalized
-            )
+            candidates = tuple(ref for ref in candidates if _reference_drive(ref) == identity.drive.normalized)
         return _decision(
             domain,
             slot,

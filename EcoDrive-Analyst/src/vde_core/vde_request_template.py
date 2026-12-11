@@ -313,7 +313,9 @@ def _canonical_request_field_rows(request_draft: dict | None) -> tuple[dict[str,
     proposal_rows: dict[str, dict] = {}
     for proposal in list(draft.get("proposals") or []):
         payload = dict(proposal or {})
-        source_column = str(payload.get("source_column") or f"Requested #{int(payload.get('display_index') or 0) or 1}").strip()
+        source_column = str(
+            payload.get("source_column") or f"Requested #{int(payload.get('display_index') or 0) or 1}"
+        ).strip()
         if source_column and source_column not in requested_columns:
             requested_columns.append(source_column)
         proposal_rows.setdefault("notes", {})[source_column] = payload.get("name")
@@ -322,7 +324,9 @@ def _canonical_request_field_rows(request_draft: dict | None) -> tuple[dict[str,
         for domain_key, domain_request in dict(payload.get("domain_requests") or {}).items():
             domain_payload = dict(domain_request or {})
             proposal_type_key = f"{domain_key}_proposal_type"
-            proposal_rows.setdefault(proposal_type_key, {})[source_column] = _resolve_template_proposal_label(domain_key, domain_payload)
+            proposal_rows.setdefault(proposal_type_key, {})[source_column] = _resolve_template_proposal_label(
+                domain_key, domain_payload
+            )
             raw_values = dict(domain_payload.get("raw_values") or {})
             for field_key, value in raw_values.items():
                 proposal_rows.setdefault(field_key, {})[source_column] = value
@@ -399,8 +403,7 @@ def _update_request_sheet_xml(
         if source_column not in requested_headers:
             requested_headers.append(source_column)
     row_by_field_key = {
-        str(record["field_map"]["field_key"]): dict(record)
-        for record in list(request.get("records") or [])
+        str(record["field_map"]["field_key"]): dict(record) for record in list(request.get("records") or [])
     }
     header_map = dict(header.get("header_map") or {})
     for field_key, record in row_by_field_key.items():
@@ -413,14 +416,18 @@ def _update_request_sheet_xml(
 
         correction_ref = _cell_ref(row_index, header_map.get("baseline correction"))
         correction_cell = _get_or_create_cell(row, correction_ref)
-        _set_cell_value(correction_cell, _baseline_correction_value(request_draft, field_key, canonical_rows.get(field_key)))
+        _set_cell_value(
+            correction_cell, _baseline_correction_value(request_draft, field_key, canonical_rows.get(field_key))
+        )
 
         for requested_meta in list(header.get("requested_columns") or []):
             source_column = str(requested_meta.get("source_column") or "")
             column_index = int(requested_meta["column_index"])
             requested_ref = _cell_ref(row_index, column_index)
             requested_cell = _get_or_create_cell(row, requested_ref)
-            _set_cell_value(requested_cell, _requested_value_for_field(field_key, source_column, canonical_rows, proposal_rows))
+            _set_cell_value(
+                requested_cell, _requested_value_for_field(field_key, source_column, canonical_rows, proposal_rows)
+            )
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
@@ -472,10 +479,7 @@ def _custom_props_xml(existing: bytes | None, props: dict[str, object]) -> bytes
                 "xmlns:vt": _VT_NS,
             },
         )
-    existing_nodes = {
-        prop.attrib.get("name"): prop
-        for prop in root.findall(f"{{{_CUSTOM_PROP_NS}}}property")
-    }
+    existing_nodes = {prop.attrib.get("name"): prop for prop in root.findall(f"{{{_CUSTOM_PROP_NS}}}property")}
     used_pids = {
         int(prop.attrib.get("pid", "1"))
         for prop in root.findall(f"{{{_CUSTOM_PROP_NS}}}property")
@@ -529,14 +533,21 @@ def build_prefilled_ppe_template(
         "baseline_source": metadata.get("baseline_source") or baseline_snapshot.get("line_source") or "",
         "request_schema_version": metadata.get("request_schema_version") or VDE_REQUEST_SCHEMA_VERSION,
         "template_version": metadata.get("template_version") or template_version,
-        "source_type": metadata.get("source_type") or dict(request_draft.get("source") or {}).get("source_type") or "UI",
+        "source_type": metadata.get("source_type")
+        or dict(request_draft.get("source") or {}).get("source_type")
+        or "UI",
     }
 
     output = io.BytesIO()
-    with ZipFile(io.BytesIO(template_bytes)) as source_archive, ZipFile(output, "w", compression=ZIP_DEFLATED) as target_archive:
+    with (
+        ZipFile(io.BytesIO(template_bytes)) as source_archive,
+        ZipFile(output, "w", compression=ZIP_DEFLATED) as target_archive,
+    ):
         sheet_paths = _sheet_path_map(source_archive)
         request_path = sheet_paths.get("REQUEST")
-        custom_xml = source_archive.read("docProps/custom.xml") if "docProps/custom.xml" in source_archive.namelist() else None
+        custom_xml = (
+            source_archive.read("docProps/custom.xml") if "docProps/custom.xml" in source_archive.namelist() else None
+        )
         for name in source_archive.namelist():
             data = source_archive.read(name)
             if request_path and name == request_path:

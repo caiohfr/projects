@@ -1,0 +1,151 @@
+{
+  "commit_sha": "ff5c05d644fb50a84bf5a0f9dda1c77533bc435c",
+  "gates": [
+    {
+      "commands": [
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "-c",
+          "import platform,struct,sys; raise SystemExit(not (sys.version_info[:2] == (3,11) and platform.python_implementation() == 'CPython' and struct.calcsize('P') * 8 == 64))"
+        ]
+      ],
+      "duration_seconds": 0.159,
+      "exit_code": 0,
+      "name": "supported_runtime",
+      "status": "PASS"
+    },
+    {
+      "commands": [
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "-m",
+          "pip",
+          "check"
+        ],
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\EcoDrive-Analyst-sprint16e\\EcoDrive-Analyst\\scripts\\verify_dependency_profile.py",
+          "--profile",
+          "dev",
+          "--lock",
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\EcoDrive-Analyst-sprint16e\\EcoDrive-Analyst\\requirements\\locks\\dev-full-py311-windows.txt",
+          "--include",
+          "app",
+          "--include",
+          "ml",
+          "--include",
+          "research",
+          "--include",
+          "etl"
+        ]
+      ],
+      "duration_seconds": 19.258,
+      "exit_code": 0,
+      "name": "dependency_integrity",
+      "status": "PASS"
+    },
+    {
+      "commands": [
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "-m",
+          "ruff",
+          "check",
+          "app.py",
+          "pages",
+          "src/vde_core",
+          "src/vde_app",
+          "capabilities/technical_research",
+          "scripts/dev.py"
+        ]
+      ],
+      "duration_seconds": 0.219,
+      "exit_code": 0,
+      "name": "ruff_lint",
+      "status": "PASS"
+    },
+    {
+      "commands": [
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "-m",
+          "ruff",
+          "format",
+          "--check",
+          "app.py",
+          "pages",
+          "src/vde_core",
+          "src/vde_app",
+          "capabilities/technical_research",
+          "scripts/dev.py"
+        ]
+      ],
+      "duration_seconds": 0.274,
+      "exit_code": 0,
+      "name": "ruff_format",
+      "status": "PASS"
+    },
+    {
+      "commands": [
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "tests",
+          "-q",
+          "--tb=short"
+        ]
+      ],
+      "duration_seconds": 487.862,
+      "exit_code": 0,
+      "name": "full_regression",
+      "status": "PASS"
+    },
+    {
+      "commands": [
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "-c",
+          "from tests.test_ml_artifact_integrity_16c import test_committed_artifact_hash_load_and_reference_inference as mandatory_test; mandatory_test(); print('MANDATORY_TEST_EXECUTED=YES')"
+        ]
+      ],
+      "duration_seconds": 13.498,
+      "exit_code": 0,
+      "name": "canonical_ml_reference",
+      "status": "PASS"
+    },
+    {
+      "commands": [
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "-m",
+          "build",
+          "--no-isolation",
+          "--outdir",
+          "C:\\Users\\CAIOHE~1\\AppData\\Local\\Temp\\ecodrive-quality-build-q1aylaem\\dist"
+        ]
+      ],
+      "duration_seconds": 42.43,
+      "exit_code": 0,
+      "name": "distribution_build",
+      "status": "PASS"
+    },
+    {
+      "commands": [
+        [
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+          "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\EcoDrive-Analyst-sprint16e\\EcoDrive-Analyst\\scripts\\inspect_distribution_artifacts.py",
+          "C:\\Users\\CAIOHE~1\\AppData\\Local\\Temp\\ecodrive-quality-build-q1aylaem\\dist"
+        ]
+      ],
+      "duration_seconds": 0.627,
+      "exit_code": 0,
+      "name": "distribution_inspection",
+      "status": "PASS"
+    }
+  ],
+  "interpreter": "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\.s16e\\Scripts\\python.exe",
+  "overall_status": "PASS",
+  "project_root": "C:\\Users\\CaioHenriqueFerreira\\Downloads\\From Git\\projects\\EcoDrive-Analyst-sprint16e\\EcoDrive-Analyst",
+  "schema_version": 2
+}

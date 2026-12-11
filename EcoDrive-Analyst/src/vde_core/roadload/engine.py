@@ -1,4 +1,4 @@
-﻿"""
+"""
 Pure RoadLoad Engine for EcoDrive Analyzer.
 
 This module converts a RoadLoadRequest into an EquivalentABC without touching
@@ -101,7 +101,9 @@ def normalize_roadload_request(req):
         change.mode = _clean_str(change.mode, default="delta_abc").lower()
         if change.mode not in ComponentChange.VALID_MODES:
             allowed = ", ".join(sorted(ComponentChange.VALID_MODES))
-            raise ValueError(f"Unsupported change mode for {component_name}: {change.mode!r}. Expected one of: {allowed}")
+            raise ValueError(
+                f"Unsupported change mode for {component_name}: {change.mode!r}. Expected one of: {allowed}"
+            )
         change.A = _to_float(change.A, f"components.{component_name}.A", default=0.0)
         change.B = _to_float(change.B, f"components.{component_name}.B", default=0.0)
         change.C = _to_float(change.C, f"components.{component_name}.C", default=0.0)
@@ -195,7 +197,7 @@ def cdA_to_C(delta_cda_m2, rho=1.2):
     """Convert delta CdA [m2] into delta C [N/kph2]."""
     delta_cda_m2 = _to_float(delta_cda_m2, "delta_cda_m2", required=True)
     rho = _to_float(rho, "rho", required=True)
-    return 0.5 * rho * delta_cda_m2 / (3.6 ** 2)
+    return 0.5 * rho * delta_cda_m2 / (3.6**2)
 
 
 def apply_component_change(component, change):
@@ -294,5 +296,3 @@ def run_roadload_scenario(req, baseline_record=None):
     component_set = build_component_set_from_baseline(baseline)
     component_set = apply_component_changes(component_set=component_set, changes=req.components)
     return synthesize_equivalent_abc(baseline=baseline, component_set=component_set, req=req)
-
-

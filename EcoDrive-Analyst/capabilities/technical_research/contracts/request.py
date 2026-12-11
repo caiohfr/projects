@@ -32,4 +32,3 @@ class TechnicalResearchRequest:
             raise ValueError("domain is required")
         if not self.known_fields:
             raise ValueError("known_fields cannot be empty")
-

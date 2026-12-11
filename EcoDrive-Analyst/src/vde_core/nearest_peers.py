@@ -329,7 +329,6 @@ def generate_investigation_hints(
     metrics = {row["metric"]: row for row in peer_summary.get("metrics") or []}
 
     fuel_row = metrics.get("fuel_l_per_100km")
-    energy_row = metrics.get("energy_Wh_per_km")
     vde_net_row = metrics.get("vde_net_mj_per_km")
     vde_total_row = metrics.get("vde_total_mj_per_km")
     urban_fuel = metrics.get("fuel_ftp75_l_per_100km")
@@ -357,7 +356,12 @@ def generate_investigation_hints(
                 }
             )
 
-    if vde_total_row and vde_net_row and vde_total_row["scenario_value"] is not None and vde_net_row["scenario_value"] is not None:
+    if (
+        vde_total_row
+        and vde_net_row
+        and vde_total_row["scenario_value"] is not None
+        and vde_net_row["scenario_value"] is not None
+    ):
         total_minus_net = vde_total_row["scenario_value"] - vde_net_row["scenario_value"]
         if total_minus_net > 0.12:
             hints.append(
@@ -368,7 +372,12 @@ def generate_investigation_hints(
                 }
             )
 
-    if urban_fuel and highway_fuel and urban_fuel["scenario_value"] is not None and highway_fuel["scenario_value"] is not None:
+    if (
+        urban_fuel
+        and highway_fuel
+        and urban_fuel["scenario_value"] is not None
+        and highway_fuel["scenario_value"] is not None
+    ):
         if highway_fuel["scenario_value"] > urban_fuel["scenario_value"] * 1.02:
             hints.append(
                 {
@@ -378,7 +387,12 @@ def generate_investigation_hints(
                 }
             )
 
-    if urban_energy and highway_energy and urban_energy["scenario_value"] is not None and highway_energy["scenario_value"] is not None:
+    if (
+        urban_energy
+        and highway_energy
+        and urban_energy["scenario_value"] is not None
+        and highway_energy["scenario_value"] is not None
+    ):
         if highway_energy["scenario_value"] > urban_energy["scenario_value"] * 1.02:
             hints.append(
                 {
@@ -388,9 +402,16 @@ def generate_investigation_hints(
                 }
             )
 
-    if fuel_row and vde_net_row and fuel_row["scenario_value"] is not None and vde_net_row["scenario_value"] is not None:
+    if (
+        fuel_row
+        and vde_net_row
+        and fuel_row["scenario_value"] is not None
+        and vde_net_row["scenario_value"] is not None
+    ):
         if fuel_row.get("z_score") is not None and fuel_row["z_score"] > 1.5:
-            if vde_net_row["delta_vs_median"] is not None and abs(vde_net_row["delta_vs_median"]) <= max(vde_net_row["std_dev"], 0.05):
+            if vde_net_row["delta_vs_median"] is not None and abs(vde_net_row["delta_vs_median"]) <= max(
+                vde_net_row["std_dev"], 0.05
+            ):
                 hints.append(
                     {
                         "hint": "Fuel is weak while VDE is near peer median.",

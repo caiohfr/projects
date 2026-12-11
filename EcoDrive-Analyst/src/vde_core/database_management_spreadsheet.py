@@ -101,69 +101,241 @@ class SpreadsheetImportPreview:
 
 
 _VDE_FIELDS = (
-    "source_name", "source_record_id", "legislation", "category", "make", "model", "year", "notes",
-    "engine_type", "engine_model", "engine_size_l", "engine_aspiration", "transmission_type",
-    "transmission_model", "drive_type", "cycle_name", "cycle_source", "mass_kg", "test_mass_kg",
-    "test_mass_low_kg", "test_mass_high_kg", "test_mass_basis", "inertia_class", "cda_m2",
-    "weight_dist_fr_pct", "payload_kg", "gvwr_kg", "gcwr_kg", "trailer_mass_kg", "front_pressure_psi",
-    "rear_pressure_psi", "coast_A_N", "coast_B_N_per_kph", "coast_C_N_per_kph2", "trans_A_coef_N",
-    "trans_B_coef_Npkph", "trans_C_coef_Npkph2", "brake_A_coef_N", "brake_B_coef_Npkph",
-    "brake_C_coef_Npkph2", "aero_C_coef_Npkph2", "rrc_N_per_kN", "front_tire_id", "rear_tire_id",
+    "source_name",
+    "source_record_id",
+    "legislation",
+    "category",
+    "make",
+    "model",
+    "year",
+    "notes",
+    "engine_type",
+    "engine_model",
+    "engine_size_l",
+    "engine_aspiration",
+    "transmission_type",
+    "transmission_model",
+    "drive_type",
+    "cycle_name",
+    "cycle_source",
+    "mass_kg",
+    "test_mass_kg",
+    "test_mass_low_kg",
+    "test_mass_high_kg",
+    "test_mass_basis",
+    "inertia_class",
+    "cda_m2",
+    "weight_dist_fr_pct",
+    "payload_kg",
+    "gvwr_kg",
+    "gcwr_kg",
+    "trailer_mass_kg",
+    "front_pressure_psi",
+    "rear_pressure_psi",
+    "coast_A_N",
+    "coast_B_N_per_kph",
+    "coast_C_N_per_kph2",
+    "trans_A_coef_N",
+    "trans_B_coef_Npkph",
+    "trans_C_coef_Npkph2",
+    "brake_A_coef_N",
+    "brake_B_coef_Npkph",
+    "brake_C_coef_Npkph2",
+    "aero_C_coef_Npkph2",
+    "rrc_N_per_kN",
+    "front_tire_id",
+    "rear_tire_id",
     "tire_load_mass_basis",
 )
 _FUEL_FIELDS = (
-    "source_name", "source_record_id", "vde_id", "electrification", "fuel_type", "method_note",
-    "eta_pt_est", "bev_eff_drive", "utility_factor_pct", "engine_max_power_kw", "engine_rpm_max_power",
-    "engine_max_torque_nm", "engine_rpm_max_torque", "gear_count", "final_drive_ratio",
-    "battery_capacity_kwh", "battery_usable_kwh", "bms_discharge_limit_kw", "bms_regen_limit_kw",
-    "bms_note", "ambient_temp_c", "ac_on", "tire_front_psi", "tire_rear_psi", "scenario_payload_kg",
-    "energy_basis", "engine_method", "engine_version", "assumptions_json", "provenance_json",
-    "label_program", "label_version_year", "label_vehicle_category", "label_cycle_set", "label_class",
+    "source_name",
+    "source_record_id",
+    "vde_id",
+    "electrification",
+    "fuel_type",
+    "method_note",
+    "eta_pt_est",
+    "bev_eff_drive",
+    "utility_factor_pct",
+    "engine_max_power_kw",
+    "engine_rpm_max_power",
+    "engine_max_torque_nm",
+    "engine_rpm_max_torque",
+    "gear_count",
+    "final_drive_ratio",
+    "battery_capacity_kwh",
+    "battery_usable_kwh",
+    "bms_discharge_limit_kw",
+    "bms_regen_limit_kw",
+    "bms_note",
+    "ambient_temp_c",
+    "ac_on",
+    "tire_front_psi",
+    "tire_rear_psi",
+    "scenario_payload_kg",
+    "energy_basis",
+    "engine_method",
+    "engine_version",
+    "assumptions_json",
+    "provenance_json",
+    "label_program",
+    "label_version_year",
+    "label_vehicle_category",
+    "label_cycle_set",
+    "label_class",
 )
 _TIRE_FIELDS = (
-    "source_name", "source_record_id", "tire_test_code", "manufacturer", "model", "size_code",
-    "load_index", "speed_rating", "notes", "standard_family", "standard_version", "test_method",
-    "test_source", "test_date", "test_mileage_km", "is_tested_value", "is_estimated_value",
-    "break_in_distance_km", "is_broken_in", "test_temperature_c", "reference_temperature_c",
-    "temperature_correction_applied", "rr_n_per_kn", "rr_value_source_note", "sae_a", "sae_b", "sae_c",
-    "sae_alpha", "sae_beta", "pressure_unit", "load_unit", "speed_unit", "force_unit", "iso_rrc_n_per_kn",
-    "iso_test_pressure_kpa", "iso_test_load_n", "iso_test_speed_kph", "iso_rolling_resistance_force_n",
-    "iso_condition_notes", "calculation_mode", "smerf",
+    "source_name",
+    "source_record_id",
+    "tire_test_code",
+    "manufacturer",
+    "model",
+    "size_code",
+    "load_index",
+    "speed_rating",
+    "notes",
+    "standard_family",
+    "standard_version",
+    "test_method",
+    "test_source",
+    "test_date",
+    "test_mileage_km",
+    "is_tested_value",
+    "is_estimated_value",
+    "break_in_distance_km",
+    "is_broken_in",
+    "test_temperature_c",
+    "reference_temperature_c",
+    "temperature_correction_applied",
+    "rr_n_per_kn",
+    "rr_value_source_note",
+    "sae_a",
+    "sae_b",
+    "sae_c",
+    "sae_alpha",
+    "sae_beta",
+    "pressure_unit",
+    "load_unit",
+    "speed_unit",
+    "force_unit",
+    "iso_rrc_n_per_kn",
+    "iso_test_pressure_kpa",
+    "iso_test_load_n",
+    "iso_test_speed_kph",
+    "iso_rolling_resistance_force_n",
+    "iso_condition_notes",
+    "calculation_mode",
+    "smerf",
 )
 _COMPONENT_FIELDS = (
-    "source_name", "source_record_id", "component_code", "component_name", "source_reference",
-    "hardware_reference", "component_type", "component_position", "driveline_architecture", "physical_boundary",
-    "configuration_from", "configuration_to", "test_condition_type", "test_method", "net_bridge_eligible",
-    "equivalent_A_N", "equivalent_B_N_per_kph", "equivalent_C_N_per_kph2", "loss_pct",
-    "residual_torque_front_nm", "residual_torque_rear_nm", "wheel_radius_m", "notes",
+    "source_name",
+    "source_record_id",
+    "component_code",
+    "component_name",
+    "source_reference",
+    "hardware_reference",
+    "component_type",
+    "component_position",
+    "driveline_architecture",
+    "physical_boundary",
+    "configuration_from",
+    "configuration_to",
+    "test_condition_type",
+    "test_method",
+    "net_bridge_eligible",
+    "equivalent_A_N",
+    "equivalent_B_N_per_kph",
+    "equivalent_C_N_per_kph2",
+    "loss_pct",
+    "residual_torque_front_nm",
+    "residual_torque_rear_nm",
+    "wheel_radius_m",
+    "notes",
 )
 
 _VDE_NUMERIC = frozenset(
-    field for field in _VDE_FIELDS if field not in {
-        "source_name", "source_record_id", "legislation", "category", "make", "model", "notes", "engine_type",
-        "engine_model", "engine_aspiration", "transmission_type", "transmission_model", "drive_type", "cycle_name",
-        "cycle_source", "test_mass_basis", "tire_load_mass_basis",
+    field
+    for field in _VDE_FIELDS
+    if field
+    not in {
+        "source_name",
+        "source_record_id",
+        "legislation",
+        "category",
+        "make",
+        "model",
+        "notes",
+        "engine_type",
+        "engine_model",
+        "engine_aspiration",
+        "transmission_type",
+        "transmission_model",
+        "drive_type",
+        "cycle_name",
+        "cycle_source",
+        "test_mass_basis",
+        "tire_load_mass_basis",
     }
 )
 _FUEL_NUMERIC = frozenset(
-    field for field in _FUEL_FIELDS if field not in {
-        "source_name", "source_record_id", "electrification", "fuel_type", "method_note", "bms_note",
-        "energy_basis", "engine_method", "engine_version", "assumptions_json", "provenance_json", "label_program",
-        "label_vehicle_category", "label_cycle_set", "label_class",
+    field
+    for field in _FUEL_FIELDS
+    if field
+    not in {
+        "source_name",
+        "source_record_id",
+        "electrification",
+        "fuel_type",
+        "method_note",
+        "bms_note",
+        "energy_basis",
+        "engine_method",
+        "engine_version",
+        "assumptions_json",
+        "provenance_json",
+        "label_program",
+        "label_vehicle_category",
+        "label_cycle_set",
+        "label_class",
     }
 )
 _TIRE_NUMERIC = frozenset(
-    field for field in _TIRE_FIELDS if field not in {
-        "source_name", "source_record_id", "tire_test_code", "manufacturer", "model", "size_code", "load_index",
-        "speed_rating", "notes", "standard_family", "standard_version", "test_method", "test_source", "test_date",
-        "rr_value_source_note", "pressure_unit", "load_unit", "speed_unit", "force_unit", "iso_condition_notes",
+    field
+    for field in _TIRE_FIELDS
+    if field
+    not in {
+        "source_name",
+        "source_record_id",
+        "tire_test_code",
+        "manufacturer",
+        "model",
+        "size_code",
+        "load_index",
+        "speed_rating",
+        "notes",
+        "standard_family",
+        "standard_version",
+        "test_method",
+        "test_source",
+        "test_date",
+        "rr_value_source_note",
+        "pressure_unit",
+        "load_unit",
+        "speed_unit",
+        "force_unit",
+        "iso_condition_notes",
         "calculation_mode",
     }
 )
 _COMPONENT_NUMERIC = frozenset(
     {
-        "equivalent_A_N", "equivalent_B_N_per_kph", "equivalent_C_N_per_kph2", "loss_pct",
-        "residual_torque_front_nm", "residual_torque_rear_nm", "wheel_radius_m",
+        "equivalent_A_N",
+        "equivalent_B_N_per_kph",
+        "equivalent_C_N_per_kph2",
+        "loss_pct",
+        "residual_torque_front_nm",
+        "residual_torque_rear_nm",
+        "wheel_radius_m",
     }
 )
 
@@ -183,7 +355,16 @@ _CONTRACTS = {
         ("internal_id", "record_origin", *_FUEL_FIELDS),
         ("record_origin", "vde_id", "electrification"),
         numeric_fields=_FUEL_NUMERIC,
-        integer_fields=frozenset({"internal_id", "vde_id", "engine_rpm_max_power", "engine_rpm_max_torque", "gear_count", "label_version_year"}),
+        integer_fields=frozenset(
+            {
+                "internal_id",
+                "vde_id",
+                "engine_rpm_max_power",
+                "engine_rpm_max_torque",
+                "gear_count",
+                "label_version_year",
+            }
+        ),
         boolean_fields=frozenset({"ac_on"}),
         sheets=(SpreadsheetSheetContract("Fuel Consumption"),),
     ),
@@ -194,7 +375,9 @@ _CONTRACTS = {
         ("record_origin", "tire_test_code", "manufacturer", "model", "standard_family", "rr_n_per_kn"),
         numeric_fields=_TIRE_NUMERIC,
         integer_fields=frozenset({"internal_id"}),
-        boolean_fields=frozenset({"is_tested_value", "is_estimated_value", "is_broken_in", "temperature_correction_applied"}),
+        boolean_fields=frozenset(
+            {"is_tested_value", "is_estimated_value", "is_broken_in", "temperature_correction_applied"}
+        ),
         sheets=(SpreadsheetSheetContract("Tires"),),
     ),
     EntityType.COMPONENT: SpreadsheetTemplateContract(
@@ -310,7 +493,9 @@ def preview_spreadsheet_import(
     missing_sheets = sorted(expected_sheets - available_sheets)
     if missing_sheets:
         issues.append(
-            ValidationIssue("ERROR", "required_sheet_missing", "Missing required sheet(s): " + ", ".join(missing_sheets))
+            ValidationIssue(
+                "ERROR", "required_sheet_missing", "Missing required sheet(s): " + ", ".join(missing_sheets)
+            )
         )
 
     parsed_rows: list[dict[str, Any]] = []
@@ -318,18 +503,13 @@ def preview_spreadsheet_import(
     for sheet in contract.sheets:
         if sheet.name not in available_sheets:
             continue
-        rows, sheet_unknown, sheet_issues = _parse_sheet_rows(
-            workbook["sheets"].get(sheet.name, []), contract, sheet
-        )
+        rows, sheet_unknown, sheet_issues = _parse_sheet_rows(workbook["sheets"].get(sheet.name, []), contract, sheet)
         parsed_rows.extend(rows)
         unknown_columns.update(sheet_unknown)
         issues.extend(sheet_issues)
 
     duplicate_keys = _duplicate_upload_keys(parsed_rows)
-    previews = tuple(
-        _preview_import_row(entity, contract, row, duplicate_keys)
-        for row in parsed_rows
-    )
+    previews = tuple(_preview_import_row(entity, contract, row, duplicate_keys) for row in parsed_rows)
     return SpreadsheetImportPreview(
         batch_id=batch_id,
         entity_type=entity.value,
@@ -380,7 +560,9 @@ def _parse_sheet_rows(
     issues: list[ValidationIssue] = []
     if not worksheet_rows:
         return [], set(), [ValidationIssue("ERROR", "header_missing", f"Sheet {sheet.name} is empty.")]
-    header_index = next((index for index, row in enumerate(worksheet_rows[:10]) if any(not _is_blank(value) for value in row)), None)
+    header_index = next(
+        (index for index, row in enumerate(worksheet_rows[:10]) if any(not _is_blank(value) for value in row)), None
+    )
     if header_index is None:
         return [], set(), [ValidationIssue("ERROR", "header_missing", f"Sheet {sheet.name} has no header row.")]
     raw_headers = worksheet_rows[header_index]
@@ -399,13 +581,24 @@ def _parse_sheet_rows(
             header_columns.append(None)
             continue
         if canonical in seen:
-            issues.append(ValidationIssue("ERROR", "duplicate_column", f"Column {canonical!r} appears more than once in {sheet.name}.", canonical))
+            issues.append(
+                ValidationIssue(
+                    "ERROR",
+                    "duplicate_column",
+                    f"Column {canonical!r} appears more than once in {sheet.name}.",
+                    canonical,
+                )
+            )
         seen.add(canonical)
         header_columns.append(canonical)
     missing_headers = [column for column in ("internal_id", "record_origin") if column not in seen]
     if missing_headers:
         issues.append(
-            ValidationIssue("ERROR", "required_column_missing", f"Sheet {sheet.name} is missing column(s): {', '.join(missing_headers)}")
+            ValidationIssue(
+                "ERROR",
+                "required_column_missing",
+                f"Sheet {sheet.name} is missing column(s): {', '.join(missing_headers)}",
+            )
         )
 
     parsed: list[dict[str, Any]] = []
@@ -452,7 +645,11 @@ def _preview_import_row(
     identity_key = _upload_identity_key(values, domain)
     if identity_key and identity_key in duplicate_keys:
         row_issues.append(
-            ValidationIssue("ERROR", "duplicate_upload_identity", "The same internal/source identity appears more than once in this upload.")
+            ValidationIssue(
+                "ERROR",
+                "duplicate_upload_identity",
+                "The same internal/source identity appears more than once in this upload.",
+            )
         )
 
     current, match_method, match_issues = _match_existing_record(entity, values, domain)
@@ -466,18 +663,19 @@ def _preview_import_row(
                 row_issues.append(
                     ValidationIssue("ERROR", "required_value_missing", f"{required} is required for insert.", required)
                 )
-    payload = {
-        field: value
-        for field, value in values.items()
-        if field != "internal_id" and not _is_blank(value)
-    }
+    payload = {field: value for field, value in values.items() if field != "internal_id" and not _is_blank(value)}
     if entity is EntityType.COMPONENT:
         payload["domain"] = domain
     if current:
         uploaded_origin = payload.pop("record_origin", None)
         if uploaded_origin and uploaded_origin != current.get("record_origin"):
             row_issues.append(
-                ValidationIssue("WARNING", "record_origin_ignored", "record_origin is immutable during update and was ignored.", "record_origin")
+                ValidationIssue(
+                    "WARNING",
+                    "record_origin_ignored",
+                    "record_origin is immutable during update and was ignored.",
+                    "record_origin",
+                )
             )
         payload = {field: value for field, value in payload.items() if current.get(field) != value}
     else:
@@ -529,7 +727,15 @@ def _match_existing_record(
     if not _is_blank(internal_id):
         current = get_record(entity, int(internal_id), component_domain=domain)
         if current is None:
-            return {}, "INTERNAL_ID", [ValidationIssue("ERROR", "internal_id_not_found", f"internal_id {internal_id} was not found.", "internal_id")]
+            return (
+                {},
+                "INTERNAL_ID",
+                [
+                    ValidationIssue(
+                        "ERROR", "internal_id_not_found", f"internal_id {internal_id} was not found.", "internal_id"
+                    )
+                ],
+            )
         return current, "INTERNAL_ID", []
 
     source_name = values.get("source_name")
@@ -547,9 +753,15 @@ def _match_existing_record(
         tuple(params),
     )
     if len(rows) > 1:
-        return {}, "SOURCE_IDENTITY", [
-            ValidationIssue("ERROR", "source_identity_ambiguous", "Exact source identity matches more than one existing record.")
-        ]
+        return (
+            {},
+            "SOURCE_IDENTITY",
+            [
+                ValidationIssue(
+                    "ERROR", "source_identity_ambiguous", "Exact source identity matches more than one existing record."
+                )
+            ],
+        )
     if rows:
         return get_record(entity, rows[0]["id"], component_domain=domain) or {}, "SOURCE_IDENTITY", []
     return {}, "INSERT", []
@@ -755,7 +967,11 @@ def _worksheet_xml(rows: list[list[Any]], *, data_sheet: bool) -> str:
         f'<col min="{index + 1}" max="{index + 1}" width="{width}" customWidth="1"/>'
         for index, width in enumerate(widths)
     )
-    freeze = '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' if data_sheet else ""
+    freeze = (
+        '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+        if data_sheet
+        else ""
+    )
     auto_filter = f'<autoFilter ref="A1:{_column_letter(max_columns - 1)}{max(len(rows), 1)}"/>' if data_sheet else ""
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'

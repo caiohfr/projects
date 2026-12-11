@@ -37,4 +37,3 @@ def chunk_text(content: str, *, max_characters: int = 1800, overlap: int = 200) 
             break
         start = max(end - overlap, start + 1)
     return tuple(chunks)
-

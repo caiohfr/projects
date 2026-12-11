@@ -26,7 +26,9 @@ def build_v22_preview_bundle(state: dict, *, baseline_context: dict | None = Non
     draft = build_v22_canonical_request_draft(normalized)
     workbook_state = build_v21_workbook_state_from_request_draft(draft, {"rows": []})
     fingerprint = build_request_resolution_fingerprint(workbook_state, baseline_context=baseline_context)
-    resolution_result = resolve_vde_request(workbook_state, baseline_context=baseline_context, component_repositories=component_repositories)
+    resolution_result = resolve_vde_request(
+        workbook_state, baseline_context=baseline_context, component_repositories=component_repositories
+    )
     return {
         "draft": draft,
         "workbook_state": workbook_state,
@@ -35,7 +37,9 @@ def build_v22_preview_bundle(state: dict, *, baseline_context: dict | None = Non
         "comparison_rows": build_request_comparison_rows(resolution_result),
         "validation_summary": build_validation_summary(resolution_result),
         "audit_rows": build_request_audit_rows(resolution_result),
-        "proposal_models": [build_proposal_preview_model(item) for item in list(resolution_result.get("proposal_results") or [])],
+        "proposal_models": [
+            build_proposal_preview_model(item) for item in list(resolution_result.get("proposal_results") or [])
+        ],
         "component_action_rows": {
             str(item.get("proposal_id") or ""): build_component_action_rows(item)
             for item in list(resolution_result.get("proposal_results") or [])
@@ -49,9 +53,7 @@ def compact_baseline_context(state: dict) -> dict:
     return {
         "baseline_source_type": effective.get("baseline_source_type"),
         "selected_baseline_vde_id": effective.get("selected_baseline_vde_id"),
-        "associated_component_resolutions": deepcopy(
-            list(effective.get("associated_component_resolutions") or [])
-        ),
+        "associated_component_resolutions": deepcopy(list(effective.get("associated_component_resolutions") or [])),
         "legislation": effective.get("legislation"),
         "category": effective.get("category"),
         "electrification": effective.get("electrification"),

@@ -32,10 +32,14 @@ class DatabaseManagementVdeNetTotalVisibilityTests(unittest.TestCase):
         original_path = db_module.current_db_path()
         self.addCleanup(gc.collect)
         self.addCleanup(db_module.configure_db_path, original_path)
-        db_path = Path(__file__).resolve().parents[1] / "data" / "db" / "eco_drive_qa.db"
+        db_path = db_module.QA_DB_PATH
 
         app = AppTest.from_file(str(PAGE_PATH))
-        app.session_state["ctx"] = {"db_path": str(db_path)}
+        app.session_state["ctx"] = {
+            "db_path": str(db_path),
+            "legacy_fixture": True,
+            "legacy_fixture_db_path": str(db_path),
+        }
         app.run(timeout=60)
 
         self.assertEqual(len(app.exception), 0)

@@ -124,7 +124,9 @@ def known_rolling_force_N(rrc_n_per_kn: float | None, mass_kg: float | None) -> 
     return rrc * load_kN
 
 
-def known_aero_force_N(cda_m2: float | None, air_density_kg_m3: float | None, speed_mps: np.ndarray) -> np.ndarray | None:
+def known_aero_force_N(
+    cda_m2: float | None, air_density_kg_m3: float | None, speed_mps: np.ndarray
+) -> np.ndarray | None:
     """F_aero(t) = 0.5 * rho * CdA * v(t)^2. CdA = 0 is a valid known zero;
     a missing CdA or unresolved rho makes the whole series unavailable.
     CdA < 0 raises ValueError (Sprint 9C Sec 21) rather than silently

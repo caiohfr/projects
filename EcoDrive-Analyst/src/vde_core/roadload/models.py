@@ -1,4 +1,4 @@
-﻿"""
+"""
 RoadLoad domain models for EcoDrive Analyzer.
 
 This module contains the data structures used by the RoadLoad Engine.
@@ -474,7 +474,7 @@ class RoadLoadModel:
 
         Supports scalar values and numpy/pandas array-like values.
         """
-        return self.A + self.B * v_kph + self.C * (v_kph ** 2)
+        return self.A + self.B * v_kph + self.C * (v_kph**2)
 
     def power(self, v_kph):
         """
@@ -499,4 +499,3 @@ class RoadLoadModel:
 
     def __repr__(self) -> str:
         return f"RoadLoadModel({self.summary()})"
-

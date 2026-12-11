@@ -9,12 +9,10 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import csv
 from hashlib import sha256
 import json
 import math
 from pathlib import Path
-import sqlite3
 from typing import Any, Iterable
 
 from src.vde_core.component_enrichment_pass1 import file_sha256
@@ -49,7 +47,12 @@ FLOATING_EPSILON_N = 1e-9
 # not measured vehicle or component properties.
 APPLICATION_ENVELOPES: dict[str, dict[str, Any]] = {
     "PASSENGER_LIGHT": {"mass": (800.0, 1900.0), "wheel": (13.0, 20.0), "load": "LIGHT", "performance": "STANDARD"},
-    "PASSENGER_STANDARD": {"mass": (1100.0, 2400.0), "wheel": (14.0, 22.0), "load": "STANDARD", "performance": "STANDARD"},
+    "PASSENGER_STANDARD": {
+        "mass": (1100.0, 2400.0),
+        "wheel": (14.0, 22.0),
+        "load": "STANDARD",
+        "performance": "STANDARD",
+    },
     "CROSSOVER": {"mass": (1200.0, 2700.0), "wheel": (15.0, 23.0), "load": "STANDARD", "performance": "STANDARD"},
     "SUV": {"mass": (1600.0, 3400.0), "wheel": (16.0, 24.0), "load": "HIGH", "performance": "STANDARD"},
     "OFFROAD_SUV": {"mass": (1800.0, 3800.0), "wheel": (16.0, 24.0), "load": "HIGH", "performance": "OFFROAD"},
@@ -170,7 +173,9 @@ def match_applicability_reference(
     except (TypeError, ValueError):
         mass_value = math.nan
     reasons: list[str] = []
-    in_mass_range = math.isfinite(mass_value) and selected.reference_mass_min_kg <= mass_value <= selected.reference_mass_max_kg
+    in_mass_range = (
+        math.isfinite(mass_value) and selected.reference_mass_min_kg <= mass_value <= selected.reference_mass_max_kg
+    )
     if not math.isfinite(mass_value):
         reasons.append("VEHICLE_MASS_UNAVAILABLE")
     elif not in_mass_range:
@@ -191,7 +196,8 @@ def match_applicability_reference(
         "accepted": accepted,
         "selected": selected,
         "candidates": candidates,
-        "criteria": ["application_class", "drive_layout", "mass_envelope", "boundary"] + (["position"] if position else []),
+        "criteria": ["application_class", "drive_layout", "mass_envelope", "boundary"]
+        + (["position"] if position else []),
         "reason_codes": sorted(set(reasons)),
     }
 
@@ -258,6 +264,7 @@ def evaluate_refinement_vehicle(
             match_synthetic_reference(vehicle, component_references, "AXLE", position="FRONT"),
             match_synthetic_reference(vehicle, component_references, "AXLE", position="REAR"),
         ]
+
         # Convert the old Reference-shaped positional results to the common form.
         def old_aggregate(parts: list[dict[str, Any]]) -> dict[str, Any]:
             accepted = all(part["accepted"] for part in parts)
@@ -272,6 +279,7 @@ def evaluate_refinement_vehicle(
                 "reason_codes": sorted({reason for part in parts for reason in part.get("reason_codes", [])}),
                 "abc": tuple(sum(item.abc[index] for item in selected) for index in range(3)) if accepted else None,
             }
+
         hub = old_aggregate(hub_parts)
         axle = old_aggregate(axle_parts)
     else:
@@ -308,11 +316,15 @@ def evaluate_refinement_vehicle(
         elif isinstance(selected, Reference):
             proposed[domain] = selected.abc
 
-    closure = classify_closure(vehicle["rolling_abc"], proposed) if proposed else {
-        "status": "NO_ACCEPTED_FINE_COMPONENTS",
-        "max_overshoot_N": 0.0,
-        "max_overshoot_pct": 0.0,
-    }
+    closure = (
+        classify_closure(vehicle["rolling_abc"], proposed)
+        if proposed
+        else {
+            "status": "NO_ACCEPTED_FINE_COMPONENTS",
+            "max_overshoot_N": 0.0,
+            "max_overshoot_pct": 0.0,
+        }
+    )
     build_accepted = closure["status"] in {"CLEAN_BUILDUP", "TOLERANCE_ACCEPTED"}
     accepted = proposed if build_accepted else {}
     closure_reason = {
@@ -397,23 +409,27 @@ def evaluate_refinement_vehicle(
         )
     proposed_domains = [domain for domain in FINE_DOMAINS if domain in proposed]
     accepted_domains = [domain for domain in FINE_DOMAINS if domain in accepted]
-    return match_rows, curves, {
-        "phase": phase,
-        "vde_id": vehicle["vde_id"],
-        "proposed_component_set": ";".join(proposed_domains),
-        "accepted_component_set": ";".join(accepted_domains),
-        "closure_status": closure["status"],
-        "closure_reason": closure_reason,
-        "max_overshoot_N": closure["max_overshoot_N"],
-        "max_overshoot_pct": closure["max_overshoot_pct"],
-        "median_unresolved_residual_pct": _percentile([100.0 * value for value in residual_fractions], 0.5),
-        "p10_unresolved_residual_pct": _percentile([100.0 * value for value in residual_fractions], 0.1),
-        "p90_unresolved_residual_pct": _percentile([100.0 * value for value in residual_fractions], 0.9),
-        "max_unresolved_residual_pct": max((100.0 * value for value in residual_fractions), default=None),
-        "median_closure_error_pct": _percentile(closure_pcts, 0.5),
-        "scaled_to_force_closure": 0,
-        "parent_rolling_minor_resolution_id": vehicle["rolling_minor_resolution_id"],
-    }
+    return (
+        match_rows,
+        curves,
+        {
+            "phase": phase,
+            "vde_id": vehicle["vde_id"],
+            "proposed_component_set": ";".join(proposed_domains),
+            "accepted_component_set": ";".join(accepted_domains),
+            "closure_status": closure["status"],
+            "closure_reason": closure_reason,
+            "max_overshoot_N": closure["max_overshoot_N"],
+            "max_overshoot_pct": closure["max_overshoot_pct"],
+            "median_unresolved_residual_pct": _percentile([100.0 * value for value in residual_fractions], 0.5),
+            "p10_unresolved_residual_pct": _percentile([100.0 * value for value in residual_fractions], 0.1),
+            "p90_unresolved_residual_pct": _percentile([100.0 * value for value in residual_fractions], 0.9),
+            "max_unresolved_residual_pct": max((100.0 * value for value in residual_fractions), default=None),
+            "median_closure_error_pct": _percentile(closure_pcts, 0.5),
+            "scaled_to_force_closure": 0,
+            "parent_rolling_minor_resolution_id": vehicle["rolling_minor_resolution_id"],
+        },
+    )
 
 
 def _percentile(values: list[float], fraction: float) -> float | None:
@@ -429,7 +445,9 @@ def _percentile(values: list[float], fraction: float) -> float | None:
     return ordered[low] * (1 - weight) + ordered[high] * weight
 
 
-def _metrics(matches: list[dict[str, Any]], summaries: list[dict[str, Any]], curves: list[dict[str, Any]]) -> dict[str, Any]:
+def _metrics(
+    matches: list[dict[str, Any]], summaries: list[dict[str, Any]], curves: list[dict[str, Any]]
+) -> dict[str, Any]:
     by_domain = {domain: [row for row in matches if row["fine_domain"] == domain] for domain in FINE_DOMAINS}
     accepted_sets = [set(filter(None, row["accepted_component_set"].split(";"))) for row in summaries]
     tire_mechanical = sum("TIRE" in domains and bool(domains & {"BRAKE", "HUB_BEARING"}) for domains in accepted_sets)
@@ -446,9 +464,7 @@ def _metrics(matches: list[dict[str, Any]], summaries: list[dict[str, Any]], cur
         and row["max_unresolved_residual_pct"] is not None
     ]
     tolerance_errors = [
-        float(row["max_overshoot_pct"])
-        for row in summaries
-        if row["closure_status"] == "TOLERANCE_ACCEPTED"
+        float(row["max_overshoot_pct"]) for row in summaries if row["closure_status"] == "TOLERANCE_ACCEPTED"
     ]
     return {
         "tire_candidates": sum(row["match_grade"] in {"A", "B"} for row in by_domain["TIRE"]),
@@ -478,7 +494,9 @@ def _metrics(matches: list[dict[str, Any]], summaries: list[dict[str, Any]], cur
     }
 
 
-def _old_metrics(sample: list[dict[str, Any]], component_refs: list[Reference], tire_refs: list[dict[str, Any]]) -> dict[str, Any]:
+def _old_metrics(
+    sample: list[dict[str, Any]], component_refs: list[Reference], tire_refs: list[dict[str, Any]]
+) -> dict[str, Any]:
     matches: list[dict[str, Any]] = []
     summaries: list[dict[str, Any]] = []
     for vehicle in sample:
@@ -493,19 +511,21 @@ def _old_metrics(sample: list[dict[str, Any]], component_refs: list[Reference], 
         "brake_grade_ab": 0,
         "hub_grade_ab": 0,
         "axle_grade_ab": 0,
-        "tire_plus_brake_or_hub": sum("TIRE" in domains and bool(domains & {"BRAKE", "HUB_BEARING"}) for domains in accepted_sets),
+        "tire_plus_brake_or_hub": sum(
+            "TIRE" in domains and bool(domains & {"BRAKE", "HUB_BEARING"}) for domains in accepted_sets
+        ),
         "clean_buildup": sum(bool(domains) for domains in accepted_sets),
         "tolerance_accepted": 0,
-        "rejected_old_0_1N_rule": sum(row["buildup_status"] == "SYNTHETIC_BUILDUP_EXCEEDS_ROLLING_MINOR" for row in summaries),
+        "rejected_old_0_1N_rule": sum(
+            row["buildup_status"] == "SYNTHETIC_BUILDUP_EXCEEDS_ROLLING_MINOR" for row in summaries
+        ),
     }
 
 
 def _decision(metrics: dict[str, Any]) -> str:
     coverage = float(metrics["tire_plus_brake_or_hub_pct"])
     gates = (
-        metrics["rejected_over_5pct"] == 0
-        and metrics["axle_accepted"] == 0
-        and metrics["tire_plus_brake_or_hub"] > 0
+        metrics["rejected_over_5pct"] == 0 and metrics["axle_accepted"] == 0 and metrics["tire_plus_brake_or_hub"] > 0
     )
     if coverage < 20.0:
         return "PASS_1C_SYNTHETIC_SCALE_REJECTED"
@@ -516,10 +536,24 @@ def _decision(metrics: dict[str, Any]) -> str:
 
 def _write_comparison(path: Path, old: dict[str, Any], phase_a: dict[str, Any], phase_b: dict[str, Any]) -> None:
     labels = (
-        "tire_accepted", "brake_grade_ab", "hub_grade_ab", "axle_grade_ab",
-        "tire_plus_brake_or_hub", "clean_buildup", "tolerance_accepted", "rejected_over_5pct",
+        "tire_accepted",
+        "brake_grade_ab",
+        "hub_grade_ab",
+        "axle_grade_ab",
+        "tire_plus_brake_or_hub",
+        "clean_buildup",
+        "tolerance_accepted",
+        "rejected_over_5pct",
     )
-    rows = [{"metric": label, "original_pass_1c": old.get(label), "phase_a_5pct": phase_a.get(label), "phase_b_metadata": phase_b.get(label)} for label in labels]
+    rows = [
+        {
+            "metric": label,
+            "original_pass_1c": old.get(label),
+            "phase_a_5pct": phase_a.get(label),
+            "phase_b_metadata": phase_b.get(label),
+        }
+        for label in labels
+    ]
     _write_csv(path, rows, rows[0].keys())
 
 
@@ -567,9 +601,9 @@ def execute_refinement(
         for row in sample
     ]
     _write_csv(output_dir / "pilot_sample.csv", sample_rows, sample_rows[0].keys())
-    sample_identity_sha256 = sha256(
-        ",".join(str(row["vde_id"]) for row in sample_rows).encode("ascii")
-    ).hexdigest().upper()
+    sample_identity_sha256 = (
+        sha256(",".join(str(row["vde_id"]) for row in sample_rows).encode("ascii")).hexdigest().upper()
+    )
 
     phase_results: dict[str, tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]] = {}
     for phase in ("A", "B"):
@@ -596,12 +630,10 @@ def execute_refinement(
     old["clean_buildup"] = phase_a["clean_buildup"]
     old["rejected_over_5pct"] = phase_a["rejected_over_5pct"]
     old_tire_ids = {
-        row["vde_id"] for row in phase_results["A"][0]
-        if row["fine_domain"] == "TIRE" and row["grade_accepted"]
+        row["vde_id"] for row in phase_results["A"][0] if row["fine_domain"] == "TIRE" and row["grade_accepted"]
     }
     new_tire_ids = {
-        row["vde_id"] for row in phase_results["A"][0]
-        if row["fine_domain"] == "TIRE" and row["accepted_in_build"]
+        row["vde_id"] for row in phase_results["A"][0] if row["fine_domain"] == "TIRE" and row["accepted_in_build"]
     }
     phase_a["newly_recovered_vs_old"] = phase_a["tire_accepted"] - old["tire_accepted"]
     phase_a["candidate_ids_consistent"] = len(old_tire_ids) == old["tire_candidates"]
@@ -643,7 +675,9 @@ def execute_refinement(
         "scale_up_executed": False,
         "decision": decision,
     }
-    (output_dir / "execution_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    (output_dir / "execution_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     (output_dir / "pass1c1_summary.md").write_text(_report(summary), encoding="utf-8")
     return summary
 
@@ -657,8 +691,10 @@ def _fmt(value: Any) -> str:
 def _report(summary: dict[str, Any]) -> str:
     old, phase_a, phase_b = summary["original_pass_1c"], summary["phase_a"], summary["phase_b"]
     lines = [
-        "# Sprint 12 Pass 1C.1 — Synthetic Build-up Refinement", "",
-        "## Frozen scope and safety", "",
+        "# Sprint 12 Pass 1C.1 — Synthetic Build-up Refinement",
+        "",
+        "## Frozen scope and safety",
+        "",
         f"- Same Pass 1C sample: **YES**, {summary['sample_size']} VDEs",
         f"- Sample identity SHA256: `{summary['sample_identity_sha256']}`",
         f"- Architecture allocation: `{json.dumps(summary['sample_by_architecture'], sort_keys=True)}`",
@@ -666,8 +702,10 @@ def _report(summary: dict[str, Any]) -> str:
         "- Component scaling/normalization: **NONE**",
         "- External research: **NONE**",
         f"- DB writes/objects created: **{summary['database_rows_written']} / {summary['database_objects_created']}**",
-        f"- quick_check/FK issues: **{summary['quick_check']} / {summary['foreign_key_issues']}**", "",
-        "## Phase A — tolerance correction only", "",
+        f"- quick_check/FK issues: **{summary['quick_check']} / {summary['foreign_key_issues']}**",
+        "",
+        "## Phase A — tolerance correction only",
+        "",
         f"- Tire candidates: **{phase_a['tire_candidates']}**",
         f"- Tire accepted under old 0.1 N rule: **{old['tire_accepted']}**",
         f"- Tire rejected under old 0.1 N rule: **{old['rejected_old_0_1N_rule']}**",
@@ -675,14 +713,19 @@ def _report(summary: dict[str, Any]) -> str:
         f"- Newly recovered: **{phase_a['newly_recovered_vs_old']}**",
         f"- Still rejected >5%: **{phase_a['rejected_over_5pct']}**",
         f"- Brake / Hub / Axle accepted: **{phase_a['brake_accepted']} / {phase_a['hub_accepted']} / {phase_a['axle_accepted']}**",
-        f"- Tire only / Tire+Brake / Tire+Hub / Tire+Brake+Hub: **{phase_a['tire_only']} / {phase_a['tire_brake']} / {phase_a['tire_hub']} / {phase_a['tire_brake_hub']}**", "",
-        "## Tire evidence hierarchy", "",
+        f"- Tire only / Tire+Brake / Tire+Hub / Tire+Brake+Hub: **{phase_a['tire_only']} / {phase_a['tire_brake']} / {phase_a['tire_hub']} / {phase_a['tire_brake_hub']}**",
+        "",
+        "## Tire evidence hierarchy",
+        "",
         f"- Canonical Tire DB / EPA tire ID cases: **{summary['tire_hierarchy_evidence']['canonical_tire_id_cases']}**",
         f"- Existing vehicle-specific RRC cases: **{summary['tire_hierarchy_evidence']['vehicle_specific_rrc_cases']}**",
         f"- Tire-size cases: **{summary['tire_hierarchy_evidence']['tire_size_cases']}**",
-        "- Generic category fallbacks adopted: **0**", "",
-        "## Phase B — rule-defined synthetic applicability", "",
-        "Applicability ranges are broad rule-defined envelopes, not measured vehicle-specific values. Axle-load numeric ranges remain blank because the source references do not support them. Grade C remains candidate-only.", "",
+        "- Generic category fallbacks adopted: **0**",
+        "",
+        "## Phase B — rule-defined synthetic applicability",
+        "",
+        "Applicability ranges are broad rule-defined envelopes, not measured vehicle-specific values. Axle-load numeric ranges remain blank because the source references do not support them. Grade C remains candidate-only.",
+        "",
         "| Metric | Original Pass 1C | Phase A 5% | Phase B metadata |",
         "|---|---:|---:|---:|",
         f"| Tire accepted | {old['tire_accepted']} | {phase_a['tire_accepted']} | {phase_b['tire_accepted']} |",
@@ -692,15 +735,21 @@ def _report(summary: dict[str, Any]) -> str:
         f"| Tire + Brake/Hub accepted | {old['tire_plus_brake_or_hub']} | {phase_a['tire_plus_brake_or_hub']} | {phase_b['tire_plus_brake_or_hub']} |",
         f"| Clean build-up | {old['clean_buildup']} | {phase_a['clean_buildup']} | {phase_b['clean_buildup']} |",
         f"| Tolerance accepted | {old['tolerance_accepted']} | {phase_a['tolerance_accepted']} | {phase_b['tolerance_accepted']} |",
-        f"| Rejected >5% | {old['rejected_over_5pct']} | {phase_a['rejected_over_5pct']} | {phase_b['rejected_over_5pct']} |", "",
-        "## Phase B residual and closure", "",
+        f"| Rejected >5% | {old['rejected_over_5pct']} | {phase_a['rejected_over_5pct']} | {phase_b['rejected_over_5pct']} |",
+        "",
+        "## Phase B residual and closure",
+        "",
         f"- Unresolved residual % median / P10 / P90 / max: **{_fmt(phase_b['median_unresolved_residual_pct'])} / {_fmt(phase_b['p10_unresolved_residual_pct'])} / {_fmt(phase_b['p90_unresolved_residual_pct'])} / {_fmt(phase_b['max_unresolved_residual_pct'])}**",
         f"- Closure error % for tolerance-accepted points median / P90 / max: **{_fmt(phase_b['median_closure_error_pct'])} / {_fmt(phase_b['p90_closure_error_pct'])} / {_fmt(phase_b['max_closure_error_pct'])}**",
         f"- Tire + Brake/Hub accepted coverage: **{phase_b['tire_plus_brake_or_hub_pct']:.3f}%**",
-        f"- Axle accepted: **{phase_b['axle_accepted']}** (overlap protection retained)", "",
-        "## Scale-up decision", "",
-        f"`{summary['decision']}`", "",
-        f"Measured Tire + Brake/Hub coverage is **{phase_b['tire_plus_brake_or_hub_pct']:.3f}%**, below the explicit 20% stop threshold.", "",
+        f"- Axle accepted: **{phase_b['axle_accepted']}** (overlap protection retained)",
+        "",
+        "## Scale-up decision",
+        "",
+        f"`{summary['decision']}`",
+        "",
+        f"Measured Tire + Brake/Hub coverage is **{phase_b['tire_plus_brake_or_hub_pct']:.3f}%**, below the explicit 20% stop threshold.",
+        "",
         "No 7,429-VDE scale-up was executed. RollingMinor and all core estimator outputs remain authoritative and unchanged.",
     ]
     return "\n".join(lines) + "\n"

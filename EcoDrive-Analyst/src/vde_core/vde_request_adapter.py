@@ -108,7 +108,9 @@ _IMPORT_PLACEHOLDER_TYPES = {
 }
 
 
-def _normalize_issue(issue: dict | None, *, scope: str | None = None, column_id: str | None = None, domain: str | None = None) -> dict:
+def _normalize_issue(
+    issue: dict | None, *, scope: str | None = None, column_id: str | None = None, domain: str | None = None
+) -> dict:
     payload = deepcopy(dict(issue or {}))
     payload.setdefault("severity", "review")
     if scope:
@@ -191,7 +193,7 @@ def _build_domain_proposal(proposal: dict, domain_request: dict) -> dict | None:
     proposal_type = str(domain_request.get("proposal_type") or "").strip().upper()
     normalized = dict(domain_request.get("normalized_proposal") or {})
     selection_mode = str(domain_request.get("selection_mode") or normalized.get("selection_mode") or "").strip()
-    normalized_selection_mode = selection_mode.replace("_", " ").strip().lower()
+    _ = selection_mode.replace("_", " ").strip().lower()
     if not proposal_type and not is_blank(raw_type):
         proposal_type = _IMPORT_PLACEHOLDER_TYPES.get(normalize_domain(domain_request.get("domain")), "IMPORTED_REVIEW")
     if not proposal_type:
@@ -227,7 +229,10 @@ def _build_domain_proposal(proposal: dict, domain_request: dict) -> dict | None:
     status = "Draft"
     if domain_request.get("has_internal_equivalent") is False:
         status = "Review"
-    if any(str(item.get("severity") or "").strip().lower() in {"error", "review"} for item in list(domain_request.get("issues") or [])):
+    if any(
+        str(item.get("severity") or "").strip().lower() in {"error", "review"}
+        for item in list(domain_request.get("issues") or [])
+    ):
         status = "Review"
 
     if proposal_type in _INTERNAL_ONLY_PROPOSAL_TYPES.get(domain_key, set()):
@@ -253,7 +258,10 @@ def build_v21_request_import_summary(draft: dict, adapted_state: dict | None = N
     issues.extend(_normalize_issue(item, scope="workbook") for item in list(draft.get("issues") or []))
     for proposal in proposals:
         proposal_id = str(proposal.get("proposal_id") or "")
-        issues.extend(_normalize_issue(item, scope="proposal", column_id=proposal_id) for item in list(proposal.get("issues") or []))
+        issues.extend(
+            _normalize_issue(item, scope="proposal", column_id=proposal_id)
+            for item in list(proposal.get("issues") or [])
+        )
         for domain_key, domain_request in dict(proposal.get("domain_requests") or {}).items():
             issues.extend(
                 _normalize_issue(item, scope="domain", column_id=proposal_id, domain=domain_key)
@@ -271,7 +279,9 @@ def build_v21_request_import_summary(draft: dict, adapted_state: dict | None = N
                     "label": str(scenario.get("label") or ""),
                 }
             )
-    baseline_correction_count = sum(1 for value in dict(draft.get("baseline_corrections") or {}).values() if not is_blank(value))
+    baseline_correction_count = sum(
+        1 for value in dict(draft.get("baseline_corrections") or {}).values() if not is_blank(value)
+    )
     return {
         "schema_version": draft.get("schema_version"),
         "template_version": draft.get("template_version"),
@@ -309,7 +319,9 @@ def build_v21_workbook_state_from_request_draft(draft: dict, current_state: dict
     baseline_printed = deepcopy(dict(draft.get("baseline_printed") or {}))
     baseline_corrections = deepcopy(dict(draft.get("baseline_corrections") or {}))
     effective_baseline = deepcopy(dict(draft.get("effective_baseline") or {}))
-    baseline_source_type = str(draft.get("baseline_source_type") or effective_baseline.get("baseline_source_type") or "").strip().upper()
+    baseline_source_type = (
+        str(draft.get("baseline_source_type") or effective_baseline.get("baseline_source_type") or "").strip().upper()
+    )
     metadata = deepcopy(dict(current_state.get("metadata") or {}))
     metadata["display_units"] = str(metadata.get("display_units") or "Metric")
 
@@ -324,7 +336,9 @@ def build_v21_workbook_state_from_request_draft(draft: dict, current_state: dict
     elif baseline_source_type == "EXISTING_VDE":
         baseline_line_source = "Existing VDE DB"
     else:
-        baseline_line_source = "Existing VDE DB" if not is_blank(metadata.get("selected_baseline_vde_id")) else "New test ABC_TOTAL"
+        baseline_line_source = (
+            "Existing VDE DB" if not is_blank(metadata.get("selected_baseline_vde_id")) else "New test ABC_TOTAL"
+        )
     baseline_direct: dict[str, object] = {}
     for field_key, target_key in _BASELINE_DIRECT_FIELDS.items():
         value = effective_baseline.get(field_key)
@@ -337,7 +351,9 @@ def build_v21_workbook_state_from_request_draft(draft: dict, current_state: dict
         "label": "Baseline",
         "walk_from": None,
         "line_source": baseline_line_source,
-        "selected_vde_id": metadata.get("selected_baseline_vde_id") if baseline_line_source == "Existing VDE DB" else None,
+        "selected_vde_id": metadata.get("selected_baseline_vde_id")
+        if baseline_line_source == "Existing VDE DB"
+        else None,
         "direct": baseline_direct,
         "printed_overrides": {},
         "baseline_overrides": {},
@@ -347,7 +363,16 @@ def build_v21_workbook_state_from_request_draft(draft: dict, current_state: dict
         if is_blank(value):
             continue
         target_key = _BASELINE_DIRECT_FIELDS.get(field_key)
-        if target_key is None and field_key not in {"selected_baseline_vde_id", "legislation", "make", "model", "year", "cycle_name", "notes", "abc_total_source_ui"}:
+        if target_key is None and field_key not in {
+            "selected_baseline_vde_id",
+            "legislation",
+            "make",
+            "model",
+            "year",
+            "cycle_name",
+            "notes",
+            "abc_total_source_ui",
+        }:
             target_key = field_key
         if target_key:
             baseline_column["printed_overrides"].setdefault("__global__", {})[target_key] = value
@@ -385,7 +410,9 @@ def build_v21_workbook_state_from_request_draft(draft: dict, current_state: dict
             "domains": {},
         }
         column_proposals: dict[str, dict] = {}
-        column_issues = [_normalize_issue(item, scope="proposal", column_id=column_id) for item in list(proposal.get("issues") or [])]
+        column_issues = [
+            _normalize_issue(item, scope="proposal", column_id=column_id) for item in list(proposal.get("issues") or [])
+        ]
         all_issues.extend(column_issues)
 
         for domain_key in _PROPOSAL_DOMAINS:
@@ -443,7 +470,9 @@ def build_v21_workbook_state_from_request_draft(draft: dict, current_state: dict
         "preview_cache": {},
         "save_target": scenarios[-1]["key"] if scenarios else "baseline",
         "audit_target": scenarios[-1]["key"] if scenarios else "baseline",
-        "proposal_target": next((scenario["key"] for scenario in scenarios if str(scenario.get("role") or "") == "walked"), "baseline"),
+        "proposal_target": next(
+            (scenario["key"] for scenario in scenarios if str(scenario.get("role") or "") == "walked"), "baseline"
+        ),
         "baseline_override_enabled": any(
             not is_blank(value)
             for target_bucket in dict(baseline_column.get("baseline_overrides") or {}).values()

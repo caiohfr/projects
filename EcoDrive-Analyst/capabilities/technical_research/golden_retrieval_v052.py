@@ -1,4 +1,5 @@
 """Deterministic search planning helpers for the v0.5.2 golden benchmark."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,21 +8,88 @@ from statistics import median
 from typing import Any, Iterable, Mapping, Sequence
 from urllib.parse import urlsplit
 
-from .cross_oem_v05 import present, transmission_architecture
+from .cross_oem_v05 import present
 from .cross_oem_v051 import ARCHITECTURE_VALUES, normalize_architecture
 
 
 GOLDEN_CASE_CONFIG: tuple[dict[str, Any], ...] = (
-    {"golden_case_id": "G052-01", "sample_id": "V05-005", "model_alias": "GT", "official_hint": "media.ford.com", "expected_useful_fields": "transmission_family;transmission_architecture;gear_ratios;physical_final_drive", "diagnostic_notes": "Ford GT DCT technical identity and ratios/FDR."},
-    {"golden_case_id": "G052-02", "sample_id": "V05-010", "model_alias": "Aviator Grand Touring", "official_hint": "lincoln.com", "gap_hint": "media.ford.com", "expected_useful_fields": "transmission_architecture;physical_final_drive;tire_general", "diagnostic_notes": "PHEV source row; search official Grand Touring name."},
-    {"golden_case_id": "G052-03", "sample_id": "V05-015", "model_alias": "CT4-V", "official_hint": "cadillac.com", "expected_useful_fields": "transmission_architecture;transmission_family;tire_general", "diagnostic_notes": "Manual source identity may conflict with CT4-V versus Blackwing naming."},
-    {"golden_case_id": "G052-04", "sample_id": "V05-023", "model_alias": "GX 550", "expected_useful_fields": "transmission_architecture;transmission_marketing_description;physical_final_drive", "diagnostic_notes": "Official 10-speed Direct Shift evidence expected."},
-    {"golden_case_id": "G052-05", "sample_id": "V05-027", "model_alias": "4Runner", "expected_useful_fields": "transmission_architecture;physical_final_drive;tire_general", "diagnostic_notes": "Official 8-speed and drivetrain specifications; adjacent MY permitted."},
-    {"golden_case_id": "G052-06", "sample_id": "V05-035", "model_alias": "AMG CLA 35", "official_hint": "mbusa.com", "expected_useful_fields": "transmission_architecture;cd;tire_general", "diagnostic_notes": "Official DCT plus aero/tire specifications."},
-    {"golden_case_id": "G052-07", "sample_id": "V05-038", "model_alias": "CLA 250+", "official_hint": "media.mercedes-benz.com", "expected_useful_fields": "transmission_architecture;reduction_rear;cd", "diagnostic_notes": "EV gearbox/reduction and aero; wheel suffix omitted only from search phrase."},
-    {"golden_case_id": "G052-08", "sample_id": "V05-042", "model_alias": "G70", "expected_useful_fields": "transmission_architecture;transmission_marketing_description;tire_general", "diagnostic_notes": "Follow official technical/specification link when exposed."},
-    {"golden_case_id": "G052-09", "sample_id": "V05-046", "model_alias": "Elantra N", "expected_useful_fields": "transmission_architecture;transmission_marketing_description;tire_general", "diagnostic_notes": "Application-specific DCT/manual variant must remain explicit."},
-    {"golden_case_id": "G052-10", "sample_id": "V05-050", "model_alias": "Carnival Hybrid", "official_model_alias": "Carnival HEV", "expected_useful_fields": "transmission_architecture;gear_ratios;physical_final_drive;tire_general", "diagnostic_notes": "Rich official technical page expected."},
+    {
+        "golden_case_id": "G052-01",
+        "sample_id": "V05-005",
+        "model_alias": "GT",
+        "official_hint": "media.ford.com",
+        "expected_useful_fields": "transmission_family;transmission_architecture;gear_ratios;physical_final_drive",
+        "diagnostic_notes": "Ford GT DCT technical identity and ratios/FDR.",
+    },
+    {
+        "golden_case_id": "G052-02",
+        "sample_id": "V05-010",
+        "model_alias": "Aviator Grand Touring",
+        "official_hint": "lincoln.com",
+        "gap_hint": "media.ford.com",
+        "expected_useful_fields": "transmission_architecture;physical_final_drive;tire_general",
+        "diagnostic_notes": "PHEV source row; search official Grand Touring name.",
+    },
+    {
+        "golden_case_id": "G052-03",
+        "sample_id": "V05-015",
+        "model_alias": "CT4-V",
+        "official_hint": "cadillac.com",
+        "expected_useful_fields": "transmission_architecture;transmission_family;tire_general",
+        "diagnostic_notes": "Manual source identity may conflict with CT4-V versus Blackwing naming.",
+    },
+    {
+        "golden_case_id": "G052-04",
+        "sample_id": "V05-023",
+        "model_alias": "GX 550",
+        "expected_useful_fields": "transmission_architecture;transmission_marketing_description;physical_final_drive",
+        "diagnostic_notes": "Official 10-speed Direct Shift evidence expected.",
+    },
+    {
+        "golden_case_id": "G052-05",
+        "sample_id": "V05-027",
+        "model_alias": "4Runner",
+        "expected_useful_fields": "transmission_architecture;physical_final_drive;tire_general",
+        "diagnostic_notes": "Official 8-speed and drivetrain specifications; adjacent MY permitted.",
+    },
+    {
+        "golden_case_id": "G052-06",
+        "sample_id": "V05-035",
+        "model_alias": "AMG CLA 35",
+        "official_hint": "mbusa.com",
+        "expected_useful_fields": "transmission_architecture;cd;tire_general",
+        "diagnostic_notes": "Official DCT plus aero/tire specifications.",
+    },
+    {
+        "golden_case_id": "G052-07",
+        "sample_id": "V05-038",
+        "model_alias": "CLA 250+",
+        "official_hint": "media.mercedes-benz.com",
+        "expected_useful_fields": "transmission_architecture;reduction_rear;cd",
+        "diagnostic_notes": "EV gearbox/reduction and aero; wheel suffix omitted only from search phrase.",
+    },
+    {
+        "golden_case_id": "G052-08",
+        "sample_id": "V05-042",
+        "model_alias": "G70",
+        "expected_useful_fields": "transmission_architecture;transmission_marketing_description;tire_general",
+        "diagnostic_notes": "Follow official technical/specification link when exposed.",
+    },
+    {
+        "golden_case_id": "G052-09",
+        "sample_id": "V05-046",
+        "model_alias": "Elantra N",
+        "expected_useful_fields": "transmission_architecture;transmission_marketing_description;tire_general",
+        "diagnostic_notes": "Application-specific DCT/manual variant must remain explicit.",
+    },
+    {
+        "golden_case_id": "G052-10",
+        "sample_id": "V05-050",
+        "model_alias": "Carnival Hybrid",
+        "official_model_alias": "Carnival HEV",
+        "expected_useful_fields": "transmission_architecture;gear_ratios;physical_final_drive;tire_general",
+        "diagnostic_notes": "Rich official technical page expected.",
+    },
 )
 
 OEM_SOURCE_HINTS: dict[str, tuple[str, ...]] = {
@@ -110,7 +178,11 @@ def normalize_search_identity(row: Mapping[str, Any], *, model_alias: str | None
 def primary_queries(row: Mapping[str, Any], identity: str) -> tuple[PlannedQuery, ...]:
     make = str(row.get("make") or "").upper()
     hint = str(row.get("official_hint") or "") or OEM_SOURCE_HINTS.get(make, ("",))[0]
-    official_identity = normalize_search_identity(row, model_alias=str(row.get("official_model_alias") or "")) if row.get("official_model_alias") else identity
+    official_identity = (
+        normalize_search_identity(row, model_alias=str(row.get("official_model_alias") or ""))
+        if row.get("official_model_alias")
+        else identity
+    )
     official = f'site:{hint} "{official_identity}" transmission' if hint else f'"{official_identity}" transmission'
     return (
         PlannedQuery("VEHICLE_SPECS", f'"{identity}" specifications', 1, "PRIMARY_SPECIFICATION_DISCOVERY"),
@@ -134,9 +206,7 @@ def missing_high_value_fields(found_fields: Iterable[str]) -> frozenset[str]:
     return frozenset(targets - found)
 
 
-def gap_queries(
-    row: Mapping[str, Any], identity: str, found_fields: Iterable[str]
-) -> tuple[PlannedQuery, ...]:
+def gap_queries(row: Mapping[str, Any], identity: str, found_fields: Iterable[str]) -> tuple[PlannedQuery, ...]:
     missing = missing_high_value_fields(found_fields)
     result: list[PlannedQuery] = []
     transmission_missing = missing & {
@@ -159,7 +229,9 @@ def gap_queries(
             phrase = "PHEV transmission final drive"
         hint = str(row.get("gap_hint") or "")
         query = f'site:{hint} "{query_identity}" {phrase}' if hint else f'"{query_identity}" {phrase}'
-        result.append(PlannedQuery("POWERTRAIN", query, 2, "MISSING_POWERTRAIN_FIELDS:" + ";".join(sorted(transmission_missing))))
+        result.append(
+            PlannedQuery("POWERTRAIN", query, 2, "MISSING_POWERTRAIN_FIELDS:" + ";".join(sorted(transmission_missing)))
+        )
     specs_missing = missing & {"cd", "frontal_area_m2", "tire_general"}
     if specs_missing:
         phrase = " ".join(
@@ -172,7 +244,14 @@ def gap_queries(
             if field in specs_missing
         )
         query_identity = identity.replace("+", " Plus")
-        result.append(PlannedQuery("VEHICLE_SPECS", f'"{query_identity}" {phrase}', 2, "MISSING_VEHICLE_SPEC_FIELDS:" + ";".join(sorted(specs_missing))))
+        result.append(
+            PlannedQuery(
+                "VEHICLE_SPECS",
+                f'"{query_identity}" {phrase}',
+                2,
+                "MISSING_VEHICLE_SPEC_FIELDS:" + ";".join(sorted(specs_missing)),
+            )
+        )
     return tuple(result)
 
 
@@ -189,14 +268,15 @@ def source_is_trusted_secondary(url: str) -> bool:
 def source_discovery_priority(source: Any, *, make: Any) -> tuple[int, int, int, str]:
     combined = f"{source.title} {source.url} {source.document_type}".lower()
     official = source_is_official(source.url, make)
-    technical = any(token in combined for token in ("technical", "specification", "specifications", ".pdf", "spec sheet", "data sheet"))
+    technical = any(
+        token in combined
+        for token in ("technical", "specification", "specifications", ".pdf", "spec sheet", "data sheet")
+    )
     rank = int(source.metadata.get("search_rank", 999))
     return (0 if official else 1, 0 if technical else 1, rank, source.url)
 
 
-def source_richness(
-    fields: Iterable[str], *, official: bool, technical_document: bool
-) -> int:
+def source_richness(fields: Iterable[str], *, official: bool, technical_document: bool) -> int:
     unique = set(fields) & USEFUL_FIELDS
     weights = {
         "transmission_code": 4,

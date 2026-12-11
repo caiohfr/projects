@@ -237,8 +237,7 @@ class VehicleDemandProfile:
         for name, series in required.items():
             if len(series) != n:
                 raise ValueError(
-                    f"VehicleDemandProfile field '{name}' has length {len(series)}, "
-                    f"expected {n} (time_s length)."
+                    f"VehicleDemandProfile field '{name}' has length {len(series)}, expected {n} (time_s length)."
                 )
         optional = {
             "known_rolling_force_N": self.known_rolling_force_N,
@@ -248,8 +247,7 @@ class VehicleDemandProfile:
         for name, series in optional.items():
             if series is not None and len(series) != n:
                 raise ValueError(
-                    f"VehicleDemandProfile field '{name}' has length {len(series)}, "
-                    f"expected {n} (time_s length)."
+                    f"VehicleDemandProfile field '{name}' has length {len(series)}, expected {n} (time_s length)."
                 )
 
 

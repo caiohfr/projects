@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 from typing import Iterator, Sequence
 
@@ -28,9 +29,12 @@ LOCK_PROFILES = {
 }
 FAST_TESTS = (
     "tests/test_dev_cli_16d.py",
+    "tests/test_dev_cli_16e.py",
     "tests/test_dependency_management_16c.py",
     "tests/test_ml_artifact_integrity_16c.py",
+    "tests/test_ml_artifact_safety_16e.py",
     "tests/test_packaging_16b.py",
+    "tests/test_quality_gate_16e.py",
 )
 RUFF_TARGETS = (
     "app.py",
@@ -55,7 +59,9 @@ LOCK_CONSTRAINTS = (
 
 
 class DevError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, exit_code: int = 1):
+        super().__init__(message)
+        self.exit_code = int(exit_code)
 
 
 def _print_command(command: Sequence[str]) -> None:
@@ -72,7 +78,10 @@ def run_command(
     _print_command(normalized)
     completed = subprocess.run(normalized, cwd=ROOT, env=env, check=False)
     if check and completed.returncode:
-        raise DevError(f"Command failed with exit code {completed.returncode}: {normalized[0]}")
+        raise DevError(
+            f"Command failed with exit code {completed.returncode}: {normalized[0]}",
+            exit_code=completed.returncode,
+        )
     return completed.returncode
 
 
@@ -80,13 +89,29 @@ def _venv_python(venv: Path) -> Path:
     candidates = (venv / "Scripts" / "python.exe", venv / "bin" / "python")
     for candidate in candidates:
         if candidate.is_file():
-            return candidate.resolve()
+            # Preserve the venv invocation path.  On POSIX this is commonly a
+            # symlink to the global interpreter; resolving it would make later
+            # commands bypass the selected environment.
+            return candidate.absolute()
     raise DevError(f"No Python interpreter found in virtual environment: {venv}")
+
+
+def _require_venv_membership(python: Path, venv: Path) -> None:
+    try:
+        python.absolute().relative_to(venv.absolute())
+    except ValueError as exc:
+        raise DevError(f"Selected interpreter is outside the requested virtual environment: {python}") from exc
+    details = _python_details(python)
+    if not details["is_venv"] or Path(str(details["prefix"])).resolve() != venv.resolve():
+        raise DevError(f"Selected interpreter does not report membership in the requested virtual environment: {venv}")
 
 
 def selected_python(args: argparse.Namespace, *, require_venv: bool = False) -> Path:
     if args.venv is not None:
-        return _venv_python(args.venv.expanduser().resolve())
+        venv = args.venv.expanduser().resolve()
+        python = _venv_python(venv)
+        _require_venv_membership(python, venv)
+        return python
     if require_venv:
         raise DevError("This command requires an explicit --venv PATH.")
     if args.python is not None:
@@ -102,23 +127,28 @@ def _require_supported_runtime(python: Path) -> None:
         [
             str(python),
             "-c",
-            "import platform,sys; print(platform.python_version()); raise SystemExit(sys.version_info[:2] != (3, 11))",
+            "import json,platform,struct,sys; "
+            "print(json.dumps({'version': platform.python_version(), "
+            "'implementation': platform.python_implementation(), 'bits': struct.calcsize('P') * 8})); "
+            "raise SystemExit(not (sys.version_info[:2] == (3, 11) "
+            "and platform.python_implementation() == 'CPython' and struct.calcsize('P') * 8 == 64))",
         ],
         cwd=ROOT,
         check=False,
         capture_output=True,
         text=True,
     )
-    version = probe.stdout.strip() or "unknown"
+    details = probe.stdout.strip() or "unknown"
     if probe.returncode:
-        raise DevError(f"EcoDrive requires CPython 3.11; selected interpreter reports {version}.")
+        raise DevError(f"EcoDrive requires 64-bit CPython 3.11; selected interpreter reports {details}.")
 
 
 def _python_details(python: Path) -> dict[str, object]:
     source = (
         "import json,platform,sys; "
         "print(json.dumps({'version': platform.python_version(), 'implementation': platform.python_implementation(), "
-        "'prefix': sys.prefix, 'base_prefix': sys.base_prefix, 'is_venv': sys.prefix != sys.base_prefix}))"
+        "'executable': sys.executable, 'prefix': sys.prefix, 'base_prefix': sys.base_prefix, "
+        "'is_venv': sys.prefix != sys.base_prefix}))"
     )
     probe = subprocess.run(
         [str(python), "-c", source],
@@ -151,10 +181,14 @@ def _strip_separator(extra: Sequence[str]) -> list[str]:
 def isolated_database(python: Path) -> Iterator[dict[str, str]]:
     with tempfile.TemporaryDirectory(prefix="ecodrive-dev-qa-") as temp_dir:
         database = Path(temp_dir) / "synthetic-qa.db"
-        run_command([python, ROOT / "scripts" / "create_qa_mock_dbs.py", "--output", database])
         env = os.environ.copy()
         env["ECO_DRIVE_DB_PATH"] = str(database)
+        env["ECO_DRIVE_QA_DB_PATH"] = str(database)
         env["ECODRIVE_QA_MODE"] = "1"
+        run_command(
+            [python, ROOT / "scripts" / "create_qa_mock_dbs.py", "--output", database],
+            env=env,
+        )
         print(f"Synthetic QA database: {database}")
         yield env
 
@@ -173,6 +207,7 @@ def command_setup(args: argparse.Namespace) -> int:
         print(f"Creating virtual environment: {venv}")
         run_command([bootstrap, "-m", "venv", venv])
         python = _venv_python(venv)
+    _require_venv_membership(python, venv)
     _require_supported_runtime(python)
     run_command([python, "-m", "pip", "install", "--require-hashes", "-r", FULL_LOCK])
     run_command([python, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "-e", ALL_EXTRAS])
@@ -342,12 +377,25 @@ def command_lock(args: argparse.Namespace) -> int:
 def command_clean(args: argparse.Namespace) -> int:
     for name in args.targets:
         target = CLEAN_TARGETS[name]
+        absolute = target.absolute()
         resolved = target.resolve()
-        if resolved.parent != ROOT.resolve():
+        if not absolute.parent.exists() or not os.path.samefile(absolute.parent, ROOT.resolve()):
             raise DevError(f"Refusing unsafe clean target outside the project root: {resolved}")
         if not resolved.exists():
             print(f"Already absent: {resolved}")
             continue
+        attributes = int(getattr(absolute.lstat(), "st_file_attributes", 0))
+        if absolute.is_symlink() or attributes & 0x400:
+            raise DevError(f"Refusing redirected clean target: {resolved}")
+        relative = resolved.relative_to(ROOT.resolve())
+        tracked = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "--", relative.as_posix()],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if tracked.stdout.strip():
+            raise DevError(f"Refusing to remove tracked content below clean target: {relative}")
         if resolved.is_dir():
             shutil.rmtree(resolved)
         else:
@@ -381,6 +429,136 @@ def command_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def _dependency_pin_command(python: Path) -> list[str | Path]:
+    return [
+        python,
+        ROOT / "scripts" / "verify_dependency_profile.py",
+        "--profile",
+        "dev",
+        "--lock",
+        FULL_LOCK,
+        "--include",
+        "app",
+        "--include",
+        "ml",
+        "--include",
+        "research",
+        "--include",
+        "etl",
+    ]
+
+
+def _mandatory_test_command(python: Path, node_id: str) -> list[str | Path]:
+    module_path, separator, function_name = node_id.partition("::")
+    if not separator or not module_path.endswith(".py") or not function_name.isidentifier():
+        raise DevError(f"Invalid mandatory test node ID: {node_id}")
+    module_name = module_path[:-3].replace("/", ".").replace("\\", ".")
+    source = (
+        f"from {module_name} import {function_name} as mandatory_test; "
+        "mandatory_test(); print('MANDATORY_TEST_EXECUTED=YES')"
+    )
+    return [python, "-c", source]
+
+
+def _git_commit() -> str:
+    completed = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    commit = completed.stdout.strip()
+    return commit if completed.returncode == 0 and commit else "UNKNOWN"
+
+
+def _gate_result(name: str, commands: Sequence[Sequence[str | Path]]) -> dict[str, object]:
+    return {
+        "name": name,
+        "status": "NOT_RUN",
+        "duration_seconds": 0.0,
+        "commands": [[str(part) for part in command] for command in commands],
+        "exit_code": None,
+    }
+
+
+def _execute_gate(result: dict[str, object], *, env: dict[str, str] | None = None) -> int:
+    started = time.perf_counter()
+    exit_code = 0
+    try:
+        for command in result["commands"]:
+            exit_code = run_command(command, env=env, check=False)
+            if exit_code:
+                break
+    except Exception as exc:
+        print(f"Gate {result['name']} failed before completion: {exc}", file=sys.stderr)
+        exit_code = exc.exit_code if isinstance(exc, DevError) else 1
+    result["duration_seconds"] = round(time.perf_counter() - started, 3)
+    result["exit_code"] = int(exit_code)
+    result["status"] = "PASS" if exit_code == 0 else "FAIL"
+    return int(exit_code)
+
+
+def command_quality_gate(args: argparse.Namespace) -> int:
+    python = selected_python(args, require_venv=True)
+    summary_path = args.summary.expanduser().resolve()
+    runtime_probe = (
+        "import platform,struct,sys; "
+        "raise SystemExit(not (sys.version_info[:2] == (3,11) and "
+        "platform.python_implementation() == 'CPython' and struct.calcsize('P') * 8 == 64))"
+    )
+    ml_reference = "tests/test_ml_artifact_integrity_16c.py::test_committed_artifact_hash_load_and_reference_inference"
+
+    with tempfile.TemporaryDirectory(prefix="ecodrive-quality-build-") as build_temp:
+        build_output = Path(build_temp) / "dist"
+        gates = [
+            _gate_result("supported_runtime", ([python, "-c", runtime_probe],)),
+            _gate_result(
+                "dependency_integrity",
+                ([python, "-m", "pip", "check"], _dependency_pin_command(python)),
+            ),
+            _gate_result("ruff_lint", ([python, "-m", "ruff", "check", *RUFF_TARGETS],)),
+            _gate_result("ruff_format", ([python, "-m", "ruff", "format", "--check", *RUFF_TARGETS],)),
+            _gate_result("full_regression", ([python, "-m", "pytest", "tests", "-q", "--tb=short"],)),
+            _gate_result("canonical_ml_reference", (_mandatory_test_command(python, ml_reference),)),
+            _gate_result(
+                "distribution_build",
+                ([python, "-m", "build", "--no-isolation", "--outdir", build_output],),
+            ),
+            _gate_result(
+                "distribution_inspection",
+                ([python, ROOT / "scripts" / "inspect_distribution_artifacts.py", build_output],),
+            ),
+        ]
+
+        first_failure = 0
+        isolated_env: dict[str, str] | None = None
+        try:
+            for result in gates:
+                if first_failure:
+                    continue
+                print(f"\n== quality-gate: {result['name']} ==", flush=True)
+                if result["name"] == "full_regression":
+                    with isolated_database(python) as isolated_env:
+                        first_failure = _execute_gate(result, env=isolated_env)
+                else:
+                    first_failure = _execute_gate(result)
+        finally:
+            summary = {
+                "schema_version": 2,
+                "overall_status": "PASS" if not first_failure and all(g["status"] == "PASS" for g in gates) else "FAIL",
+                "project_root": str(ROOT),
+                "interpreter": str(python),
+                "commit_sha": _git_commit(),
+                "gates": gates,
+            }
+            summary_path.parent.mkdir(parents=True, exist_ok=True)
+            summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            print(f"Quality-gate summary: {summary_path}")
+
+    return first_failure or (0 if summary["overall_status"] == "PASS" else 1)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="dev.py",
@@ -410,6 +588,13 @@ def build_parser() -> argparse.ArgumentParser:
     lock = subparsers.add_parser("lock", help="Explicitly regenerate selected Windows lock files.")
     lock.add_argument("--profile", choices=(*LOCK_PROFILES, "all"), default="all")
     subparsers.add_parser("verify", help="Run the documented stop-on-failure developer verification sequence.")
+    quality_gate = subparsers.add_parser("quality-gate", help="Run all mandatory release-candidate quality gates.")
+    quality_gate.add_argument(
+        "--summary",
+        type=Path,
+        default=ROOT / "artifacts" / "quality-gate-summary.json",
+        help="Machine-readable JSON result path.",
+    )
     clean = subparsers.add_parser("clean", help="Remove only selected allowlisted generated outputs.")
     clean.add_argument("targets", nargs="+", choices=tuple(CLEAN_TARGETS))
     subparsers.add_parser("help", help="Show this command reference.")
@@ -429,6 +614,7 @@ COMMANDS = {
     "verify-ml": command_verify_ml,
     "lock": command_lock,
     "verify": command_verify,
+    "quality-gate": command_quality_gate,
     "clean": command_clean,
 }
 
@@ -443,7 +629,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return COMMANDS[args.command](args)
     except DevError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
-        return 1
+        return exc.exit_code
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
         return 130

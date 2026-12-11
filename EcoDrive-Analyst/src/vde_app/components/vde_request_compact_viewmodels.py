@@ -20,7 +20,12 @@ from src.vde_app.units import (
     unit_label,
 )
 from src.vde_core.cycles import load_cycle_csv
-from src.vde_core.roadload_analysis import build_cycle_power_analysis, build_roadload_curve, canonical_cycle_segments, roadload_force_N
+from src.vde_core.roadload_analysis import (
+    build_cycle_power_analysis,
+    build_roadload_curve,
+    canonical_cycle_segments,
+    roadload_force_N,
+)
 from src.vde_core.vde_request_compact_state import normalize_v22_state
 from src.vde_core.vde_request_contract import is_blank
 from src.vde_core.vde_request_preview import validation_allows_save
@@ -95,67 +100,94 @@ _BASELINE_CORRECTION_DOMAIN_BY_FIELD = {
     "parasitic_B_Npkph": "Parasitics",
     "parasitic_C_coef_Npkph2": "Parasitics",
 }
-_BASELINE_CORRECTION_FIELD_ORDER = {field_key: index for index, field_key in enumerate(_BASELINE_CORRECTION_DOMAIN_BY_FIELD)}
+_BASELINE_CORRECTION_FIELD_ORDER = {
+    field_key: index for index, field_key in enumerate(_BASELINE_CORRECTION_DOMAIN_BY_FIELD)
+}
 _PREVIEW_COMPARISON_GROUPS = (
-    ("Mass", (
-        ("mass_kg", "Curb mass", "mass_kg"),
-        ("inertia_class", "EPA ETW / TWC", "inertia_class"),
-        ("test_mass_kg", "Test mass", "test_mass_kg"),
-        ("test_mass_basis", "Test mass basis", "test_mass_basis"),
-        ("gvwr_kg", "GVWR", "gvwr_kg"),
-        ("gcwr_kg", "GCWR", "gcwr_kg"),
-        ("trailer_mass_kg", "Trailer mass", "trailer_mass_kg"),
-    )),
-    ("Aero", (
-        ("CdA", "CdA", "CdA"),
-    )),
-    ("Tire", (
-        ("rrc_N_per_kN", "RRC", "rrc_N_per_kN"),
-        ("front_pressure_psi", "Front pressure", "front_pressure_psi"),
-        ("rear_pressure_psi", "Rear pressure", "rear_pressure_psi"),
-        ("tire_code", "Tire code", "tire_code"),
-        ("tire_A_final", "Tire ABC A", "tire_A_final"),
-        ("tire_B_final", "Tire ABC B", "tire_B_final"),
-        ("tire_C_final", "Tire ABC C", "tire_C_final"),
-    )),
-    ("Transmission", (
-        ("trans_A_coef_N", "A", "trans_A_coef_N"),
-        ("trans_B_coef_Npkph", "B", "trans_B_coef_Npkph"),
-        ("trans_C_coef_Npkph2", "C", "trans_C_coef_Npkph2"),
-    )),
-    ("Brake", (
-        ("brake_A_coef_N", "A", "brake_A_coef_N"),
-        ("brake_B_Npkph", "B", "brake_B_Npkph"),
-        ("brake_C_coef_Npkph2", "C", "brake_C_coef_Npkph2"),
-        ("residual_torque_total_Nm", "Residual torque", "residual_torque_total_Nm"),
-    )),
-    ("Axle & Hubs", (
-        ("axle_hub_A", "A", "axle_hub_A"),
-        ("axle_hub_B", "B", "axle_hub_B"),
-        ("axle_hub_C", "C", "axle_hub_C"),
-    )),
-    ("Parasitics", (
-        ("parasitic_A_coef_N", "A", "parasitic_A_coef_N"),
-        ("parasitic_B_Npkph", "B", "parasitic_B_Npkph"),
-        ("parasitic_C_coef_Npkph2", "C", "parasitic_C_coef_Npkph2"),
-    )),
-    ("Trailer", (
-        ("trailer_A", "A", "trailer_A"),
-        ("trailer_B", "B", "trailer_B"),
-        ("trailer_C", "C", "trailer_C"),
-    )),
-    ("Resulting Roadload", (
-        ("abc_total_A", "ABC_TOTAL A", "A"),
-        ("abc_total_B", "ABC_TOTAL B", "B"),
-        ("abc_total_C", "ABC_TOTAL C", "C"),
-        ("abc_net_A", "ABC_NET A", "A"),
-        ("abc_net_B", "ABC_NET B", "B"),
-        ("abc_net_C", "ABC_NET C", "C"),
-    )),
-    ("VDE", (
-        ("vde_total_mj_per_km", "VDE_TOTAL", "vde_total_mj_per_km"),
-        ("vde_net_mj_per_km", "VDE_NET", "vde_net_mj_per_km"),
-    )),
+    (
+        "Mass",
+        (
+            ("mass_kg", "Curb mass", "mass_kg"),
+            ("inertia_class", "EPA ETW / TWC", "inertia_class"),
+            ("test_mass_kg", "Test mass", "test_mass_kg"),
+            ("test_mass_basis", "Test mass basis", "test_mass_basis"),
+            ("gvwr_kg", "GVWR", "gvwr_kg"),
+            ("gcwr_kg", "GCWR", "gcwr_kg"),
+            ("trailer_mass_kg", "Trailer mass", "trailer_mass_kg"),
+        ),
+    ),
+    ("Aero", (("CdA", "CdA", "CdA"),)),
+    (
+        "Tire",
+        (
+            ("rrc_N_per_kN", "RRC", "rrc_N_per_kN"),
+            ("front_pressure_psi", "Front pressure", "front_pressure_psi"),
+            ("rear_pressure_psi", "Rear pressure", "rear_pressure_psi"),
+            ("tire_code", "Tire code", "tire_code"),
+            ("tire_A_final", "Tire ABC A", "tire_A_final"),
+            ("tire_B_final", "Tire ABC B", "tire_B_final"),
+            ("tire_C_final", "Tire ABC C", "tire_C_final"),
+        ),
+    ),
+    (
+        "Transmission",
+        (
+            ("trans_A_coef_N", "A", "trans_A_coef_N"),
+            ("trans_B_coef_Npkph", "B", "trans_B_coef_Npkph"),
+            ("trans_C_coef_Npkph2", "C", "trans_C_coef_Npkph2"),
+        ),
+    ),
+    (
+        "Brake",
+        (
+            ("brake_A_coef_N", "A", "brake_A_coef_N"),
+            ("brake_B_Npkph", "B", "brake_B_Npkph"),
+            ("brake_C_coef_Npkph2", "C", "brake_C_coef_Npkph2"),
+            ("residual_torque_total_Nm", "Residual torque", "residual_torque_total_Nm"),
+        ),
+    ),
+    (
+        "Axle & Hubs",
+        (
+            ("axle_hub_A", "A", "axle_hub_A"),
+            ("axle_hub_B", "B", "axle_hub_B"),
+            ("axle_hub_C", "C", "axle_hub_C"),
+        ),
+    ),
+    (
+        "Parasitics",
+        (
+            ("parasitic_A_coef_N", "A", "parasitic_A_coef_N"),
+            ("parasitic_B_Npkph", "B", "parasitic_B_Npkph"),
+            ("parasitic_C_coef_Npkph2", "C", "parasitic_C_coef_Npkph2"),
+        ),
+    ),
+    (
+        "Trailer",
+        (
+            ("trailer_A", "A", "trailer_A"),
+            ("trailer_B", "B", "trailer_B"),
+            ("trailer_C", "C", "trailer_C"),
+        ),
+    ),
+    (
+        "Resulting Roadload",
+        (
+            ("abc_total_A", "ABC_TOTAL A", "A"),
+            ("abc_total_B", "ABC_TOTAL B", "B"),
+            ("abc_total_C", "ABC_TOTAL C", "C"),
+            ("abc_net_A", "ABC_NET A", "A"),
+            ("abc_net_B", "ABC_NET B", "B"),
+            ("abc_net_C", "ABC_NET C", "C"),
+        ),
+    ),
+    (
+        "VDE",
+        (
+            ("vde_total_mj_per_km", "VDE_TOTAL", "vde_total_mj_per_km"),
+            ("vde_net_mj_per_km", "VDE_NET", "vde_net_mj_per_km"),
+        ),
+    ),
 )
 _COMPARISON_GROUP_DOMAIN = {
     "Mass": "mass",
@@ -350,7 +382,9 @@ def build_domain_card_payload(state: dict | None, domain: str, unit_system) -> d
         "status_key": bucket,
         "status_label": _request_inputs_status_label(bucket),
         "status_tone": bucket,
-        "proposal_type_summary": " | ".join(active_modes) if active_modes else (_inactive_domain_mode_summary(proposal_summaries) or "Inherit"),
+        "proposal_type_summary": " | ".join(active_modes)
+        if active_modes
+        else (_inactive_domain_mode_summary(proposal_summaries) or "Inherit"),
         "active_proposal_count": len(active_proposals),
         "proposal_summaries": proposal_summaries,
         "walk_from_lines": walk_from_lines,
@@ -386,11 +420,15 @@ def build_preview_status_payload(state: dict | None) -> dict:
         "save_status": _save_gate_label(preview_status, validation, save),
         "fingerprint": preview.get("fingerprint") or bundle.get("fingerprint"),
         "has_bundle": bool(bundle),
-        "stale_message": "Preview is stale. Request inputs changed after this preview was generated." if preview_status == "stale" else "",
+        "stale_message": "Preview is stale. Request inputs changed after this preview was generated."
+        if preview_status == "stale"
+        else "",
         "empty_message": "No preview generated yet. Apply the required domains and run Validate & Preview.",
         "pending_rows": pending_rows,
         "incomplete_rows": incomplete_rows,
-        "baseline_correction_count": sum(1 for value in dict(baseline.get("corrections") or {}).values() if not is_blank(value)),
+        "baseline_correction_count": sum(
+            1 for value in dict(baseline.get("corrections") or {}).values() if not is_blank(value)
+        ),
     }
 
 
@@ -409,10 +447,7 @@ def build_scenario_overview_payload(state: dict | None) -> dict:
     for proposal in list(normalized.get("proposals") or []):
         proposal_id = str(proposal.get("proposal_id") or "")
         scenarios.append(_proposal_scenario_card(normalized, proposal, proposal_results_by_id.get(proposal_id)))
-    comparison_scenarios = {
-        str(item.get("id") or ""): item
-        for item in _comparison_scenarios(normalized, bundle)
-    }
+    comparison_scenarios = {str(item.get("id") or ""): item for item in _comparison_scenarios(normalized, bundle)}
     for scenario in scenarios:
         scenario_id = str(scenario.get("proposal_id") or scenario.get("id") or "")
         if scenario.get("label") == "Baseline":
@@ -443,10 +478,7 @@ def build_vde_cycle_comparison_payload(state: dict | None, unit_system) -> dict:
     rows = []
     for key in phase_keys:
         for result_kind, label in (("total", "TOTAL"), ("net", "NET")):
-            values = {
-                scenario["id"]: _scenario_cycle_value(scenario, key, result_kind)
-                for scenario in scenarios
-            }
+            values = {scenario["id"]: _scenario_cycle_value(scenario, key, result_kind) for scenario in scenarios}
             if not _comparison_row_has_values(values):
                 continue
             rows.append(
@@ -475,10 +507,7 @@ def build_engineering_comparison_payload(state: dict | None, unit_system) -> dic
     for group_label, specs in _PREVIEW_COMPARISON_GROUPS:
         rows = []
         for row_key, label, unit_field_key in specs:
-            values = {
-                scenario["id"]: _preview_scenario_raw_value(scenario, row_key)
-                for scenario in scenarios
-            }
+            values = {scenario["id"]: _preview_scenario_raw_value(scenario, row_key) for scenario in scenarios}
             if not _comparison_row_has_values(values):
                 continue
             rows.append(
@@ -733,9 +762,17 @@ def build_preview_audit_payload(state: dict | None, unit_system) -> dict:
                     "Proposal ID": str(proposal.get("proposal_id") or _UNAVAILABLE),
                     "Domain": DOMAIN_LABELS.get(domain_key, domain_key),
                     "Status": str(item.get("status") or _UNAVAILABLE),
-                    "Walk From": str(dict(proposal.get("walk_from") or {}).get("label") or dict(proposal.get("walk_from") or {}).get("column_id") or _UNAVAILABLE),
-                    "Requested": format_value_map_for_display(item.get("requested_values"), unit_system, unavailable=_UNAVAILABLE),
-                    "Resolved": format_value_map_for_display(item.get("resolved_values"), unit_system, unavailable=_UNAVAILABLE),
+                    "Walk From": str(
+                        dict(proposal.get("walk_from") or {}).get("label")
+                        or dict(proposal.get("walk_from") or {}).get("column_id")
+                        or _UNAVAILABLE
+                    ),
+                    "Requested": format_value_map_for_display(
+                        item.get("requested_values"), unit_system, unavailable=_UNAVAILABLE
+                    ),
+                    "Resolved": format_value_map_for_display(
+                        item.get("resolved_values"), unit_system, unavailable=_UNAVAILABLE
+                    ),
                     "Issues": str(len(list(item.get("issues") or []))),
                     "Source": str(item.get("source") or _UNAVAILABLE),
                 }
@@ -749,7 +786,9 @@ def build_preview_audit_payload(state: dict | None, unit_system) -> dict:
     }
 
 
-def build_baseline_candidate_status_payload(state: dict | None, selected_vde_id, *, selected_label: str | None = None) -> dict:
+def build_baseline_candidate_status_payload(
+    state: dict | None, selected_vde_id, *, selected_label: str | None = None
+) -> dict:
     normalized = normalize_v22_state(state)
     baseline = dict(normalized.get("baseline") or {})
     printed = dict(baseline.get("printed") or {})
@@ -789,22 +828,37 @@ def build_loaded_baseline_summary_payload(state: dict | None, unit_system) -> di
                 {"label": "Make", "value": _display_text_value(effective.get("make") or printed.get("make"))},
                 {"label": "Model", "value": _display_text_value(effective.get("model") or printed.get("model"))},
                 {"label": "Model Year", "value": _display_text_value(effective.get("year") or printed.get("year"))},
-                {"label": "Category", "value": _display_text_value(effective.get("category") or printed.get("category"))},
+                {
+                    "label": "Category",
+                    "value": _display_text_value(effective.get("category") or printed.get("category")),
+                },
             ],
         },
         {
             "title": "Regulation",
             "items": [
-                {"label": "Legislation", "value": _display_text_value(effective.get("legislation") or printed.get("legislation"))},
-                {"label": "Cycle", "value": _display_text_value(effective.get("cycle_name") or printed.get("cycle_name"))},
+                {
+                    "label": "Legislation",
+                    "value": _display_text_value(effective.get("legislation") or printed.get("legislation")),
+                },
+                {
+                    "label": "Cycle",
+                    "value": _display_text_value(effective.get("cycle_name") or printed.get("cycle_name")),
+                },
             ],
         },
         {
             "title": "Mass",
             "items": [
                 {"label": "Curb mass", "value": _display_field_value("mass_kg", effective.get("mass_kg"), unit_system)},
-                {"label": "EPA ETW / TWC", "value": _display_field_value("inertia_class", effective.get("inertia_class"), unit_system)},
-                {"label": "Test mass", "value": _display_field_value("test_mass_kg", effective.get("test_mass_kg"), unit_system)},
+                {
+                    "label": "EPA ETW / TWC",
+                    "value": _display_field_value("inertia_class", effective.get("inertia_class"), unit_system),
+                },
+                {
+                    "label": "Test mass",
+                    "value": _display_field_value("test_mass_kg", effective.get("test_mass_kg"), unit_system),
+                },
                 {"label": "Test mass basis", "value": _display_text_value(effective.get("test_mass_basis"))},
             ],
         },
@@ -819,8 +873,16 @@ def build_loaded_baseline_summary_payload(state: dict | None, unit_system) -> di
         {
             "title": "VDE",
             "items": [
-                {"label": "VDE_TOTAL", "value": _display_field_value("vde_total_mj_per_km", effective.get("vde_total_mj_per_km"), unit_system)},
-                {"label": "VDE_NET", "value": _display_field_value("vde_net_mj_per_km", effective.get("vde_net_mj_per_km"), unit_system)},
+                {
+                    "label": "VDE_TOTAL",
+                    "value": _display_field_value(
+                        "vde_total_mj_per_km", effective.get("vde_total_mj_per_km"), unit_system
+                    ),
+                },
+                {
+                    "label": "VDE_NET",
+                    "value": _display_field_value("vde_net_mj_per_km", effective.get("vde_net_mj_per_km"), unit_system),
+                },
             ],
         },
     ]
@@ -1171,13 +1233,11 @@ def _baseline_correction_entries_for_domain(state: dict, domain: str, unit_syste
     baseline = dict(normalized.get("baseline") or {})
     printed = dict(baseline.get("printed") or {})
     effective = dict(baseline.get("effective") or {})
-    corrections = dict(baseline.get("corrections") or {})
+    _ = dict(baseline.get("corrections") or {})
     target_label = DOMAIN_LABELS.get(domain, str(domain or "").replace("_", " ").title())
     entries = []
     field_keys = [
-        field_key
-        for field_key, label in _BASELINE_CORRECTION_DOMAIN_BY_FIELD.items()
-        if label == target_label
+        field_key for field_key, label in _BASELINE_CORRECTION_DOMAIN_BY_FIELD.items() if label == target_label
     ]
     for field_key in sorted(
         field_keys,
@@ -1255,7 +1315,9 @@ def _baseline_scenario_card(state: dict) -> dict:
         "id": "baseline",
         "label": "Baseline",
         "walk_from": _UNAVAILABLE,
-        "reference_id": f"VDE #{baseline.get('selected_vde_id')}" if baseline.get("selected_vde_id") not in (None, "") else "",
+        "reference_id": f"VDE #{baseline.get('selected_vde_id')}"
+        if baseline.get("selected_vde_id") not in (None, "")
+        else "",
         "status": "Reference",
         "changes": changed,
         "inherited": [],
@@ -1422,8 +1484,7 @@ def _comparison_scenarios(state: dict, bundle: dict) -> list[dict]:
         }
     ]
     proposal_results_by_id = {
-        str(item.get("proposal_id") or ""): dict(item)
-        for item in list(resolution.get("proposal_results") or [])
+        str(item.get("proposal_id") or ""): dict(item) for item in list(resolution.get("proposal_results") or [])
     }
     for proposal in list(normalized.get("proposals") or []):
         proposal_id = str(proposal.get("proposal_id") or "")
@@ -1498,7 +1559,9 @@ def _build_roadload_series_payload(
     speed_max_kph: int,
 ) -> dict:
     scenario_id = str(scenario.get("id") or "")
-    scenario_label = "Baseline" if scenario_id == "baseline" else str(scenario.get("label") or scenario_id or "Requested")
+    scenario_label = (
+        "Baseline" if scenario_id == "baseline" else str(scenario.get("label") or scenario_id or "Requested")
+    )
     curve = build_roadload_curve(abc, speed_min_kph=0, speed_max_kph=speed_max_kph, step_kph=1)
     speed_kph = [float(value) for value in list(curve.get("speed_kph") or [])]
     force_N = [float(value) for value in list(curve.get("force_N") or [])]
@@ -1554,14 +1617,18 @@ def _baseline_preview_raw_value(scenario: dict, row_key: str):
     if row_key == "CdA":
         return resolved.get("CdA", effective.get("cda_m2"))
     if row_key.startswith("abc_total_"):
-        return dict(resolved.get("initial_abc_total") or resolved.get("abc_total") or {}).get(row_key.rsplit("_", 1)[-1])
+        return dict(resolved.get("initial_abc_total") or resolved.get("abc_total") or {}).get(
+            row_key.rsplit("_", 1)[-1]
+        )
     if row_key.startswith("abc_net_"):
         return dict(resolved.get("abc_net") or {}).get(row_key.rsplit("_", 1)[-1])
     if row_key == "vde_total_mj_per_km":
         payload = resolved.get("vde_total") if isinstance(resolved.get("vde_total"), dict) else None
         if payload is None:
             payload = effective.get("vde_total") if isinstance(effective.get("vde_total"), dict) else None
-        return (payload or {}).get("mj_per_km", resolved.get("vde_total_mj_per_km", effective.get("vde_total_mj_per_km")))
+        return (payload or {}).get(
+            "mj_per_km", resolved.get("vde_total_mj_per_km", effective.get("vde_total_mj_per_km"))
+        )
     if row_key == "vde_net_mj_per_km":
         payload = resolved.get("vde_net") if isinstance(resolved.get("vde_net"), dict) else None
         if payload is None:
@@ -1653,7 +1720,11 @@ def _baseline_loaded_label(effective: dict, printed: dict) -> str:
     year = effective.get("year") or printed.get("year")
     legislation = str(effective.get("legislation") or printed.get("legislation") or "").strip()
     cycle = str(effective.get("cycle_name") or printed.get("cycle_name") or "").strip()
-    parts = [part for part in [make, model, f"MY{year}" if not is_blank(year) else "", legislation, cycle] if str(part).strip()]
+    parts = [
+        part
+        for part in [make, model, f"MY{year}" if not is_blank(year) else "", legislation, cycle]
+        if str(part).strip()
+    ]
     return " \u00b7 ".join(parts) if parts else _UNAVAILABLE
 
 

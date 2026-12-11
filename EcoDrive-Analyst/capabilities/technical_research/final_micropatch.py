@@ -50,21 +50,55 @@ QUERY_TEMPLATES = {
 }
 
 RESULT_FIELDS = [
-    "golden_task_id", "child_task_id", "make", "model", "claim_type",
-    "internal_attempted", "internal_status", "internal_sources_used",
-    "estimator_unlock_value", "research_disposition", "live_search_skipped_reason",
-    "query_template_id", "query_text", "search_result_count", "after_relevance_gate_count",
-    "pre_fetch_rejected_count", "sources_fetched", "accepted_evidence", "final_status",
+    "golden_task_id",
+    "child_task_id",
+    "make",
+    "model",
+    "claim_type",
+    "internal_attempted",
+    "internal_status",
+    "internal_sources_used",
+    "estimator_unlock_value",
+    "research_disposition",
+    "live_search_skipped_reason",
+    "query_template_id",
+    "query_text",
+    "search_result_count",
+    "after_relevance_gate_count",
+    "pre_fetch_rejected_count",
+    "sources_fetched",
+    "accepted_evidence",
+    "final_status",
 ]
 REJECTION_FIELDS = [
-    "golden_task_id", "child_task_id", "search_rank", "source_id", "url", "title",
-    "relevance_status", "rejection_reason", "entity_match", "claim_match",
-    "technical_document_signal", "fetch_attempted",
+    "golden_task_id",
+    "child_task_id",
+    "search_rank",
+    "source_id",
+    "url",
+    "title",
+    "relevance_status",
+    "rejection_reason",
+    "entity_match",
+    "claim_match",
+    "technical_document_signal",
+    "fetch_attempted",
 ]
 RANKING_FIELDS = [
-    "golden_task_id", "child_task_id", "search_rank", "post_gate_rank", "source_id", "url", "title",
-    "relevance_status", "rejection_reason", "source_tier", "entity_match", "claim_match",
-    "technical_document_signal", "fetch_attempted",
+    "golden_task_id",
+    "child_task_id",
+    "search_rank",
+    "post_gate_rank",
+    "source_id",
+    "url",
+    "title",
+    "relevance_status",
+    "rejection_reason",
+    "source_tier",
+    "entity_match",
+    "claim_match",
+    "technical_document_signal",
+    "fetch_attempted",
 ]
 
 
@@ -85,8 +119,11 @@ def build_query(task: dict[str, str], claim_type: str) -> tuple[str, str]:
     template_id, template = QUERY_TEMPLATES[claim_type]
     hardware = task.get("transmission_code_raw", "").strip() or task.get("engine_code_raw", "").strip()
     query = template.format(
-        years=_years(task), make=task["make"], model=task["model"],
-        drive=task.get("drive_type_raw", ""), transmission_type=task.get("transmission_type_raw", ""),
+        years=_years(task),
+        make=task["make"],
+        model=task["model"],
+        drive=task.get("drive_type_raw", ""),
+        transmission_type=task.get("transmission_type_raw", ""),
         hardware_code=hardware,
     )
     return template_id, " ".join(query.split())
@@ -104,29 +141,30 @@ def _claim_matches(claim_type: str, evidence: dict[str, Any]) -> bool:
 
 
 def resolve_internal(
-    task: dict[str, str], claim_type: str, prior_evidence: Sequence[dict[str, Any]],
+    task: dict[str, str],
+    claim_type: str,
+    prior_evidence: Sequence[dict[str, Any]],
 ) -> dict[str, Any]:
     candidates = [
-        row for row in prior_evidence
+        row
+        for row in prior_evidence
         if str(row.get("child_task_id")) == task["child_task_id"] and _claim_matches(claim_type, row)
     ]
     scoped: list[dict[str, Any]] = []
     for row in candidates:
         try:
-            covers = (
-                int(row.get("model_year_min")) <= int(task["model_year_min"])
-                and int(row.get("model_year_max")) >= int(task["model_year_max"])
-            )
+            covers = int(row.get("model_year_min")) <= int(task["model_year_min"]) and int(
+                row.get("model_year_max")
+            ) >= int(task["model_year_max"])
         except (TypeError, ValueError):
             covers = False
         confidence = str(row.get("confidence", "")).upper()
         approximate = "APPROX" in str(row.get("provenance", "")).upper()
         if covers and confidence in {"HIGH", "MEDIUM"} and not approximate:
             scoped.append(row)
-    source_ids = sorted({
-        str(row.get("source_url_or_id") or row.get("source_title") or "PHASEA_STAGING")
-        for row in candidates
-    })
+    source_ids = sorted(
+        {str(row.get("source_url_or_id") or row.get("source_title") or "PHASEA_STAGING") for row in candidates}
+    )
     if scoped:
         status = "INTERNAL_RESOLVED"
     elif candidates:
@@ -154,7 +192,11 @@ def estimator_unlock(task: dict[str, str], claim_type: str) -> tuple[str, str, s
     if claim_type == "TRANSMISSION_AXLE_BOUNDARY" and gears > 1:
         return "MEDIUM", "RESEARCH_NOW", "BOUNDARY_CAN_QUALIFY_EXISTING_MULTI_SPEED_ROUTE"
     if claim_type == "ARCHITECTURE":
-        if gears > 1 and "CONTINUOUS" not in transmission and "ELECTRIC" not in task.get("propulsion_architecture_raw", "").upper():
+        if (
+            gears > 1
+            and "CONTINUOUS" not in transmission
+            and "ELECTRIC" not in task.get("propulsion_architecture_raw", "").upper()
+        ):
             return "HIGH", "RESEARCH_NOW", "CURRENT_HYBRID_OR_CONVENTIONAL_MULTI_SPEED_ROUTE_AVAILABLE"
         if "CONVENTIONAL_MULTI_SPEED" in architecture:
             return "HIGH", "RESEARCH_NOW", "CURRENT_MULTI_SPEED_ESTIMATOR_AVAILABLE"
@@ -185,15 +227,41 @@ def source_relevance(source: SourceRecord, task: dict[str, str], claim_type: str
     technical_terms = ("technical", "specification", "service manual", "media", "press", "certification", "pdf")
     technical_score = sum(term in haystack for term in technical_terms)
     automotive_terms = (
-        "vehicle", "automotive", "car", "powertrain", "transmission", "hybrid", "transaxle",
-        "differential", "toyota", "lexus", "hyundai", "mazda", "mercedes", "epa", "nhtsa",
+        "vehicle",
+        "automotive",
+        "car",
+        "powertrain",
+        "transmission",
+        "hybrid",
+        "transaxle",
+        "differential",
+        "toyota",
+        "lexus",
+        "hyundai",
+        "mazda",
+        "mercedes",
+        "epa",
+        "nhtsa",
     )
     automotive = any(term in haystack for term in automotive_terms)
-    obvious_bad = any(term in haystack for term in (
-        "schneier", "cybersecurity", "apartment", "real estate", "ecommerce", "shopify", "vacation destination",
-    ))
+    obvious_bad = any(
+        term in haystack
+        for term in (
+            "schneier",
+            "cybersecurity",
+            "apartment",
+            "real estate",
+            "ecommerce",
+            "shopify",
+            "vacation destination",
+        )
+    )
     official_tokens = tuple(token for token in make_tokens if token not in {"benz"}) + (
-        ".gov", "epa.gov", "nhtsa.gov", "pressroom", "media.",
+        ".gov",
+        "epa.gov",
+        "nhtsa.gov",
+        "pressroom",
+        "media.",
     )
     authoritative = any(token in host for token in official_tokens)
     if obvious_bad:
@@ -236,13 +304,20 @@ def source_tier(source: SourceRecord, relevance: dict[str, Any]) -> str:
 def _rank_key(row: dict[str, Any]) -> tuple[Any, ...]:
     tier_order = {"TIER_1": 1, "TIER_2": 2, "TIER_3": 3, "TIER_4": 4, "REJECT": 9}
     return (
-        tier_order[row["source_tier"]], -int(row["entity_match"]), -int(row["claim_match"]),
-        -int(row["technical_document_signal"]), row["url"].lower(),
+        tier_order[row["source_tier"]],
+        -int(row["entity_match"]),
+        -int(row["claim_match"]),
+        -int(row["technical_document_signal"]),
+        row["url"].lower(),
     )
 
 
 def _extract_golden_claim(
-    task: dict[str, str], claim_type: str, source: SourceRecord, text: str, content_hash: str,
+    task: dict[str, str],
+    claim_type: str,
+    source: SourceRecord,
+    text: str,
+    content_hash: str,
 ) -> dict[str, Any] | None:
     lowered = text.lower()
     model_tokens = _tokens(task["model"])
@@ -261,13 +336,20 @@ def _extract_golden_claim(
         patterns = (f"{gears}-speed", f"{gears} speed", f"{gears}‑speed")
         if gears > 1 and "transmission" in lowered and any(pattern in lowered for pattern in patterns):
             return {
-                "child_task_id": task["child_task_id"], "claim_type": "TRANSMISSION_IDENTITY",
-                "application_make": task["make"], "application_model": task["model"],
-                "model_year_min": int(task["model_year_min"]), "model_year_max": int(task["model_year_max"]),
+                "child_task_id": task["child_task_id"],
+                "claim_type": "TRANSMISSION_IDENTITY",
+                "application_make": task["make"],
+                "application_model": task["model"],
+                "model_year_min": int(task["model_year_min"]),
+                "model_year_max": int(task["model_year_max"]),
                 "normalized_value": f"CONVENTIONAL_{gears}_SPEED_TRANSMISSION",
-                "confidence": "MEDIUM", "source_id": source.source_id, "source_url": source.url,
-                "source_title": source.title, "source_content_sha256": content_hash,
-                "provenance": "LIVE_RESEARCH_FETCHED_SOURCE", "validation_status": "SCOPED_FETCHED_TEXT_VALIDATED",
+                "confidence": "MEDIUM",
+                "source_id": source.source_id,
+                "source_url": source.url,
+                "source_title": source.title,
+                "source_content_sha256": content_hash,
+                "provenance": "LIVE_RESEARCH_FETCHED_SOURCE",
+                "validation_status": "SCOPED_FETCHED_TEXT_VALIDATED",
             }
     return None
 
@@ -275,7 +357,11 @@ def _extract_golden_claim(
 def _result_hash(results: list[dict[str, Any]], evidence: list[dict[str, Any]]) -> str:
     stable_results = [{key: value for key, value in row.items()} for row in results]
     stable_evidence = sorted(evidence, key=lambda row: (row["child_task_id"], row["source_id"], row["claim_type"]))
-    return hashlib.sha256(_stable_json({"results": stable_results, "evidence": stable_evidence}).encode("utf-8")).hexdigest().upper()
+    return (
+        hashlib.sha256(_stable_json({"results": stable_results, "evidence": stable_evidence}).encode("utf-8"))
+        .hexdigest()
+        .upper()
+    )
 
 
 def run_golden_validation(
@@ -308,27 +394,52 @@ def run_golden_validation(
         template_id, query = build_query(task, claim_type)
         internal = resolve_internal(task, claim_type, prior_evidence)
         unlock, disposition, unlock_reason = estimator_unlock(task, claim_type)
-        golden_tasks.append({
-            "golden_task_id": golden_id, "child_task_id": task["child_task_id"], "make": task["make"],
-            "model": task["model"], "model_year_min": task["model_year_min"], "model_year_max": task["model_year_max"],
-            "claim_type": claim_type, "query_template_id": template_id, "query_text": query,
-        })
-        unlock_rows.append({
-            "golden_task_id": golden_id, "child_task_id": task["child_task_id"], "claim_type": claim_type,
-            "estimator_unlock_value": unlock, "research_disposition": disposition, "reason_code": unlock_reason,
-        })
+        golden_tasks.append(
+            {
+                "golden_task_id": golden_id,
+                "child_task_id": task["child_task_id"],
+                "make": task["make"],
+                "model": task["model"],
+                "model_year_min": task["model_year_min"],
+                "model_year_max": task["model_year_max"],
+                "claim_type": claim_type,
+                "query_template_id": template_id,
+                "query_text": query,
+            }
+        )
+        unlock_rows.append(
+            {
+                "golden_task_id": golden_id,
+                "child_task_id": task["child_task_id"],
+                "claim_type": claim_type,
+                "estimator_unlock_value": unlock,
+                "research_disposition": disposition,
+                "reason_code": unlock_reason,
+            }
+        )
         base = {
-            "golden_task_id": golden_id, "child_task_id": task["child_task_id"], "make": task["make"],
-            "model": task["model"], "claim_type": claim_type, "internal_attempted": True,
+            "golden_task_id": golden_id,
+            "child_task_id": task["child_task_id"],
+            "make": task["make"],
+            "model": task["model"],
+            "claim_type": claim_type,
+            "internal_attempted": True,
             "internal_status": internal["internal_status"],
             "internal_sources_used": ";".join(internal["internal_sources_used"]),
-            "estimator_unlock_value": unlock, "research_disposition": disposition,
-            "query_template_id": template_id, "query_text": query,
-            "search_result_count": 0, "after_relevance_gate_count": 0,
-            "pre_fetch_rejected_count": 0, "sources_fetched": 0, "accepted_evidence": 0,
+            "estimator_unlock_value": unlock,
+            "research_disposition": disposition,
+            "query_template_id": template_id,
+            "query_text": query,
+            "search_result_count": 0,
+            "after_relevance_gate_count": 0,
+            "pre_fetch_rejected_count": 0,
+            "sources_fetched": 0,
+            "accepted_evidence": 0,
         }
         if internal["internal_status"] == "INTERNAL_RESOLVED":
-            base.update({"live_search_skipped_reason": "INTERNAL_CLAIM_ALREADY_RESOLVED", "final_status": "RESOLVED_EXACT"})
+            base.update(
+                {"live_search_skipped_reason": "INTERNAL_CLAIM_ALREADY_RESOLVED", "final_status": "RESOLVED_EXACT"}
+            )
             results.append(base)
             continue
         if disposition != "RESEARCH_NOW":
@@ -352,9 +463,16 @@ def run_golden_validation(
             relevance = source_relevance(source, task, claim_type)
             tier = source_tier(source, relevance)
             audit = {
-                "golden_task_id": golden_id, "child_task_id": task["child_task_id"], "search_rank": search_rank,
-                "post_gate_rank": "", "source_id": source.source_id, "url": source.url, "title": source.title,
-                **relevance, "source_tier": tier, "fetch_attempted": False,
+                "golden_task_id": golden_id,
+                "child_task_id": task["child_task_id"],
+                "search_rank": search_rank,
+                "post_gate_rank": "",
+                "source_id": source.source_id,
+                "url": source.url,
+                "title": source.title,
+                **relevance,
+                "source_tier": tier,
+                "fetch_attempted": False,
             }
             rankings.append(audit)
             if relevance["relevance_status"] == "ELIGIBLE":
@@ -377,11 +495,20 @@ def run_golden_validation(
                 try:
                     fetched = fetcher.fetch(source)
                     document = {
-                        "status": "OK", "content": fetched.content, "content_hash": fetched.content_hash,
-                        "content_type": fetched.content_type, "source_id": source.source_id,
+                        "status": "OK",
+                        "content": fetched.content,
+                        "content_hash": fetched.content_hash,
+                        "content_type": fetched.content_type,
+                        "source_id": source.source_id,
                     }
                 except Exception as exc:
-                    document = {"status": "ERROR", "content": "", "content_hash": "", "error": type(exc).__name__, "source_id": source.source_id}
+                    document = {
+                        "status": "ERROR",
+                        "content": "",
+                        "content_hash": "",
+                        "error": type(exc).__name__,
+                        "source_id": source.source_id,
+                    }
                 cache.put("fetch", fetch_key, document)
             base["sources_fetched"] += 1
             if document["status"] == "OK":
@@ -391,9 +518,13 @@ def run_golden_validation(
                     evidence.append(claim)
         base["accepted_evidence"] = len(claims)
         if claims:
-            base["final_status"] = "RESOLVED_EXACT" if any(row.get("confidence") == "HIGH" for row in claims) else "RESOLVED_STRONG"
+            base["final_status"] = (
+                "RESOLVED_EXACT" if any(row.get("confidence") == "HIGH" for row in claims) else "RESOLVED_STRONG"
+            )
         elif internal["internal_status"] == "INTERNAL_PARTIAL":
-            base["final_status"] = "BOUNDARY_STILL_UNKNOWN" if claim_type == "TRANSMISSION_AXLE_BOUNDARY" else "PARTIAL_EVIDENCE"
+            base["final_status"] = (
+                "BOUNDARY_STILL_UNKNOWN" if claim_type == "TRANSMISSION_AXLE_BOUNDARY" else "PARTIAL_EVIDENCE"
+            )
         else:
             base["final_status"] = "NOT_FOUND"
         results.append(base)
@@ -408,24 +539,43 @@ def run_golden_validation(
         "".join(_stable_json(row) + "\n" for row in evidence), encoding="utf-8"
     )
     summary = {
-        "version": PATCH_VERSION, "mode": "CACHE_ONLY_REPLAY" if cache_only else "LIVE_NETWORK",
-        "provider": provider.provider_name, "golden_task_count": len(golden),
+        "version": PATCH_VERSION,
+        "mode": "CACHE_ONLY_REPLAY" if cache_only else "LIVE_NETWORK",
+        "provider": provider.provider_name,
+        "golden_task_count": len(golden),
         "internal_resolved": sum(row["internal_status"] == "INTERNAL_RESOLVED" for row in results),
         "internal_partial": sum(row["internal_status"] == "INTERNAL_PARTIAL" for row in results),
         "internal_not_found": sum(row["internal_status"] == "INTERNAL_NOT_FOUND" for row in results),
         "network_skipped_tasks": sum(bool(row["live_search_skipped_reason"]) for row in results),
-        "search_request_count": search_requests, "search_results_returned": sum(int(row["search_result_count"]) for row in results),
-        "pre_fetch_rejected": len(rejections), "sources_fetched": sum(int(row["sources_fetched"]) for row in results),
-        "network_source_fetches": source_fetches, "accepted_evidence": len(evidence),
-        "deferred_no_current_model_value": sum(row["final_status"] == "DEFER_NO_CURRENT_MODEL_VALUE" for row in results),
-        "cache_hits": cache.hits, "cache_misses": cache.misses, "structured_result_sha256": result_hash,
-        "direct_research_abc_writes": 0, "status_counts": dict(Counter(row["final_status"] for row in results)),
+        "search_request_count": search_requests,
+        "search_results_returned": sum(int(row["search_result_count"]) for row in results),
+        "pre_fetch_rejected": len(rejections),
+        "sources_fetched": sum(int(row["sources_fetched"]) for row in results),
+        "network_source_fetches": source_fetches,
+        "accepted_evidence": len(evidence),
+        "deferred_no_current_model_value": sum(
+            row["final_status"] == "DEFER_NO_CURRENT_MODEL_VALUE" for row in results
+        ),
+        "cache_hits": cache.hits,
+        "cache_misses": cache.misses,
+        "structured_result_sha256": result_hash,
+        "direct_research_abc_writes": 0,
+        "status_counts": dict(Counter(row["final_status"] for row in results)),
     }
-    (output_dir / "execution_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    (output_dir / "execution_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
     return summary
 
 
 __all__ = [
-    "FINAL_STATUS", "GOLDEN_TASK_SPECS", "PATCH_VERSION", "build_query", "estimator_unlock",
-    "resolve_internal", "run_golden_validation", "source_relevance", "source_tier",
+    "FINAL_STATUS",
+    "GOLDEN_TASK_SPECS",
+    "PATCH_VERSION",
+    "build_query",
+    "estimator_unlock",
+    "resolve_internal",
+    "run_golden_validation",
+    "source_relevance",
+    "source_tier",
 ]

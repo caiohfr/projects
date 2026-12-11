@@ -13,9 +13,7 @@ from ..contracts import (
 
 @dataclass(frozen=True)
 class SourcePolicy:
-    blocked_hosts: frozenset[str] = field(
-        default_factory=lambda: frozenset({"localhost", "127.0.0.1", "::1"})
-    )
+    blocked_hosts: frozenset[str] = field(default_factory=lambda: frozenset({"localhost", "127.0.0.1", "::1"}))
 
     def evaluate(self, source: SourceRecord) -> SourcePolicyDecision:
         parsed = urlsplit(source.url)
@@ -33,4 +31,3 @@ class SourcePolicy:
         if source.tier in {SourceTier.TIER_3_DISCOVERY_ONLY, SourceTier.TIER_4_WEAK}:
             return SourcePolicyDecision(source, SourceDecision.DISCOVERY_ONLY, "DISCOVERY_ONLY_TIER")
         return SourcePolicyDecision(source, SourceDecision.REJECT, "UNCLASSIFIED_SOURCE")
-

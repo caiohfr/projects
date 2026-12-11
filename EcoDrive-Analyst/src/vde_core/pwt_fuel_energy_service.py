@@ -104,11 +104,7 @@ def compute_vde_total_from_ctx(vde_row: dict, ctx: Dict[str, Any]) -> Dict[str, 
 
 def resolve_vde_source_revision(vde_row: dict | None) -> str | None:
     row = dict(vde_row or {})
-    return (
-        row.get("updated_at")
-        or row.get("created_at")
-        or None
-    )
+    return row.get("updated_at") or row.get("created_at") or None
 
 
 def compare_saved_scenario_revision(saved_revision: str | None, current_vde_row: dict | None) -> dict[str, Any]:
@@ -203,11 +199,7 @@ def build_fuel_estimate_request_from_vde(
 ) -> FuelEstimateRequest:
     row = dict(vde_row or {})
     energy_values = resolve_vde_energy_values(row)
-    resolved_electrification = (
-        electrification
-        or str(row.get("engine_type") or "").upper()
-        or "ICE"
-    )
+    resolved_electrification = electrification or str(row.get("engine_type") or "").upper() or "ICE"
 
     return FuelEstimateRequest(
         vde_id=row.get("id"),
@@ -373,9 +365,7 @@ def derive_reference_pse(reference_row: dict[str, Any]) -> dict[str, Any]:
     energy_values = resolve_vde_energy_values(source_vde)
     energy_basis = str(reference_row.get("energy_basis") or "VDE_TOTAL").upper()
     demand_value = (
-        energy_values["vde_net_mj_per_km"]
-        if energy_basis == "VDE_NET"
-        else energy_values["vde_total_mj_per_km"]
+        energy_values["vde_net_mj_per_km"] if energy_basis == "VDE_NET" else energy_values["vde_total_mj_per_km"]
     )
     if demand_value is None:
         return {"value": None, "status": "missing_demand", "basis": energy_basis}

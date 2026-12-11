@@ -30,7 +30,13 @@ from .contracts import (
     VehicleDemandResult,
     VehicleDemandSummary,
 )
-from .physics import _require_finite, classify_energy_mode, known_aero_force_N, known_rolling_force_N, resolve_air_density
+from .physics import (
+    _require_finite,
+    classify_energy_mode,
+    known_aero_force_N,
+    known_rolling_force_N,
+    resolve_air_density,
+)
 
 VEHICLE_DEMAND_ENGINE_VERSION = "0.1"
 
@@ -191,7 +197,14 @@ def summarize_vehicle_demand(profile: VehicleDemandProfile, request: VehicleDema
     if request.ambient.pressure_basis is not None:
         provenance["pressure"] = request.ambient.pressure_basis.value
 
-    availability = {"roadload_energy", "positive_inertial_work", "positive_tractive_energy", "braking_energy_required", "vde", "distance"}
+    availability = {
+        "roadload_energy",
+        "positive_inertial_work",
+        "positive_tractive_energy",
+        "braking_energy_required",
+        "vde",
+        "distance",
+    }
     if known_rolling_energy_MJ is not None:
         availability.add("known_rolling_energy")
     if known_aero_energy_MJ is not None:
@@ -226,9 +239,7 @@ def calculate_vehicle_demand(request: VehicleDemandRequest, cycle_frame: pd.Data
     """
     total_profile = build_vehicle_demand_profile(request, cycle_frame, RoadloadBasis.TOTAL)
     if total_profile is None:
-        raise ValueError(
-            "Cannot compute TOTAL Vehicle Demand: request.test_mass_kg is required and was not provided."
-        )
+        raise ValueError("Cannot compute TOTAL Vehicle Demand: request.test_mass_kg is required and was not provided.")
     total_summary = summarize_vehicle_demand(total_profile, request)
 
     net_summary = None

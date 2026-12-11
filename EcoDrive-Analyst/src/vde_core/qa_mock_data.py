@@ -39,20 +39,58 @@ GOLDEN_QA_SCENARIO = {
 
 QA_COMPONENT_FIXTURES = {
     "transmission": [
-        {"component_id": "TRANS-MOCK-001", "purpose": "Nominal transmission ABC fixture", "component_type": "TRANSMISSION", "net_bridge_eligible": "TRUE"},
-        {"component_id": "TRANS-MOCK-002", "purpose": "Alternative transmission ABC fixture", "component_type": "TRANSMISSION", "net_bridge_eligible": "UNKNOWN"},
+        {
+            "component_id": "TRANS-MOCK-001",
+            "purpose": "Nominal transmission ABC fixture",
+            "component_type": "TRANSMISSION",
+            "net_bridge_eligible": "TRUE",
+        },
+        {
+            "component_id": "TRANS-MOCK-002",
+            "purpose": "Alternative transmission ABC fixture",
+            "component_type": "TRANSMISSION",
+            "net_bridge_eligible": "UNKNOWN",
+        },
     ],
     "brake": [
-        {"component_id": "BRAKE-MOCK-001", "purpose": "Nominal brake ABC fixture", "component_type": "BRAKE_STANDARD", "test_condition_type": "STANDARD"},
-        {"component_id": "BRAKE-MOCK-002", "purpose": "Alternative brake ABC fixture", "component_type": "BRAKE_BASELINE_AS_RECEIVED", "test_condition_type": "AS_RECEIVED"},
+        {
+            "component_id": "BRAKE-MOCK-001",
+            "purpose": "Nominal brake ABC fixture",
+            "component_type": "BRAKE_STANDARD",
+            "test_condition_type": "STANDARD",
+        },
+        {
+            "component_id": "BRAKE-MOCK-002",
+            "purpose": "Alternative brake ABC fixture",
+            "component_type": "BRAKE_BASELINE_AS_RECEIVED",
+            "test_condition_type": "AS_RECEIVED",
+        },
     ],
     "axle_hubs": [
-        {"component_id": "AXLE-MOCK-001", "purpose": "Nominal axle & hubs ABC fixture", "component_type": "AXLE", "component_position": "FRONT"},
-        {"component_id": "AXLE-MOCK-002", "purpose": "Alternative axle & hubs ABC fixture", "component_type": "AXLE_HUB_COMBINED", "component_position": "COMBINED"},
+        {
+            "component_id": "AXLE-MOCK-001",
+            "purpose": "Nominal axle & hubs ABC fixture",
+            "component_type": "AXLE",
+            "component_position": "FRONT",
+        },
+        {
+            "component_id": "AXLE-MOCK-002",
+            "purpose": "Alternative axle & hubs ABC fixture",
+            "component_type": "AXLE_HUB_COMBINED",
+            "component_position": "COMBINED",
+        },
     ],
     "parasitic": [
-        {"component_id": "PARA-MOCK-001", "purpose": "Nominal parasitic ABC fixture", "component_type": "OTHER_RESIDUAL_COMPONENT_LOSSES"},
-        {"component_id": "PARA-MOCK-002", "purpose": "Alternative parasitic ABC fixture", "component_type": "OTHER_RESIDUAL_COMPONENT_LOSSES"},
+        {
+            "component_id": "PARA-MOCK-001",
+            "purpose": "Nominal parasitic ABC fixture",
+            "component_type": "OTHER_RESIDUAL_COMPONENT_LOSSES",
+        },
+        {
+            "component_id": "PARA-MOCK-002",
+            "purpose": "Alternative parasitic ABC fixture",
+            "component_type": "OTHER_RESIDUAL_COMPONENT_LOSSES",
+        },
     ],
 }
 
@@ -774,7 +812,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "vde_id": 900001,
                 "purpose": "Nominal EPA baseline",
                 "expected_use": "Primary baseline for deterministic request QA.",
-                "canonical_inputs": {"mass_kg": 1500.0, "inertia_class": 1644.0, "front_pressure_psi": 38.0, "rear_pressure_psi": 38.0},
+                "canonical_inputs": {
+                    "mass_kg": 1500.0,
+                    "inertia_class": 1644.0,
+                    "front_pressure_psi": 38.0,
+                    "rear_pressure_psi": 38.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Golden baseline.",
             },
@@ -820,7 +863,13 @@ def build_seed_manifest() -> dict[str, Any]:
                 "purpose": "Missing optional fields",
                 "expected_use": "Exercise missing optional component fields without blocking load.",
                 "canonical_inputs": {"mass_kg": 1570.0, "front_pressure_psi": 32.0, "rear_pressure_psi": 35.0},
-                "expected_missing_fields": ["trans_A_coef_N", "brake_A_coef_N", "parasitic_A_coef_N", "axle_hub_A", "vde_net_mj_per_km"],
+                "expected_missing_fields": [
+                    "trans_A_coef_N",
+                    "brake_A_coef_N",
+                    "parasitic_A_coef_N",
+                    "axle_hub_A",
+                    "vde_net_mj_per_km",
+                ],
                 "notes": "Useful for split-axle pressure scenarios.",
             },
             {
@@ -839,7 +888,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920101,
                 "purpose": "Synthetic SAE baseline/reference lookup",
                 "expected_behavior": "Visible immediately in Tire Database browse and suitable for full SAE QA.",
-                "canonical_inputs": {"rr_n_per_kn": 8.0, "test_pressure_value": 38.0, "test_load_value": 610.0, "test_speed_value": 80.0},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 8.0,
+                    "test_pressure_value": 38.0,
+                    "test_load_value": 610.0,
+                    "test_speed_value": 80.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Synthetic QA data.",
             },
@@ -848,7 +902,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920102,
                 "purpose": "Synthetic low-RRC SAE lookup",
                 "expected_behavior": "Should improve roadload relative to QA-BASE.",
-                "canonical_inputs": {"rr_n_per_kn": 7.0, "test_pressure_value": 35.0, "test_load_value": 610.0, "test_speed_value": 80.0},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 7.0,
+                    "test_pressure_value": 35.0,
+                    "test_load_value": 610.0,
+                    "test_speed_value": 80.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Synthetic QA data.",
             },
@@ -857,7 +916,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920103,
                 "purpose": "Synthetic high-RRC SAE lookup",
                 "expected_behavior": "Should worsen roadload relative to QA-BASE.",
-                "canonical_inputs": {"rr_n_per_kn": 10.0, "test_pressure_value": 32.0, "test_load_value": 610.0, "test_speed_value": 80.0},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 10.0,
+                    "test_pressure_value": 32.0,
+                    "test_load_value": 610.0,
+                    "test_speed_value": 80.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Synthetic QA data.",
             },
@@ -866,7 +930,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920104,
                 "purpose": "Synthetic load-sensitive SAE lookup",
                 "expected_behavior": "Exercises load-sensitive tire calculations.",
-                "canonical_inputs": {"rr_n_per_kn": 8.8, "test_pressure_value": 30.0, "test_load_value": 650.0, "test_speed_value": 80.0},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 8.8,
+                    "test_pressure_value": 30.0,
+                    "test_load_value": 650.0,
+                    "test_speed_value": 80.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Synthetic QA data.",
             },
@@ -875,7 +944,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920105,
                 "purpose": "Synthetic neutral-equivalent SAE lookup",
                 "expected_behavior": "Provides a distinct lookup identity with neutral nominal values.",
-                "canonical_inputs": {"rr_n_per_kn": 8.0, "test_pressure_value": 38.0, "test_load_value": 610.0, "test_speed_value": 80.0},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 8.0,
+                    "test_pressure_value": 38.0,
+                    "test_load_value": 610.0,
+                    "test_speed_value": 80.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Synthetic QA data.",
             },
@@ -884,7 +958,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920109,
                 "purpose": "Synthetic same-RRC but different-SAE lookup",
                 "expected_behavior": "Matches QA-BASE at the reference point but differs across the SAE speed curve.",
-                "canonical_inputs": {"rr_n_per_kn": 8.0, "test_pressure_value": 38.0, "test_load_value": 610.0, "test_speed_value": 80.0},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 8.0,
+                    "test_pressure_value": 38.0,
+                    "test_load_value": 610.0,
+                    "test_speed_value": 80.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Synthetic QA data.",
             },
@@ -893,7 +972,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920107,
                 "purpose": "Synthetic low-pressure SAE lookup",
                 "expected_behavior": "Supports pressure sensitivity checks at lower reference pressure.",
-                "canonical_inputs": {"rr_n_per_kn": 9.2, "test_pressure_value": 28.0, "test_load_value": 610.0, "test_speed_value": 80.0},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 9.2,
+                    "test_pressure_value": 28.0,
+                    "test_load_value": 610.0,
+                    "test_speed_value": 80.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Synthetic QA data.",
             },
@@ -902,7 +986,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920108,
                 "purpose": "Synthetic high-pressure SAE lookup",
                 "expected_behavior": "Supports pressure sensitivity checks at higher reference pressure.",
-                "canonical_inputs": {"rr_n_per_kn": 7.6, "test_pressure_value": 42.0, "test_load_value": 610.0, "test_speed_value": 80.0},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 7.6,
+                    "test_pressure_value": 42.0,
+                    "test_load_value": 610.0,
+                    "test_speed_value": 80.0,
+                },
                 "expected_missing_fields": [],
                 "notes": "Synthetic QA data.",
             },
@@ -948,7 +1037,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "purpose": "RRC only",
                 "expected_behavior": "Direct target RRC path remains valid without pressure reference.",
                 "canonical_inputs": {"rr_n_per_kn": 8.5},
-                "expected_missing_fields": ["test_pressure_value", "sae_reference_pressure_kpa", "test_load_value", "sae_reference_load_n"],
+                "expected_missing_fields": [
+                    "test_pressure_value",
+                    "sae_reference_pressure_kpa",
+                    "test_load_value",
+                    "sae_reference_load_n",
+                ],
                 "notes": "",
             },
             {
@@ -984,7 +1078,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "purpose": "Incomplete / Review case",
                 "expected_behavior": "Can be selected but should preserve current Review/Missing behavior.",
                 "canonical_inputs": {"rr_n_per_kn": 9.4},
-                "expected_missing_fields": ["test_pressure_value", "sae_reference_pressure_kpa", "test_load_value", "sae_reference_load_n"],
+                "expected_missing_fields": [
+                    "test_pressure_value",
+                    "sae_reference_pressure_kpa",
+                    "test_load_value",
+                    "sae_reference_load_n",
+                ],
                 "notes": "",
             },
             {
@@ -1001,7 +1100,12 @@ def build_seed_manifest() -> dict[str, Any]:
                 "tire_id": 920010,
                 "purpose": "Golden reference",
                 "expected_behavior": "Most complete deterministic tire reference for future QA packs.",
-                "canonical_inputs": {"rr_n_per_kn": 7.8, "test_pressure_value": 38.0, "test_load_value": 610.0, "smerf": 6.9},
+                "canonical_inputs": {
+                    "rr_n_per_kn": 7.8,
+                    "test_pressure_value": 38.0,
+                    "test_load_value": 610.0,
+                    "smerf": 6.9,
+                },
                 "expected_missing_fields": [],
                 "notes": "Golden tire.",
             },
@@ -1088,8 +1192,7 @@ def _replace_seed_rows(db_path: Path) -> None:
         con.execute("DELETE FROM tire_roadload_db")
         con.execute("DELETE FROM component_db")
         con.execute(
-            "DELETE FROM sqlite_sequence "
-            "WHERE name IN ('vde_db', 'fuelcons_db', 'tire_roadload_db', 'component_db')"
+            "DELETE FROM sqlite_sequence WHERE name IN ('vde_db', 'fuelcons_db', 'tire_roadload_db', 'component_db')"
         )
         _insert_rows(con, "component_db", build_mock_component_seed_rows())
         _insert_rows(con, "tire_roadload_db", build_tire_seed_rows())
@@ -1297,7 +1400,8 @@ def _base_tire_row(
         "sae_force_unit": "N",
         "rr_method": "QA_MOCK_REFERENCE",
         "rr_source": "qa_mock_seed",
-        "rr_quality": rr_quality or ("reference_rr_and_smerf_input" if smerf is not None else "measured_or_corrected_iso"),
+        "rr_quality": rr_quality
+        or ("reference_rr_and_smerf_input" if smerf is not None else "measured_or_corrected_iso"),
         "conditioning_notes": qa_id,
         "smerf": smerf,
     }

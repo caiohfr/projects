@@ -27,8 +27,14 @@ def extract_document_text(content: bytes, content_type: str) -> str:
         # component-research terms; executable instructions remain untrusted
         # source text and are handled as data by the extraction boundary.
         technical_terms = (
-            "transmission", "gear ratio", "final drive", "drag coefficient",
-            "frontal area", "tire size", "tyre size", "\"tires\"",
+            "transmission",
+            "gear ratio",
+            "final drive",
+            "drag coefficient",
+            "frontal area",
+            "tire size",
+            "tyre size",
+            '"tires"',
         )
         embedded_blocks: list[str] = []
         embedded_chars = 0
@@ -51,7 +57,7 @@ def extract_document_text(content: bytes, content_type: str) -> str:
                 remaining = 500_000 - embedded_chars
                 if remaining <= 0:
                     break
-                excerpt = payload[start:min(end, start + remaining)]
+                excerpt = payload[start : min(end, start + remaining)]
                 embedded_blocks.append(excerpt)
                 embedded_chars += len(excerpt)
         for node in soup(["script", "style", "noscript"]):
@@ -70,7 +76,10 @@ def _extract_xlsx_text(content: bytes) -> str:
         shared: list[str] = []
         if "xl/sharedStrings.xml" in archive.namelist():
             root = ElementTree.fromstring(archive.read("xl/sharedStrings.xml"))
-            shared = ["".join(node.text or "" for node in item.findall(".//x:t", namespace)) for item in root.findall("x:si", namespace)]
+            shared = [
+                "".join(node.text or "" for node in item.findall(".//x:t", namespace))
+                for item in root.findall("x:si", namespace)
+            ]
         lines: list[str] = []
         sheets = sorted(name for name in archive.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", name))
         for sheet in sheets:

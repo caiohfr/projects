@@ -14,7 +14,9 @@ EXPLICIT_NOT_USED_PROPOSAL_TYPES = set(NOT_USED_PROPOSAL_TYPE_BY_DOMAIN.values()
 ACTIVE_NOT_USED_UI_DOMAINS = {"tire", "transmission", "brake", "axle_hubs", "parasitic"}
 
 
-def normalize_not_used_proposal_type(domain: str | None, proposal_type: str | None, selection_mode: str | None = None) -> str:
+def normalize_not_used_proposal_type(
+    domain: str | None, proposal_type: str | None, selection_mode: str | None = None
+) -> str:
     domain_key = str(domain or "").strip().lower()
     type_key = str(proposal_type or "").strip().upper() or "INHERIT"
     mode_key = str(selection_mode or "").strip().lower()

@@ -93,17 +93,26 @@ def build_vehicle_demand_breakdown_chart(rows: Sequence[dict[str, Any]]) -> go.F
     hover = "%{y}<br>%{fullData.name}: %{x:.3f} MJ<extra></extra>"
     if any(row.get("known_rolling_MJ") is not None for row in rows):
         fig.add_bar(
-            name="Known Rolling", y=labels, x=[row.get("known_rolling_MJ") for row in rows],
-            orientation="h", hovertemplate=hover,
+            name="Known Rolling",
+            y=labels,
+            x=[row.get("known_rolling_MJ") for row in rows],
+            orientation="h",
+            hovertemplate=hover,
         )
     if any(row.get("known_aero_MJ") is not None for row in rows):
         fig.add_bar(
-            name="Known Aero", y=labels, x=[row.get("known_aero_MJ") for row in rows],
-            orientation="h", hovertemplate=hover,
+            name="Known Aero",
+            y=labels,
+            x=[row.get("known_aero_MJ") for row in rows],
+            orientation="h",
+            hovertemplate=hover,
         )
     fig.add_bar(
-        name="Residual / Unattributed", y=labels, x=[row.get("residual_MJ") for row in rows],
-        orientation="h", hovertemplate=hover,
+        name="Residual / Unattributed",
+        y=labels,
+        x=[row.get("residual_MJ") for row in rows],
+        orientation="h",
+        hovertemplate=hover,
     )
     fig.update_layout(barmode="relative", xaxis_title="Energy [MJ]", yaxis_title=None, legend_title_text="Component")
     return fig
@@ -262,9 +271,7 @@ def build_explore_line(rows: Sequence[Any], *, x_title: str, y_title: str) -> go
 
     for group in groups:
         group_rows = [r for r in rows if (r.group or "Value") == group]
-        fig.add_scatter(
-            x=[r.x for r in group_rows], y=[r.y for r in group_rows], mode="lines+markers", name=group
-        )
+        fig.add_scatter(x=[r.x for r in group_rows], y=[r.y for r in group_rows], mode="lines+markers", name=group)
     fig.update_layout(xaxis_title=x_title, yaxis_title=y_title)
     return fig
 

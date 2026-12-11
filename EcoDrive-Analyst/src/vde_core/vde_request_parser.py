@@ -138,10 +138,7 @@ def _read_xlsx_workbook(path: str | Path) -> dict:
 
         workbook_root = ET.fromstring(archive.read("xl/workbook.xml"))
         rels_root = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
-        rel_map = {
-            rel.attrib["Id"]: rel.attrib["Target"]
-            for rel in rels_root
-        }
+        rel_map = {rel.attrib["Id"]: rel.attrib["Target"] for rel in rels_root}
         sheets: dict[str, list[list[object]]] = {}
         sheet_order: list[str] = []
         for sheet in workbook_root.find(f"{_XML_NS}sheets") or []:
@@ -218,7 +215,14 @@ def _load_field_map(workbook: dict, issues: list[dict]) -> dict:
     field_map_rows = workbook["sheets"].get("FIELD_MAP", [])
     header = _find_header_row(field_map_rows, ["section", "field_label", "field_key", "domain", "role"])
     if header is None:
-        issues.append(_issue("error", "missing_field_map_header", "FIELD_MAP is missing one or more required header columns.", sheet="FIELD_MAP"))
+        issues.append(
+            _issue(
+                "error",
+                "missing_field_map_header",
+                "FIELD_MAP is missing one or more required header columns.",
+                sheet="FIELD_MAP",
+            )
+        )
         return {}
 
     required = header["header_map"]
@@ -237,22 +241,61 @@ def _load_field_map(workbook: dict, issues: list[dict]) -> dict:
         validation_list = _cell(row, required.get("validation list"))
         notes = _cell(row, required.get("notes"))
 
-        if all(is_blank(item) for item in (section, field_label, field_key, domain, role, unit, compact_or_advanced, validation_list, notes)):
+        if all(
+            is_blank(item)
+            for item in (
+                section,
+                field_label,
+                field_key,
+                domain,
+                role,
+                unit,
+                compact_or_advanced,
+                validation_list,
+                notes,
+            )
+        ):
             continue
 
         normalized_section = _normalize_label(section)
         normalized_label = _normalize_label(field_label)
         normalized_field_key = str(field_key or "").strip()
         if not normalized_section or not normalized_label or not normalized_field_key:
-            issues.append(_issue("warning", "incomplete_field_map_row", "FIELD_MAP row is incomplete and will be ignored.", sheet="FIELD_MAP", row=row_offset))
+            issues.append(
+                _issue(
+                    "warning",
+                    "incomplete_field_map_row",
+                    "FIELD_MAP row is incomplete and will be ignored.",
+                    sheet="FIELD_MAP",
+                    row=row_offset,
+                )
+            )
             continue
 
         tuple_key = (normalized_section, normalized_label)
         if normalized_field_key in by_key:
-            issues.append(_issue("error", "duplicate_field_key", f"Duplicate field_key '{normalized_field_key}' found in FIELD_MAP.", sheet="FIELD_MAP", row=row_offset, field_key=normalized_field_key))
+            issues.append(
+                _issue(
+                    "error",
+                    "duplicate_field_key",
+                    f"Duplicate field_key '{normalized_field_key}' found in FIELD_MAP.",
+                    sheet="FIELD_MAP",
+                    row=row_offset,
+                    field_key=normalized_field_key,
+                )
+            )
             continue
         if tuple_key in by_tuple:
-            issues.append(_issue("error", "duplicate_section_field_label", f"Duplicate FIELD_MAP entry for section '{section}' and field '{field_label}'.", sheet="FIELD_MAP", row=row_offset, field_key=normalized_field_key))
+            issues.append(
+                _issue(
+                    "error",
+                    "duplicate_section_field_label",
+                    f"Duplicate FIELD_MAP entry for section '{section}' and field '{field_label}'.",
+                    sheet="FIELD_MAP",
+                    row=row_offset,
+                    field_key=normalized_field_key,
+                )
+            )
             continue
 
         entry = {
@@ -289,7 +332,14 @@ def _load_request_rows(workbook: dict, field_map: dict, issues: list[dict]) -> d
         request_mode=True,
     )
     if header is None:
-        issues.append(_issue("error", "missing_request_header", "REQUEST is missing one or more required header columns, or no Requested #N columns were found.", sheet="REQUEST"))
+        issues.append(
+            _issue(
+                "error",
+                "missing_request_header",
+                "REQUEST is missing one or more required header columns, or no Requested #N columns were found.",
+                sheet="REQUEST",
+            )
+        )
         return {}
 
     header_map = header["header_map"]
@@ -303,8 +353,7 @@ def _load_request_rows(workbook: dict, field_map: dict, issues: list[dict]) -> d
         baseline_printed = _cell(row, header_map.get("baseline printed"))
         baseline_correction = _cell(row, header_map.get("baseline correction"))
         requested_values = {
-            column["source_column"]: _cell(row, column["column_index"])
-            for column in header["requested_columns"]
+            column["source_column"]: _cell(row, column["column_index"]) for column in header["requested_columns"]
         }
 
         tuple_key = (_normalize_label(section), _normalize_label(field_label))
@@ -369,7 +418,9 @@ def _requested_column_is_active(source_column: str, request_records: list[dict])
     return False
 
 
-def _proposal_issue(proposal: dict, severity: str, code: str, message: str, *, field_key: str | None = None, domain: str | None = None):
+def _proposal_issue(
+    proposal: dict, severity: str, code: str, message: str, *, field_key: str | None = None, domain: str | None = None
+):
     payload = {
         "severity": severity,
         "code": code,
@@ -388,9 +439,13 @@ def validate_vde_request_workbook(path: str | Path) -> dict:
     available_sheets = set(workbook["sheet_names"])
 
     if "REQUEST" not in available_sheets:
-        issues.append(_issue("error", "missing_request_sheet", "Workbook is missing the REQUEST sheet.", sheet="REQUEST"))
+        issues.append(
+            _issue("error", "missing_request_sheet", "Workbook is missing the REQUEST sheet.", sheet="REQUEST")
+        )
     if "FIELD_MAP" not in available_sheets:
-        issues.append(_issue("error", "missing_field_map_sheet", "Workbook is missing the FIELD_MAP sheet.", sheet="FIELD_MAP"))
+        issues.append(
+            _issue("error", "missing_field_map_sheet", "Workbook is missing the FIELD_MAP sheet.", sheet="FIELD_MAP")
+        )
     if "LISTS" not in available_sheets:
         issues.append(_issue("warning", "missing_lists_sheet", "Workbook is missing the LISTS sheet.", sheet="LISTS"))
     if "RULES" not in available_sheets:
@@ -399,7 +454,9 @@ def validate_vde_request_workbook(path: str | Path) -> dict:
     field_map = _load_field_map(workbook, issues) if "FIELD_MAP" in available_sheets else {}
     request = _load_request_rows(workbook, field_map, issues) if "REQUEST" in available_sheets and field_map else {}
 
-    template_version = _extract_template_version(workbook["sheets"].get("REQUEST", [])) if "REQUEST" in available_sheets else ""
+    template_version = (
+        _extract_template_version(workbook["sheets"].get("REQUEST", [])) if "REQUEST" in available_sheets else ""
+    )
     if template_version and template_version != VDE_REQUEST_SCHEMA_VERSION:
         issues.append(
             _issue(
@@ -430,7 +487,9 @@ def validate_vde_request_workbook(path: str | Path) -> dict:
                 "source_column": item["source_column"],
                 "source_index": item["source_index"],
                 "column_index": item["column_index"],
-                "active": _requested_column_is_active(item["source_column"], request.get("records", [])) if request else False,
+                "active": _requested_column_is_active(item["source_column"], request.get("records", []))
+                if request
+                else False,
             }
             for item in requested_columns
         ],
@@ -461,7 +520,9 @@ def parse_vde_request_workbook(path: str | Path) -> dict:
         effective_baseline[field_key] = resolve_effective_baseline(printed, correction)
 
     requested_headers = sorted(request["header"]["requested_columns"], key=lambda item: item["source_index"])
-    active_requested_headers = [item for item in requested_headers if _requested_column_is_active(item["source_column"], request_records)]
+    active_requested_headers = [
+        item for item in requested_headers if _requested_column_is_active(item["source_column"], request_records)
+    ]
 
     proposals: list[dict] = []
     proposal_lookup: dict[str, dict] = {}
@@ -535,21 +596,40 @@ def parse_vde_request_workbook(path: str | Path) -> dict:
                         "proposal_id": None,
                         "source_column": walk_text,
                     }
-                    _proposal_issue(proposal, "error", "invalid_walk_from", f"Walk From '{walk_text}' is not recognized.")
+                    _proposal_issue(
+                        proposal, "error", "invalid_walk_from", f"Walk From '{walk_text}' is not recognized."
+                    )
                 else:
                     requested_index = int(match.group(1))
                     if requested_index >= proposal["source_index"]:
-                        _proposal_issue(proposal, "error", "future_walk_from", f"Walk From '{walk_text}' points to the current or a future proposal.")
-                    referenced_column = next((item for item in requested_headers if item["source_index"] == requested_index), None)
+                        _proposal_issue(
+                            proposal,
+                            "error",
+                            "future_walk_from",
+                            f"Walk From '{walk_text}' points to the current or a future proposal.",
+                        )
+                    referenced_column = next(
+                        (item for item in requested_headers if item["source_index"] == requested_index), None
+                    )
                     if referenced_column is None:
-                        _proposal_issue(proposal, "error", "missing_walk_from_target", f"Walk From '{walk_text}' does not exist in the workbook.")
+                        _proposal_issue(
+                            proposal,
+                            "error",
+                            "missing_walk_from_target",
+                            f"Walk From '{walk_text}' does not exist in the workbook.",
+                        )
                         proposal["walk_from"] = {
                             "kind": "proposal",
                             "proposal_id": None,
                             "source_column": walk_text,
                         }
                     elif referenced_column["source_column"] not in proposal_lookup:
-                        _proposal_issue(proposal, "error", "empty_walk_from_target", f"Walk From '{walk_text}' points to a Requested column that was ignored because it is empty.")
+                        _proposal_issue(
+                            proposal,
+                            "error",
+                            "empty_walk_from_target",
+                            f"Walk From '{walk_text}' points to a Requested column that was ignored because it is empty.",
+                        )
                         proposal["walk_from"] = {
                             "kind": "proposal",
                             "proposal_id": None,
@@ -584,10 +664,7 @@ def parse_vde_request_workbook(path: str | Path) -> dict:
                 "normalized_proposal": normalized_proposal,
                 "raw_values": raw_values,
                 "normalized_values": dict(raw_values),
-                "aliases": {
-                    row["field_map"]["field_key"]: list(row["field_map"]["aliases"])
-                    for row in mapped_rows
-                },
+                "aliases": {row["field_map"]["field_key"]: list(row["field_map"]["aliases"]) for row in mapped_rows},
                 "issues": [],
             }
 
@@ -638,7 +715,12 @@ def parse_vde_request_workbook(path: str | Path) -> dict:
             proposal["domain_requests"][domain_bucket] = domain_request
 
         if proposal["name"] is None:
-            _proposal_issue(proposal, "warning", "missing_name", "Proposal name/description is empty and will need to be generated later.")
+            _proposal_issue(
+                proposal,
+                "warning",
+                "missing_name",
+                "Proposal name/description is empty and will need to be generated later.",
+            )
 
         for domain_request in proposal["domain_requests"].values():
             proposal["issues"].extend(domain_request["issues"])

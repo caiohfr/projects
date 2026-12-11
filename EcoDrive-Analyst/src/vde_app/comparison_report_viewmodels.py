@@ -195,7 +195,11 @@ def build_scenario_options(catalog_rows: Sequence[dict[str, Any]]) -> list[Scena
         meta = " · ".join(str(x) for x in (year, legislation, electrification) if x)
         vehicle_label = f"{base_label} · {meta}" if meta else base_label
         vde_id_value = row.get("vde_id")
-        id_suffix = f"(VDE {vde_id_value} · FC {row['fuelcons_id']})" if vde_id_value is not None else f"(FC {row['fuelcons_id']})"
+        id_suffix = (
+            f"(VDE {vde_id_value} · FC {row['fuelcons_id']})"
+            if vde_id_value is not None
+            else f"(FC {row['fuelcons_id']})"
+        )
         label = f"{vehicle_label} {id_suffix}"
         options.append(
             ScenarioOption(
@@ -252,7 +256,9 @@ def build_scenario_browse_rows(catalog_rows: Sequence[dict[str, Any]]) -> list[d
                 "Test mass [kg]": row.get("test_mass_kg"),
                 "CdA [m2]": row.get("cda_m2"),
                 "RRC [N/kN]": row.get("rrc_N_per_kN"),
-                "ABC TOTAL": _abc_text(row.get("coast_A_N"), row.get("coast_B_N_per_kph"), row.get("coast_C_N_per_kph2")),
+                "ABC TOTAL": _abc_text(
+                    row.get("coast_A_N"), row.get("coast_B_N_per_kph"), row.get("coast_C_N_per_kph2")
+                ),
                 "ABC NET": _abc_text(row.get("net_A_N"), row.get("net_B_N_per_kph"), row.get("net_C_N_per_kph2")),
                 "VDE TOTAL [MJ/km]": row.get("vde_total_mj_per_km"),
                 "VDE NET [MJ/km]": row.get("vde_net_mj_per_km"),
@@ -356,7 +362,7 @@ def apply_availability_filters(
 
 
 def is_complete_engineering_data(row: Mapping[str, Any]) -> bool:
-    """"Complete Engineering Data" preset/counter definition: every field the
+    """\"Complete Engineering Data" preset/counter definition: every field the
     Scorecard itself needs is available -- Mass, ABC TOTAL, CdA, RRC, a
     resolved transmission, ABC/VDE NET, VDE TOTAL, and Fuel Economy.
     """
@@ -373,7 +379,7 @@ def is_complete_engineering_data(row: Mapping[str, Any]) -> bool:
 
 
 def is_roadload_ready(row: Mapping[str, Any]) -> bool:
-    """"Roadload Ready" = the minimum physical roadload triplet (Mass + the
+    """\"Roadload Ready" = the minimum physical roadload triplet (Mass + the
     full ABC TOTAL coastdown curve) needed for a useful roadload/energy-
     demand analysis -- deliberately lighter than Complete Engineering Data,
     which additionally requires the CdA/RRC decomposition and NET/
@@ -734,12 +740,13 @@ def default_walk_steps(dataset: ComparisonDataset) -> tuple[WalkStep, ...]:
     never auto-creates a delta merely because an item is selected or tagged.
     """
     return tuple(
-        WalkStep(canonical_identity(item), WalkDisplayMode.ABSOLUTE, advances_anchor=True) for item in dataset_items(dataset)
+        WalkStep(canonical_identity(item), WalkDisplayMode.ABSOLUTE, advances_anchor=True)
+        for item in dataset_items(dataset)
     )
 
 
 def sequential_walk_steps(dataset: ComparisonDataset) -> tuple[WalkStep, ...]:
-    """"Sequential Walk" preset (Sec "UI" presets): first item ABSOLUTE, every
+    """\"Sequential Walk" preset (Sec "UI" presets): first item ABSOLUTE, every
     subsequent item DELTA vs the previous walk state, all advancing the
     anchor -- an explicit convenience action, never inferred lineage.
     """
@@ -750,12 +757,14 @@ def sequential_walk_steps(dataset: ComparisonDataset) -> tuple[WalkStep, ...]:
         if i == 0:
             steps.append(WalkStep(identity, WalkDisplayMode.ABSOLUTE, advances_anchor=True))
         else:
-            steps.append(WalkStep(identity, WalkDisplayMode.DELTA, WalkDeltaBase.PREVIOUS_WALK_STATE, advances_anchor=True))
+            steps.append(
+                WalkStep(identity, WalkDisplayMode.DELTA, WalkDeltaBase.PREVIOUS_WALK_STATE, advances_anchor=True)
+            )
     return tuple(steps)
 
 
 def delta_vs_reference_walk_steps(dataset: ComparisonDataset) -> tuple[WalkStep, ...]:
-    """"Delta vs Reference" preset -- only meaningful when dataset.reference
+    """\"Delta vs Reference" preset -- only meaningful when dataset.reference
     exists (the caller is expected to disable/hide this preset otherwise, per
     Sec "DELTA / REFERENCE: requires dataset.reference. If no Reference: mark
     unavailable / invalid configuration. Do not substitute anything.").
@@ -766,7 +775,9 @@ def delta_vs_reference_walk_steps(dataset: ComparisonDataset) -> tuple[WalkStep,
     anchor_identity = canonical_identity(items[0])
     steps: list[WalkStep] = [WalkStep(anchor_identity, WalkDisplayMode.ABSOLUTE, advances_anchor=False)]
     for item in items[1:]:
-        steps.append(WalkStep(canonical_identity(item), WalkDisplayMode.DELTA, WalkDeltaBase.REFERENCE, advances_anchor=False))
+        steps.append(
+            WalkStep(canonical_identity(item), WalkDisplayMode.DELTA, WalkDeltaBase.REFERENCE, advances_anchor=False)
+        )
     return tuple(steps)
 
 
@@ -858,7 +869,9 @@ def build_walk_rows(
                 target_gap=evaluate_target_gap(spec.metric_key, absolute_raw, spec.target_value),
                 provenance=item.provenance.record_origin,
                 role=item.role.value,
-                presentation_role=(presentation_role_for(presentation, step.item_id).value if presentation is not None else None),
+                presentation_role=(
+                    presentation_role_for(presentation, step.item_id).value if presentation is not None else None
+                ),
                 is_current=(is_current_item(presentation, step.item_id) if presentation is not None else False),
             )
         )
@@ -900,7 +913,9 @@ def build_walk_rows(
 # -----------------------------------------------------------------------------
 
 
-def format_value(raw_value: Any, unit_family: str, unit_system: str, *, unavailable: str = "-", signed: bool = False) -> str:
+def format_value(
+    raw_value: Any, unit_family: str, unit_system: str, *, unavailable: str = "-", signed: bool = False
+) -> str:
     if raw_value is None:
         return unavailable
     if unit_family in ("text", "count"):
@@ -916,7 +931,9 @@ def format_value(raw_value: Any, unit_family: str, unit_system: str, *, unavaila
         text = f"{float(raw_value):.2f} km/l"
     else:
         quantity = _UNIT_QUANTITY_MAP.get(unit_family)
-        text = format_quantity(raw_value, quantity, unit_system, unavailable=unavailable) if quantity else str(raw_value)
+        text = (
+            format_quantity(raw_value, quantity, unit_system, unavailable=unavailable) if quantity else str(raw_value)
+        )
     if signed and isinstance(raw_value, (int, float)) and raw_value > 0 and not text.startswith("+"):
         text = f"+{text}"
     return text
@@ -938,7 +955,9 @@ def metric_axis_label(metric: MetricDefinition, unit_system: str) -> str:
     return metric.label
 
 
-def _format_delta(absolute_delta: float | None, percent_delta: float | None, unit_family: str, unit_system: str) -> str | None:
+def _format_delta(
+    absolute_delta: float | None, percent_delta: float | None, unit_family: str, unit_system: str
+) -> str | None:
     if absolute_delta is None:
         return None
     abs_text = format_value(absolute_delta, unit_family, unit_system, signed=True)
@@ -1026,7 +1045,13 @@ def _absolute_cell(item: ComparisonItem, metric_key: str, unit_family: str, unit
 
 
 def _metric_row(
-    dataset: ComparisonDataset, metric_key: str, label: str, unit_family: str, unit_system: str, *, always_visible: bool = False
+    dataset: ComparisonDataset,
+    metric_key: str,
+    label: str,
+    unit_family: str,
+    unit_system: str,
+    *,
+    always_visible: bool = False,
 ) -> ScorecardRow:
     visibility = RowVisibility.ALWAYS if always_visible else RowVisibility.AUTO
     if dataset.reference is None:
@@ -1037,7 +1062,11 @@ def _metric_row(
         # item.role, and no item holds ComparisonRole.REFERENCE here.
         cells = [_absolute_cell(item, metric_key, unit_family, unit_system) for item in dataset.comparisons]
         return ScorecardRow(
-            metric_key=metric_key, label=label, reference_cell=cells[0], comparison_cells=tuple(cells[1:]), visibility=visibility
+            metric_key=metric_key,
+            label=label,
+            reference_cell=cells[0],
+            comparison_cells=tuple(cells[1:]),
+            visibility=visibility,
         )
 
     self_result = compare_metric(dataset.reference, dataset.reference, metric_key)
@@ -1063,7 +1092,9 @@ def _metric_row(
                 raw_value=result["comparison_value"],
                 formatted_value=format_value(result["comparison_value"], unit_family, unit_system),
                 absolute_delta=result["absolute_delta"] if compatible else None,
-                formatted_delta=_format_delta(result["absolute_delta"], result["percent_delta"], unit_family, unit_system)
+                formatted_delta=_format_delta(
+                    result["absolute_delta"], result["percent_delta"], unit_family, unit_system
+                )
                 if compatible
                 else None,
                 percent_delta=result["percent_delta"] if compatible else None,
@@ -1075,7 +1106,11 @@ def _metric_row(
             )
         )
     return ScorecardRow(
-        metric_key=metric_key, label=label, reference_cell=reference_cell, comparison_cells=tuple(comparison_cells), visibility=visibility
+        metric_key=metric_key,
+        label=label,
+        reference_cell=reference_cell,
+        comparison_cells=tuple(comparison_cells),
+        visibility=visibility,
     )
 
 
@@ -1133,7 +1168,9 @@ def visible_rows(section: ScorecardSection) -> tuple[ScorecardRow, ...]:
     return tuple(
         row
         for row in section.rows
-        if row.visibility is RowVisibility.ALWAYS or row.reference_cell.available or any(c.available for c in row.comparison_cells)
+        if row.visibility is RowVisibility.ALWAYS
+        or row.reference_cell.available
+        or any(c.available for c in row.comparison_cells)
     )
 
 
@@ -1141,7 +1178,9 @@ def build_scorecard_sections(dataset: ComparisonDataset, *, unit_system: str = "
     sections: list[ScorecardSection] = []
     for group_key, title in _SCORECARD_SECTIONS:
         rows = tuple(
-            _metric_row(dataset, metric.key, metric.label, metric.unit_family, unit_system, always_visible=metric.always_visible)
+            _metric_row(
+                dataset, metric.key, metric.label, metric.unit_family, unit_system, always_visible=metric.always_visible
+            )
             for metric in list_metrics(group_key)
         )
         sections.append(ScorecardSection(title=title, rows=rows))
@@ -1227,7 +1266,12 @@ def build_metric_bar_rows(
                 excluded.append({"label": label, "reason": f"{metric.label} unavailable"})
                 continue
             rows.append(
-                BarRow(label=label, value=value, formatted_value=format_value(value, metric.unit_family, unit_system), semantic=None)
+                BarRow(
+                    label=label,
+                    value=value,
+                    formatted_value=format_value(value, metric.unit_family, unit_system),
+                    semantic=None,
+                )
             )
         return {"rows": rows, "excluded": excluded}
 
@@ -1317,7 +1361,10 @@ def deduplicate_by_vde_id(items: Sequence[ComparisonItem]) -> list[DedupedVdeGro
             existing = groups[item.vde_id]
             if identity not in existing.used_by:
                 groups[item.vde_id] = DedupedVdeGroup(
-                    vde_id=existing.vde_id, label=existing.label, used_by=existing.used_by + (identity,), item=existing.item
+                    vde_id=existing.vde_id,
+                    label=existing.label,
+                    used_by=existing.used_by + (identity,),
+                    item=existing.item,
                 )
     return [groups[vde_id] for vde_id in order]
 
@@ -1589,9 +1636,14 @@ def build_fe_vde_points(dataset: ComparisonDataset, *, boundary: str, mode: str)
 
     assumption_label = None
     anchor_fuel_type = anchor_basis.raw_fuel_label if anchor_basis is not None else None
-    if mode == "volumetric" and anchor_basis is not None and anchor_basis.lhv_basis in (
-        LhvBasis.CANONICAL_ASSUMPTION,
-        LhvBasis.REGIONAL_ASSUMPTION,
+    if (
+        mode == "volumetric"
+        and anchor_basis is not None
+        and anchor_basis.lhv_basis
+        in (
+            LhvBasis.CANONICAL_ASSUMPTION,
+            LhvBasis.REGIONAL_ASSUMPTION,
+        )
     ):
         assumption_label = anchor_basis.basis_label
     return {
@@ -1718,18 +1770,14 @@ def compute_adaptive_pse_guides(
         return ()
 
     pse_values = [
-        pse
-        for pse in (_pse_for_point(p.get("x"), p.get("y"), mode=mode, lhv=lhv) for p in points)
-        if pse is not None
+        pse for pse in (_pse_for_point(p.get("x"), p.get("y"), mode=mode, lhv=lhv) for p in points) if pse is not None
     ]
     if not pse_values:
         return ()
     return _nice_pse_guides(pse_values)
 
 
-def build_competitor_delta_rows(
-    dataset: ComparisonDataset, metric_key: str
-) -> dict[str, list]:
+def build_competitor_delta_rows(dataset: ComparisonDataset, metric_key: str) -> dict[str, list]:
     """Reference is fixed at 0%/no-verdict; comparisons come straight from
     compare_metric() -- delta semantics are never recomputed here (Sec 20-21).
     Reference-relative delta is meaningless without a Reference (Package 8F):
@@ -1964,9 +2012,7 @@ def build_explore_bar_rows(
     if metric is None or x_dim is None or "bar" not in metric.compatible_chart_types:
         return {"rows": [], "excluded": []}
 
-    items, filter_excluded = _apply_dimension_filter(
-        dataset_items(dataset), filter_dimension_key, filter_values
-    )
+    items, filter_excluded = _apply_dimension_filter(dataset_items(dataset), filter_dimension_key, filter_values)
     group_dim = _dimension_by_key(group_dimension_key) if group_dimension_key else None
 
     excluded: list[dict[str, str]] = list(filter_excluded)
@@ -2117,7 +2163,9 @@ def build_explore_line_rows(
 # uses FuelCons identity" requirement).
 # -----------------------------------------------------------------------------
 
-_LINEAGE_INELIGIBLE_SOURCE_REQUIREMENTS = frozenset({"FUEL_CONSUMPTION", "FUEL_ENERGY", "ELECTRICAL_ENERGY", "CO2", "PSE"})
+_LINEAGE_INELIGIBLE_SOURCE_REQUIREMENTS = frozenset(
+    {"FUEL_CONSUMPTION", "FUEL_ENERGY", "ELECTRICAL_ENERGY", "CO2", "PSE"}
+)
 
 
 @dataclass(frozen=True)
@@ -2214,7 +2262,9 @@ def build_lineage_waterfall(
 
     temp_by_vde = temporary_transmission_by_vde_id or {}
     items = [
-        build_vde_comparison_item(node.vde_id, vde_row=node.vde_row, temporary_transmission=temp_by_vde.get(node.vde_id))
+        build_vde_comparison_item(
+            node.vde_id, vde_row=node.vde_row, temporary_transmission=temp_by_vde.get(node.vde_id)
+        )
         for node in chain.nodes
     ]
 
@@ -2297,7 +2347,9 @@ def build_lineage_waterfall(
                 value=result["comparison_value"],
                 formatted_value=format_value(result["comparison_value"], metric.unit_family, unit_system),
                 delta=result["absolute_delta"],
-                formatted_delta=_format_delta(result["absolute_delta"], result["percent_delta"], metric.unit_family, unit_system),
+                formatted_delta=_format_delta(
+                    result["absolute_delta"], result["percent_delta"], metric.unit_family, unit_system
+                ),
                 semantic=_semantic_for_display(result["semantic"]),
                 status="OK",
                 lineage_relation=node.lineage_relation,

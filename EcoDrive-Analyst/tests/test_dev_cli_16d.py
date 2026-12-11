@@ -38,6 +38,7 @@ class DevCli16DTests(unittest.TestCase):
             "verify-ml",
             "lock",
             "verify",
+            "quality-gate",
             "clean",
             "help",
         )
@@ -55,11 +56,11 @@ class DevCli16DTests(unittest.TestCase):
             windows = root / "windows" / "Scripts" / "python.exe"
             windows.parent.mkdir(parents=True)
             windows.touch()
-            self.assertEqual(dev._venv_python(root / "windows"), windows.resolve())
+            self.assertTrue(dev._venv_python(root / "windows").samefile(windows))
             posix = root / "posix" / "bin" / "python"
             posix.parent.mkdir(parents=True)
             posix.touch()
-            self.assertEqual(dev._venv_python(root / "posix"), posix.resolve())
+            self.assertTrue(dev._venv_python(root / "posix").samefile(posix))
 
     def test_python_details_detects_selected_virtual_environment(self) -> None:
         details = dev._python_details(Path(sys.executable))
@@ -80,6 +81,7 @@ class DevCli16DTests(unittest.TestCase):
             mock.patch.object(dev, "_require_windows_lock"),
             mock.patch.object(dev, "selected_python", return_value=selected),
             mock.patch.object(dev, "_venv_python", return_value=selected),
+            mock.patch.object(dev, "_require_venv_membership"),
             mock.patch.object(dev, "_require_supported_runtime"),
             mock.patch.object(Path, "exists", return_value=True),
             mock.patch.object(dev, "run_command", side_effect=lambda command, **_: commands.append(command) or 0),
@@ -158,6 +160,7 @@ class DevCli16DTests(unittest.TestCase):
         self.assertIn("scripts\\dev.py", wrapper)
         self.assertIn("@DevArguments", wrapper)
         self.assertIn("exit $LASTEXITCODE", wrapper)
+        self.assertIn("Position = 0, ValueFromRemainingArguments = $true", wrapper)
 
     def test_makefile_targets_delegate_to_central_runner(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")

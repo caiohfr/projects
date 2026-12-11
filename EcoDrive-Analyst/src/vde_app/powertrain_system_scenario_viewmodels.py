@@ -55,9 +55,7 @@ NOT_APPLICABLE_SELECTION = "NOT_APPLICABLE"
 MAX_PROPOSALS = 3
 
 EDITABLE_DOMAINS: tuple[DomainKind, ...] = tuple(
-    domain
-    for domain in ALL_DOMAIN_KINDS
-    if domain not in (DomainKind.VEHICLE_DEMAND, DomainKind.ARCHITECTURE)
+    domain for domain in ALL_DOMAIN_KINDS if domain not in (DomainKind.VEHICLE_DEMAND, DomainKind.ARCHITECTURE)
 )
 
 MANUAL_EVIDENCE_SOURCE = "Engineering assumption"
@@ -170,11 +168,7 @@ def add_proposal_draft(
     fuelcons_id: int | None = None,
 ) -> tuple[ScenarioDraft, ...]:
     drafts = tuple(drafts)
-    used = {
-        draft.identity.proposal_index
-        for draft in drafts
-        if draft.identity.role is SystemScenarioRole.PROPOSAL
-    }
+    used = {draft.identity.proposal_index for draft in drafts if draft.identity.role is SystemScenarioRole.PROPOSAL}
     available = next((index for index in range(1, MAX_PROPOSALS + 1) if index not in used), None)
     if available is None:
         raise ValueError("Current + at most 3 Proposals are supported.")
@@ -207,9 +201,7 @@ def replace_draft(drafts: Sequence[ScenarioDraft], updated: ScenarioDraft) -> tu
     return tuple(output)
 
 
-def remove_proposal_draft(
-    drafts: Sequence[ScenarioDraft], scenario_id: str
-) -> tuple[ScenarioDraft, ...]:
+def remove_proposal_draft(drafts: Sequence[ScenarioDraft], scenario_id: str) -> tuple[ScenarioDraft, ...]:
     selected = next((draft for draft in drafts if draft.identity.scenario_id == scenario_id), None)
     if selected is None:
         return tuple(drafts)
@@ -322,8 +314,7 @@ def proposal_from_editor(
         l0_assumption_provenance=l0_provenance,
         technology_deltas=technology_deltas,
         notes=(
-            "Adopted L0 evidence source: "
-            f"{MANUAL_EVIDENCE_SOURCE}; reference: {evidence_reference or 'not provided'}"
+            f"Adopted L0 evidence source: {MANUAL_EVIDENCE_SOURCE}; reference: {evidence_reference or 'not provided'}"
             if adopted and recommendation_key and recommendation_value is not None
             else "No adopted L0 recommendation."
         ),
@@ -540,9 +531,9 @@ def explainability_rows(
         if represented:
             status = "Quantitative impact adopted"
             representation = "Direct L0 assumption" if proposal.l0_effective_assumption else "Technology Delta"
-            provenance = ", ".join(
-                value.value for value in proposal.l0_assumption_provenance.values()
-            ) or "Technology Delta"
+            provenance = (
+                ", ".join(value.value for value in proposal.l0_assumption_provenance.values()) or "Technology Delta"
+            )
         elif changed:
             status = "Configuration only"
             representation = "None"
@@ -579,9 +570,7 @@ def sequential_impact_trace(
     base_draft = replace(draft, selections=selections)
     steps: list[Mapping[str, Any]] = []
     for label, candidate in [("Base Effective Current", base_draft)]:
-        definition, request = build_definition(
-            candidate, sources=sources, proposals=proposals, corrections=corrections
-        )
+        definition, request = build_definition(candidate, sources=sources, proposals=proposals, corrections=corrections)
         result = run_system_scenario(definition, request_template=request)
         steps.append(MappingProxyType({"label": label, "outputs": dict(result.effective_outputs)}))
     for domain in EDITABLE_DOMAINS:
@@ -591,14 +580,10 @@ def sequential_impact_trace(
             continue
         selections[domain] = selection
         candidate = replace(draft, selections=selections)
-        definition, request = build_definition(
-            candidate, sources=sources, proposals=proposals, corrections=corrections
-        )
+        definition, request = build_definition(candidate, sources=sources, proposals=proposals, corrections=corrections)
         result = run_system_scenario(definition, request_template=request)
         steps.append(
-            MappingProxyType(
-                {"label": f"{domain.value}: adopted L0 impact", "outputs": dict(result.effective_outputs)}
-            )
+            MappingProxyType({"label": f"{domain.value}: adopted L0 impact", "outputs": dict(result.effective_outputs)})
         )
     return tuple(steps)
 
@@ -691,9 +676,7 @@ def compact_impact_rows(
         if proposal.l0_effective_assumption:
             key, value = next(iter(proposal.l0_effective_assumption.items()))
             representation = _friendly_l0_assumption(key, value)
-            evidence = ", ".join(
-                item.value for item in proposal.l0_assumption_provenance.values()
-            ) or "ASSUMED"
+            evidence = ", ".join(item.value for item in proposal.l0_assumption_provenance.values()) or "ASSUMED"
             status = "ADOPTED"
         elif proposal.technology_deltas:
             delta = proposal.technology_deltas[0]
@@ -737,10 +720,7 @@ def result_driver(
     proposals: Mapping[str, DomainProposal],
 ) -> str:
     demand_changed = vehicle_demand_comparison(current, proposal, sources=sources).changed
-    powertrain_changed = any(
-        row["status"] == "ADOPTED"
-        for row in compact_impact_rows(proposal, proposals=proposals)
-    )
+    powertrain_changed = any(row["status"] == "ADOPTED" for row in compact_impact_rows(proposal, proposals=proposals))
     if demand_changed and powertrain_changed:
         return MIXED_DRIVER
     if demand_changed:

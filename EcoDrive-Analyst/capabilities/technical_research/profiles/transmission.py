@@ -41,17 +41,15 @@ class TransmissionResearchProfile:
             if fields.get(name) not in (None, "")
         )
         make_model = " ".join(
-            str(fields.get(name, ""))
-            for name in ("make", "model")
-            if fields.get(name) not in (None, "")
+            str(fields.get(name, "")) for name in ("make", "model") if fields.get(name) not in (None, "")
         )
         if round_number <= 1:
             queries = [
-                f'site:press.bmwgroup.com {vehicle} technical data transmission',
-                f'site:press.bmwgroup.com {make_model} specifications PDF transmission',
-                f'site:zf.com {make_model} transmission technical',
-                f'site:bmwgroup.com {vehicle} technical data transmission PDF',
-                f'{vehicle} gearbox hardware designation technical specifications PDF',
+                f"site:press.bmwgroup.com {vehicle} technical data transmission",
+                f"site:press.bmwgroup.com {make_model} specifications PDF transmission",
+                f"site:zf.com {make_model} transmission technical",
+                f"site:bmwgroup.com {vehicle} technical data transmission PDF",
+                f"{vehicle} gearbox hardware designation technical specifications PDF",
             ]
         elif round_number == 2:
             # This query must be inside the configured five-query window.

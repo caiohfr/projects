@@ -106,18 +106,12 @@ def discover_catalog_usage(
         ]
         historical_usages: list[dict] = []
         historical_request_ids = sorted(
-            {
-                int(row["request_history_id"])
-                for row in direct_rows
-                if row not in current_direct_rows
-            }
+            {int(row["request_history_id"]) for row in direct_rows if row not in current_direct_rows}
         )
         for request_id in historical_request_ids:
             request_rows = [row for row in rows if int(row["request_history_id"]) == request_id]
             direct_ids = {
-                str(row.get("proposal_id") or "")
-                for row in direct_rows
-                if int(row["request_history_id"]) == request_id
+                str(row.get("proposal_id") or "") for row in direct_rows if int(row["request_history_id"]) == request_id
             }
             affected_ids = _walk_from_descendants(request_rows, direct_ids)
             for row in request_rows:
@@ -151,11 +145,7 @@ def discover_catalog_usage(
             }
             affected_ids = _walk_from_descendants(request_rows, direct_ids)
             request_vde_ids = sorted(
-                {
-                    int(row["saved_vde_row_id"])
-                    for row in request_rows
-                    if row.get("saved_vde_row_id") is not None
-                }
+                {int(row["saved_vde_row_id"]) for row in request_rows if row.get("saved_vde_row_id") is not None}
             )
             affected_vde_ids.update(request_vde_ids)
             for row in request_rows:
@@ -277,7 +267,9 @@ def apply_vde_dependency_resolution(
         before = con.execute("SELECT * FROM vde_db WHERE id=?", (int(change_preview.record_id),)).fetchone()
         if not before:
             raise ValueError(f"VDE {change_preview.record_id} no longer exists.")
-        fuel_rows = con.execute("SELECT * FROM fuelcons_db WHERE vde_id=? ORDER BY id", (int(change_preview.record_id),)).fetchall()
+        fuel_rows = con.execute(
+            "SELECT * FROM fuelcons_db WHERE vde_id=? ORDER BY id", (int(change_preview.record_id),)
+        ).fetchall()
         fuel_by_id = {int(row["id"]): row for row in fuel_rows}
         if not selected_fuel_ids <= set(fuel_by_id):
             raise ValueError("One or more selected Fuel rows no longer belong to this VDE.")
@@ -318,7 +310,9 @@ def apply_vde_dependency_resolution(
             delete_ids = all_fuel_ids if action == "ADMIN_DELETE" else selected_fuel_ids
             for fuel_id in sorted(delete_ids):
                 con.execute("DELETE FROM fuelcons_db WHERE id=?", (fuel_id,))
-            remaining = con.execute("SELECT COUNT(*) FROM fuelcons_db WHERE vde_id=?", (int(change_preview.record_id),)).fetchone()[0]
+            remaining = con.execute(
+                "SELECT COUNT(*) FROM fuelcons_db WHERE vde_id=?", (int(change_preview.record_id),)
+            ).fetchone()[0]
             if remaining:
                 raise ValueError("Linked Fuel rows remain; VDE delete is blocked.")
             con.execute("DELETE FROM vde_db WHERE id=?", (int(change_preview.record_id),))
@@ -444,17 +438,19 @@ def apply_change_with_impact(
 
     discovery = discover_catalog_usage(entity, change_preview.record_id, component_domain=component_domain)
     if tuple(discovery["affected_vde_ids"]) != tuple(impact_preview.affected_vde_ids):
-        raise ValueError("Catalog dependencies changed after impact preview; review the impact again before committing.")
+        raise ValueError(
+            "Catalog dependencies changed after impact preview; review the impact again before committing."
+        )
     current_usage_keys = {
-        (int(row["request_history_id"]), str(row["proposal_id"]), str(row["relation"]))
-        for row in discovery["usages"]
+        (int(row["request_history_id"]), str(row["proposal_id"]), str(row["relation"])) for row in discovery["usages"]
     }
     preview_usage_keys = {
-        (int(row["request_history_id"]), str(row["proposal_id"]), str(row["relation"]))
-        for row in impact_preview.usages
+        (int(row["request_history_id"]), str(row["proposal_id"]), str(row["relation"])) for row in impact_preview.usages
     }
     if current_usage_keys != preview_usage_keys:
-        raise ValueError("Catalog request usages changed after impact preview; review the impact again before committing.")
+        raise ValueError(
+            "Catalog request usages changed after impact preview; review the impact again before committing."
+        )
     current_historical_keys = {
         (int(row["request_history_id"]), str(row["proposal_id"]), row.get("saved_vde_row_id"))
         for row in discovery["historical_usages"]
@@ -464,7 +460,9 @@ def apply_change_with_impact(
         for row in impact_preview.historical_usages
     }
     if current_historical_keys != preview_historical_keys:
-        raise ValueError("Historical catalog usages changed after impact preview; review the impact again before committing.")
+        raise ValueError(
+            "Historical catalog usages changed after impact preview; review the impact again before committing."
+        )
     replacement = _replacement_payload(
         entity,
         change_preview,
@@ -480,7 +478,9 @@ def apply_change_with_impact(
                 direct_proposal_ids=request["direct_proposal_ids"],
             )
             if prepared.get("status") != "ready":
-                raise ValueError(f"Request history {request['request_history_id']} is no longer eligible for recalculation.")
+                raise ValueError(
+                    f"Request history {request['request_history_id']} is no longer eligible for recalculation."
+                )
             prepared_requests.append(prepared)
         if discovery["review_required"]:
             raise ValueError("Untracked VDE usages require manual review before automatic recalculation.")
@@ -529,9 +529,7 @@ def apply_change_with_impact(
                 "review_required": list(discovery["review_required"]),
                 "historical_usages": list(discovery["historical_usages"]),
                 "replacement_record_id": replacement_record_id,
-                "request_recalculations": [
-                    deepcopy(dict(row)) for row in impact_preview.request_recalculations
-                ],
+                "request_recalculations": [deepcopy(dict(row)) for row in impact_preview.request_recalculations],
             },
             connection=con,
         )
@@ -569,12 +567,18 @@ def _replacement_payload(
             current = _fetch_record(con, entity, change_preview.record_id, component_domain=component_domain)
             if current is None:
                 raise ValueError(f"Record {change_preview.record_id!r} no longer exists.")
-            replacement_row = _normalized_replacement_record(entity, dict(current), dict(change_preview.normalized_payload))
+            replacement_row = _normalized_replacement_record(
+                entity, dict(current), dict(change_preview.normalized_payload)
+            )
     if not replacement_row:
         raise ValueError("Replacement record does not exist.")
     if entity is EntityType.COMPONENT:
         old_view = discover_catalog_usage(entity, change_preview.record_id, component_domain=component_domain)["record"]
-        replacement_view = _adapt_component_row(dict(replacement_row)) if "component_id" not in replacement_row else dict(replacement_row)
+        replacement_view = (
+            _adapt_component_row(dict(replacement_row))
+            if "component_id" not in replacement_row
+            else dict(replacement_row)
+        )
         return {
             "entity_type": entity.value,
             "old_record_id": str(change_preview.record_id),

@@ -8,7 +8,11 @@ LOOKUP_PROPOSAL_TYPES = {
     "AXLE_HUB_METADATA_ONLY",
     "PARASITIC_METADATA_ONLY",
 }
-def canonical_component_mode(domain: str, proposal_type: str, selection_mode: str | None = None, details: dict | None = None) -> str:
+
+
+def canonical_component_mode(
+    domain: str, proposal_type: str, selection_mode: str | None = None, details: dict | None = None
+) -> str:
     domain_key = str(domain or "").strip().lower()
     type_key = str(proposal_type or "").strip().upper()
     mode = str(selection_mode or "").strip().lower()
@@ -36,12 +40,20 @@ def canonical_component_mode(domain: str, proposal_type: str, selection_mode: st
     return type_key or "UNKNOWN"
 
 
-def legacy_component_mode_fields(domain: str, proposal_type: str, selection_mode: str | None = None, details: dict | None = None) -> dict:
+def legacy_component_mode_fields(
+    domain: str, proposal_type: str, selection_mode: str | None = None, details: dict | None = None
+) -> dict:
     mode = canonical_component_mode(domain, proposal_type, selection_mode, details)
     if mode == "DELTA_ABC":
-        return {"change_mode": "Delta ABC", **({"method": "Brake ABC"} if str(domain or "").strip().lower() == "brake" else {})}
+        return {
+            "change_mode": "Delta ABC",
+            **({"method": "Brake ABC"} if str(domain or "").strip().lower() == "brake" else {}),
+        }
     if mode == "ABSOLUTE_ABC":
-        return {"change_mode": "Absolute ABC", **({"method": "Brake ABC"} if str(domain or "").strip().lower() == "brake" else {})}
+        return {
+            "change_mode": "Absolute ABC",
+            **({"method": "Brake ABC"} if str(domain or "").strip().lower() == "brake" else {}),
+        }
     if mode == "RESIDUAL_TORQUE":
         return {"method": "Residual torque"}
     return {}

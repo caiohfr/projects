@@ -9,7 +9,6 @@ from ..contracts import (
     EvidenceClaim,
     ExtractionMethod,
     FetchedDocument,
-    SourceTier,
     TechnicalResearchRequest,
 )
 from ..core.matching import normalize_identity_value
@@ -78,9 +77,7 @@ class LangChainStructuredClaimExtractor:
 
     def __init__(self, chat_model: Any, *, max_document_chars: int = 60_000):
         try:
-            self.structured_model = chat_model.with_structured_output(
-                _ClaimList, method="function_calling"
-            )
+            self.structured_model = chat_model.with_structured_output(_ClaimList, method="function_calling")
         except TypeError:
             # Compatibility for simple LangChain-compatible test doubles.
             self.structured_model = chat_model.with_structured_output(_ClaimList)
@@ -151,9 +148,7 @@ class LangChainStructuredClaimExtractor:
                 continue
             context = payload.source_application_context or dict(document.source.application_tags)
             valid_items = [
-                item
-                for item in payload.claims
-                if item.evidence_location.strip() and item.evidence_text.strip()
+                item for item in payload.claims if item.evidence_location.strip() and item.evidence_text.strip()
             ]
             self.audit.append(
                 {
@@ -209,9 +204,21 @@ def _relevant_excerpt(
     }
     terms.update(
         {
-            "transmission", "gear ratio", "final drive", "gearbox", "automatic",
-            "gearbox code", "designation", "ga8hp", "8hp", "tire", "tyre",
-            "drag coefficient", "frontal area", "cd", "training manual",
+            "transmission",
+            "gear ratio",
+            "final drive",
+            "gearbox",
+            "automatic",
+            "gearbox code",
+            "designation",
+            "ga8hp",
+            "8hp",
+            "tire",
+            "tyre",
+            "drag coefficient",
+            "frontal area",
+            "cd",
+            "training manual",
         }
     )
     window_size = 4_000
@@ -234,8 +241,5 @@ def _relevant_excerpt(
         size = min(end - start, budget)
         selected.add((start, start + size))
         budget -= size
-    pieces = [
-        f"[SOURCE CHARACTERS {start}-{end}]\n{content[start:end]}"
-        for start, end in sorted(selected)
-    ]
+    pieces = [f"[SOURCE CHARACTERS {start}-{end}]\n{content[start:end]}" for start, end in sorted(selected)]
     return "\n\n".join(pieces)[:max_chars]

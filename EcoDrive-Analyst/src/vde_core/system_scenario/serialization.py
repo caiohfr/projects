@@ -230,9 +230,7 @@ def domain_proposal_from_dict(data: Mapping[str, Any]) -> DomainProposal:
 def fidelity_manifest_from_dict(data: Mapping[str, Any] | None) -> FidelityManifest:
     data = data or {}
     per_domain_raw = _get(data, "per_domain") or {}
-    return FidelityManifest(
-        per_domain={DomainKind(key): FidelityLevel(value) for key, value in per_domain_raw.items()}
-    )
+    return FidelityManifest(per_domain={DomainKind(key): FidelityLevel(value) for key, value in per_domain_raw.items()})
 
 
 def system_scenario_identity_from_dict(data: Mapping[str, Any]) -> SystemScenarioIdentity:

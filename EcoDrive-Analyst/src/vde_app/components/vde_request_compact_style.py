@@ -521,7 +521,9 @@ def render_v22_branding_header(payload: dict | None) -> None:
     legislation = str(data.get("legislation") or "")
     context = {"make": make, "legislation": legislation}
     logo_path = data.get("logo_path") or search_logo(context, base_dir=str(_LOGOS_DIR), fallback="_unknown.png")
-    legislation_icon_path = data.get("legislation_icon_path") or get_legislation_icon(context, base_dir=str(_IMAGES_DIR))
+    legislation_icon_path = data.get("legislation_icon_path") or get_legislation_icon(
+        context, base_dir=str(_IMAGES_DIR)
+    )
 
     col_logo, col_leg, col_text = st.columns([0.55, 0.55, 4.9])
     _render_branding_cell(col_logo, logo_path, make, width=56, empty_label="Make")
@@ -572,7 +574,9 @@ def render_v22_chip_list(chips: list[str] | None) -> None:
     if not values:
         return
     st.markdown(
-        '<div class="v22-chip-row">' + "".join(f'<div class="v22-chip">{html.escape(item)}</div>' for item in values) + "</div>",
+        '<div class="v22-chip-row">'
+        + "".join(f'<div class="v22-chip">{html.escape(item)}</div>' for item in values)
+        + "</div>",
         unsafe_allow_html=True,
     )
 
@@ -591,17 +595,17 @@ def render_v22_request_inputs_overview(payload: dict | None) -> None:
 
 def render_v22_domain_card_header(payload: dict | None) -> None:
     data = dict(payload or {})
-    status_badge = _status_badge_html(str(data.get("status_label") or "Pending"), "", str(data.get("status_tone") or "pending"))
+    status_badge = _status_badge_html(
+        str(data.get("status_label") or "Pending"), "", str(data.get("status_tone") or "pending")
+    )
     st.markdown(
         (
             '<div class="v22-domain-header">'
             '<div class="v22-domain-title-row">'
-            '<div>'
+            "<div>"
             f'<div class="v22-domain-title">{html.escape(str(data.get("label") or ""))}</div>'
             f'<div class="v22-domain-subtitle">{html.escape(str(data.get("proposal_type_summary") or ""))}</div>'
-            "</div>"
-            + status_badge
-            + "</div>"
+            "</div>" + status_badge + "</div>"
             f'<div class="v22-domain-subtitle">{html.escape(str(data.get("active_proposal_count") or 0))} proposal(s)</div>'
             + "</div>"
         ),
@@ -647,7 +651,10 @@ def render_v22_preview_status_strip(items: list[dict] | None) -> None:
         )
     if not cells:
         return
-    st.markdown('<div class="v22-preview-strip"><div class="v22-preview-grid">' + "".join(cells) + "</div></div>", unsafe_allow_html=True)
+    st.markdown(
+        '<div class="v22-preview-strip"><div class="v22-preview-grid">' + "".join(cells) + "</div></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def render_v22_scenario_overview_cards(cards: list[dict] | None) -> None:
@@ -657,8 +664,8 @@ def render_v22_scenario_overview_cards(cards: list[dict] | None) -> None:
         for item in list(card.get("metrics") or []):
             metrics.append(
                 '<div class="v22-scenario-section">'
-                f'<strong>{html.escape(str(item.get("label") or ""))}:</strong> '
-                f'{html.escape(str(item.get("value") or "-"))}'
+                f"<strong>{html.escape(str(item.get('label') or ''))}:</strong> "
+                f"{html.escape(str(item.get('value') or '-'))}"
                 "</div>"
             )
         sections = []
@@ -672,18 +679,20 @@ def render_v22_scenario_overview_cards(cards: list[dict] | None) -> None:
             current = [str(item).strip() for item in list(values or []) if str(item).strip()]
             if not current:
                 continue
-            sections.append(f'<div class="v22-scenario-section"><strong>{html.escape(label)}:</strong> {html.escape(", ".join(current))}</div>')
+            sections.append(
+                f'<div class="v22-scenario-section"><strong>{html.escape(label)}:</strong> {html.escape(", ".join(current))}</div>'
+            )
         cycle_rows = []
         for cycle in list(card.get("cycle_results") or []):
             values = []
             if cycle.get("total") not in (None, ""):
-                values.append(f'TOTAL {_format_compact_number(cycle.get("total"))}')
+                values.append(f"TOTAL {_format_compact_number(cycle.get('total'))}")
             if cycle.get("net") not in (None, ""):
-                values.append(f'NET {_format_compact_number(cycle.get("net"))}')
+                values.append(f"NET {_format_compact_number(cycle.get('net'))}")
             if values:
                 cycle_rows.append(
                     '<div class="v22-scenario-section">'
-                    f'<strong>{html.escape(str(cycle.get("label") or ""))}:</strong> {html.escape(" | ".join(values))}'
+                    f"<strong>{html.escape(str(cycle.get('label') or ''))}:</strong> {html.escape(' | '.join(values))}"
                     "</div>"
                 )
         items.append(
@@ -696,7 +705,11 @@ def render_v22_scenario_overview_cards(cards: list[dict] | None) -> None:
             )
             + f'<div class="v22-scenario-meta">Status: {html.escape(str(card.get("status") or ""))}</div>'
             + "".join(metrics)
-            + ("<div class=\"v22-scenario-section\"><strong>VDE by cycle</strong></div>" + "".join(cycle_rows) if cycle_rows else "")
+            + (
+                '<div class="v22-scenario-section"><strong>VDE by cycle</strong></div>' + "".join(cycle_rows)
+                if cycle_rows
+                else ""
+            )
             + "".join(sections)
             + "</div>"
         )

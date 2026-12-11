@@ -41,9 +41,7 @@ def evaluate_evidence(
         for conflict in raw_conflicts
     )
     unresolved_fields = {
-        conflict.field
-        for conflict in conflicts
-        if conflict.resolution == ConflictResolution.UNRESOLVED_CONFLICT
+        conflict.field for conflict in conflicts if conflict.resolution == ConflictResolution.UNRESOLVED_CONFLICT
     }
     identity_unresolved = identity_field in unresolved_fields
     confidence = identity_confidence(selected, identity_field)
@@ -53,8 +51,7 @@ def evaluate_evidence(
         claim.field: claim.value
         for claim in selected
         if not any(
-            conflict.field == claim.field
-            and conflict.resolution == ConflictResolution.UNRESOLVED_CONFLICT
+            conflict.field == claim.field and conflict.resolution == ConflictResolution.UNRESOLVED_CONFLICT
             for conflict in conflicts
         )
     }
@@ -65,8 +62,7 @@ def evaluate_evidence(
             if field in unresolved_fields
             else AttributeStatus.SUPPORTED
             if any(
-                claim.field == field
-                and claim.application_match in {ApplicationMatch.EXACT, ApplicationMatch.STRONG}
+                claim.field == field and claim.application_match in {ApplicationMatch.EXACT, ApplicationMatch.STRONG}
                 for claim in selected
             )
             else AttributeStatus.PARTIALLY_SUPPORTED
@@ -93,10 +89,7 @@ def evaluate_evidence(
     for field in sorted(all_fields):
         field_claims = [claim for claim in selected if claim.field == field]
         field_conflicts = [conflict for conflict in conflicts if conflict.field == field]
-        unresolved = any(
-            conflict.resolution == ConflictResolution.UNRESOLVED_CONFLICT
-            for conflict in field_conflicts
-        )
+        unresolved = any(conflict.resolution == ConflictResolution.UNRESOLVED_CONFLICT for conflict in field_conflicts)
         representative = (
             max(
                 field_claims,
@@ -132,21 +125,13 @@ def evaluate_evidence(
             source_ids=tuple(sorted({claim.source_id for claim in field_claims})),
             strongest_source_tier=strongest_tier,
             application_match=strongest_match,
-            conflict_status=(
-                "UNRESOLVED"
-                if unresolved
-                else "RESOLVED"
-                if field_conflicts
-                else "NONE"
-            ),
+            conflict_status=("UNRESOLVED" if unresolved else "RESOLVED" if field_conflicts else "NONE"),
         )
     candidate = TechnicalCandidate(
         identity=identity,
         attributes=attributes,
         confidence=IdentityConfidence.UNRESOLVED if identity_unresolved else confidence,
-        supporting_claim_ids=tuple(
-            f"{claim.source_id}:{claim.field}" for claim in selected
-        ),
+        supporting_claim_ids=tuple(f"{claim.source_id}:{claim.field}" for claim in selected),
         attribute_status=attribute_status,
         field_support=field_support,
     )

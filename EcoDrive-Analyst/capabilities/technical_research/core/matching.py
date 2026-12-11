@@ -19,8 +19,17 @@ class ApplicationMatchResult:
 
 
 _FIELDS = (
-    "make", "model", "model_year", "trim", "variant", "engine",
-    "electrification", "drive_type", "transmission_type", "gears", "market",
+    "make",
+    "model",
+    "model_year",
+    "trim",
+    "variant",
+    "engine",
+    "electrification",
+    "drive_type",
+    "transmission_type",
+    "gears",
+    "market",
 )
 _CRITICAL = {"make", "model", "model_year", "engine", "electrification", "drive_type"}
 _UNKNOWN_VALUES = {"", "UNKNOWN", "UNSPECIFIED", "N A", "NA", "NONE", "NULL"}
@@ -80,8 +89,13 @@ def _normalize_field(field: str, value: Any) -> str:
             return "FWD"
     if field == "gears":
         word_counts = {
-            "SINGLE": "1", "ONE": "1", "SIX": "6", "SEVEN": "7",
-            "EIGHT": "8", "NINE": "9", "TEN": "10",
+            "SINGLE": "1",
+            "ONE": "1",
+            "SIX": "6",
+            "SEVEN": "7",
+            "EIGHT": "8",
+            "NINE": "9",
+            "TEN": "10",
         }
         numeric = re.search(r"\b(\d{1,2})\s*(?:SPEED|GEAR)?\b", normalized)
         if numeric:
@@ -139,9 +153,7 @@ def parse_vehicle_application_identity(value: Any) -> VehicleApplicationIdentity
     for style in _BODY_STYLES:
         without_body = without_body.replace(style, " ")
 
-    drive_match = re.search(
-        r"\b((?:X|S|E)DRIVE(?:\s*\d+)?)\b", without_body
-    )
+    drive_match = re.search(r"\b((?:X|S|E)DRIVE(?:\s*\d+)?)\b", without_body)
     drive_token = re.sub(r"\s+", "", drive_match.group(1)) if drive_match else ""
     drive_variant = re.sub(r"\d+$", "", drive_token)
     core = re.sub(r"\b(?:X|S|E)DRIVE(?:\s*\d+)?\b", " ", without_body)
@@ -165,9 +177,7 @@ def parse_vehicle_application_identity(value: Any) -> VehicleApplicationIdentity
         if suffix_match and not powertrain_variant:
             powertrain_variant = suffix_match.group(1)
     performance_variant = ";".join(
-        marker
-        for marker in ("M", "COMPETITION", "SPORT")
-        if re.search(rf"\b{marker}\b", raw)
+        marker for marker in ("M", "COMPETITION", "SPORT") if re.search(rf"\b{marker}\b", raw)
     )
     return VehicleApplicationIdentity(
         raw=raw,
@@ -188,11 +198,7 @@ def _model_relation(expected: Any, observed: Any) -> str:
         return "EXACT"
     if expected_id.model_family != observed_id.model_family:
         return "MISMATCH"
-    if (
-        expected_id.designation
-        and observed_id.designation
-        and expected_id.designation != observed_id.designation
-    ):
+    if expected_id.designation and observed_id.designation and expected_id.designation != observed_id.designation:
         return "MISMATCH"
     if (
         expected_id.drive_variant
@@ -200,11 +206,7 @@ def _model_relation(expected: Any, observed: Any) -> str:
         and expected_id.drive_variant != observed_id.drive_variant
     ):
         return "MISMATCH"
-    if (
-        expected_id.body_style
-        and observed_id.body_style
-        and expected_id.body_style != observed_id.body_style
-    ):
+    if expected_id.body_style and observed_id.body_style and expected_id.body_style != observed_id.body_style:
         return "MISMATCH"
     if (
         expected_id.powertrain_variant
@@ -257,9 +259,7 @@ def _year_matches(expected: Any, context: Mapping[str, Any]) -> bool | None:
     return lower <= year <= upper
 
 
-def match_application(
-    known_fields: Mapping[str, Any], source_context: Mapping[str, Any]
-) -> ApplicationMatchResult:
+def match_application(known_fields: Mapping[str, Any], source_context: Mapping[str, Any]) -> ApplicationMatchResult:
     """Match explicit application facts; absence lowers strength, disagreement rejects."""
     # Local import avoids coupling the request-audit contract to parsing internals.
     from .request_audit import audit_research_request
@@ -281,11 +281,7 @@ def match_application(
     missing: list[str] = []
     mismatches: dict[str, tuple[Any, Any]] = {}
     broad_model_family = False
-    requested = [
-        field
-        for field in _FIELDS
-        if _is_known(known_fields.get(field)) and field not in conflicting_fields
-    ]
+    requested = [field for field in _FIELDS if _is_known(known_fields.get(field)) and field not in conflicting_fields]
     for field in requested:
         expected = known_fields.get(field)
         if field == "model_year":
@@ -324,14 +320,20 @@ def match_application(
             mismatches[field] = (expected, observed)
     if mismatches:
         return ApplicationMatchResult(
-            ApplicationMatch.MISMATCH, tuple(compared), tuple(missing), mismatches,
+            ApplicationMatch.MISMATCH,
+            tuple(compared),
+            tuple(missing),
+            mismatches,
             "EXPLICIT_MATERIAL_FIELD_MISMATCH",
             trusted_fields,
             conflicting_fields,
         )
     if not compared or "model" not in compared:
         return ApplicationMatchResult(
-            ApplicationMatch.UNKNOWN, tuple(compared), tuple(missing), {},
+            ApplicationMatch.UNKNOWN,
+            tuple(compared),
+            tuple(missing),
+            {},
             "INSUFFICIENT_APPLICATION_IDENTITY",
             trusted_fields,
             conflicting_fields,
@@ -367,7 +369,5 @@ def match_application(
     )
 
 
-def application_match(
-    known_fields: Mapping[str, Any], application_tags: Mapping[str, Any]
-) -> ApplicationMatch:
+def application_match(known_fields: Mapping[str, Any], application_tags: Mapping[str, Any]) -> ApplicationMatch:
     return match_application(known_fields, application_tags).match

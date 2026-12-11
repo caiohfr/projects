@@ -125,4 +125,3 @@ def compute_ml_explanation(feature_contributions: dict[str, Any] | None) -> dict
         "grouped_blocks": grouped_blocks,
         "raw_contributions": contributions,
     }
-

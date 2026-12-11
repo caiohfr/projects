@@ -128,7 +128,9 @@ def _resolved_pressure_unit(pressure_unit, unit_system) -> str:
     return normalize_pressure_unit(pressure_unit, default=default)
 
 
-def display_unit_for_field(field_key, unit_system, canonical_unit=None, *, pressure_unit: str | None = None) -> str | None:
+def display_unit_for_field(
+    field_key, unit_system, canonical_unit=None, *, pressure_unit: str | None = None
+) -> str | None:
     quantity = quantity_kind_for_field(field_key)
     system = normalize_unit_system(unit_system)
     if quantity == "rrc":
@@ -253,10 +255,14 @@ def display_format_for_field(field_key, canonical_format, unit_system, *, pressu
     return f"%.{digits}f"
 
 
-def format_select_option_for_field(field_key, option_value, unit_system, *, include_unit=True, pressure_unit: str | None = None) -> str:
+def format_select_option_for_field(
+    field_key, option_value, unit_system, *, include_unit=True, pressure_unit: str | None = None
+) -> str:
     if is_blank(option_value):
         return ""
-    display_value = format_display_value_for_field(field_key, option_value, unit_system, unavailable="", pressure_unit=pressure_unit)
+    display_value = format_display_value_for_field(
+        field_key, option_value, unit_system, unavailable="", pressure_unit=pressure_unit
+    )
     if display_value == "":
         return ""
     display_unit = display_unit_for_field(field_key, unit_system, pressure_unit=pressure_unit)
@@ -298,7 +304,9 @@ def format_display_value_for_field(
     return format_quantity(numeric, quantity, system, include_unit=False, unavailable=unavailable)
 
 
-def format_value_map_for_display(value_map: dict | None, unit_system, *, unavailable="\u2014", pressure_unit: str | None = None) -> str:
+def format_value_map_for_display(
+    value_map: dict | None, unit_system, *, unavailable="\u2014", pressure_unit: str | None = None
+) -> str:
     payload = deepcopy(dict(value_map or {}))
     if not payload:
         return unavailable
@@ -306,7 +314,9 @@ def format_value_map_for_display(value_map: dict | None, unit_system, *, unavail
     for key, value in payload.items():
         if is_blank(value):
             continue
-        display_value = format_display_value_for_field(key, value, unit_system, unavailable=unavailable, pressure_unit=pressure_unit)
+        display_value = format_display_value_for_field(
+            key, value, unit_system, unavailable=unavailable, pressure_unit=pressure_unit
+        )
         display_unit = display_unit_for_field(key, unit_system, pressure_unit=pressure_unit)
         if display_unit and display_value != unavailable and quantity_kind_for_field(key) not in {"mass_interval"}:
             parts.append(f"{key}={display_value} {display_unit}")

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from copy import deepcopy
 import hashlib
 import json
 
@@ -192,7 +191,9 @@ def build_validation_summary(resolution_result: dict | None) -> dict:
     result = dict(resolution_result or {})
     proposal_results = list(result.get("proposal_results") or [])
     counter = Counter(str(item.get("status") or "OK") for item in proposal_results)
-    warning_count = sum(len(list(dict(item.get("preview_summary") or {}).get("warnings") or [])) for item in proposal_results)
+    warning_count = sum(
+        len(list(dict(item.get("preview_summary") or {}).get("warnings") or [])) for item in proposal_results
+    )
     return {
         "overall_status": str(result.get("status") or "OK"),
         "proposal_count": len(proposal_results),
@@ -238,14 +239,21 @@ def build_request_comparison_rows(resolution_result: dict | None) -> list[dict]:
     baseline = dict(result.get("baseline") or {})
     baseline_effective = dict(baseline.get("effective") or {})
     baseline_resolved = dict(dict(result.get("resolved_columns") or {}).get("baseline") or {})
-    total_a, total_b, total_c = _fmt_abc_triplet(baseline_resolved.get("initial_abc_total") or baseline_resolved.get("abc_total"))
+    total_a, total_b, total_c = _fmt_abc_triplet(
+        baseline_resolved.get("initial_abc_total") or baseline_resolved.get("abc_total")
+    )
     baseline_status = "Review" if list(baseline.get("corrected_fields") or []) else "OK"
     rows.append(
         {
             "Scenario": "Baseline",
             "Status": baseline_status,
             "Walk From": _DASH,
-            "Mass [kg]": _fmt_mass(baseline_resolved.get("test_mass_kg") or baseline_resolved.get("mass_kg") or baseline_effective.get("test_mass_kg") or baseline_effective.get("mass_kg")),
+            "Mass [kg]": _fmt_mass(
+                baseline_resolved.get("test_mass_kg")
+                or baseline_resolved.get("mass_kg")
+                or baseline_effective.get("test_mass_kg")
+                or baseline_effective.get("mass_kg")
+            ),
             "CdA [m^2]": _fmt_cda(baseline_resolved.get("CdA") or baseline_effective.get("cda_m2")),
             "ABC_TOTAL A [N]": total_a,
             "ABC_TOTAL B [N/kph]": total_b,
@@ -318,7 +326,14 @@ def build_proposal_preview_model(proposal_result: dict | None) -> dict:
     preview_summary = dict(result.get("preview_summary") or {})
     domain_results = dict(result.get("domain_results") or {})
     engineering_rows = [
-        {"Field": "Mass [kg]", "Value": _fmt_mass(dict(resolved_snapshot.get("resolved_mass_setup") or {}).get("resolved_mass_used_kg") or resolved_snapshot.get("test_mass_kg") or resolved_snapshot.get("mass_kg"))},
+        {
+            "Field": "Mass [kg]",
+            "Value": _fmt_mass(
+                dict(resolved_snapshot.get("resolved_mass_setup") or {}).get("resolved_mass_used_kg")
+                or resolved_snapshot.get("test_mass_kg")
+                or resolved_snapshot.get("mass_kg")
+            ),
+        },
         {"Field": "CdA [m^2]", "Value": _fmt_cda(resolved_snapshot.get("CdA"))},
         {"Field": "ABC_TOTAL", "Value": _compact(result.get("abc_total"))},
         {"Field": "VDE_TOTAL [MJ/km]", "Value": _fmt_energy(dict(result.get("vde_results") or {}).get("total"))},
@@ -389,7 +404,11 @@ def build_proposal_preview_model(proposal_result: dict | None) -> dict:
             "display_index": result.get("display_index"),
             "source_column": str(result.get("source_column") or _DASH),
             "status": str(result.get("status") or "OK"),
-            "walk_from": str(dict(result.get("walk_from") or {}).get("label") or dict(result.get("walk_from") or {}).get("column_id") or _DASH),
+            "walk_from": str(
+                dict(result.get("walk_from") or {}).get("label")
+                or dict(result.get("walk_from") or {}).get("column_id")
+                or _DASH
+            ),
             "issues_count": len(list(result.get("issues") or [])),
         },
         "engineering_rows": engineering_rows,
@@ -413,7 +432,11 @@ def build_request_audit_rows(resolution_result: dict | None) -> list[dict]:
                     "Proposal ID": str(proposal.get("proposal_id") or _DASH),
                     "Domain": domain_key,
                     "Status": str(item.get("status") or _DASH),
-                    "Walk From": str(dict(proposal.get("walk_from") or {}).get("label") or dict(proposal.get("walk_from") or {}).get("column_id") or _DASH),
+                    "Walk From": str(
+                        dict(proposal.get("walk_from") or {}).get("label")
+                        or dict(proposal.get("walk_from") or {}).get("column_id")
+                        or _DASH
+                    ),
                     "Requested": _compact(item.get("requested_values")),
                     "Resolved": _compact(item.get("resolved_values")),
                     "Issues": str(len(list(item.get("issues") or []))),

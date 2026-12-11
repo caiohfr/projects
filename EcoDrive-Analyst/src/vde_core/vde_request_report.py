@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from copy import deepcopy
 from datetime import datetime, timezone
 import html
@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 import re
 from zipfile import ZIP_DEFLATED, ZipFile
-from xml.etree import ElementTree as ET
 
 from src.vde_core.vde_request_contract import FIELD_KEY_ALIASES, VDE_REQUEST_SCHEMA_VERSION, is_blank
 from src.vde_core.vde_request_preview import build_validation_summary
@@ -220,7 +219,9 @@ def _request_rows_from_original(request_draft: dict, resolution_result: dict | N
     for record in list(dict(dict(request_draft or {}).get("original_request") or {}).get("request_rows") or []):
         payload = dict(record or {})
         field_key = str(payload.get("field_key") or "").strip()
-        for requested_meta in list(dict(dict(request_draft or {}).get("original_request") or {}).get("requested_columns") or []):
+        for requested_meta in list(
+            dict(dict(request_draft or {}).get("original_request") or {}).get("requested_columns") or []
+        ):
             source_column = str(dict(requested_meta).get("source_column") or "").strip()
             proposal = dict(proposal_by_source.get(source_column) or {})
             proposal_result = dict(proposal_results.get(source_column) or {})
@@ -273,7 +274,13 @@ def _manual_request_rows(request_draft: dict, resolution_result: dict | None) ->
             else:
                 requested_original = raw_values.get(field_key)
                 requested_normalized = normalized_values.get(field_key) or requested_original
-            if is_blank(requested_original) and is_blank(requested_normalized) and is_blank(baseline_meta["printed"].get(field_key)) and is_blank(baseline_meta["correction"].get(field_key)) and is_blank(baseline_meta["effective"].get(field_key)):
+            if (
+                is_blank(requested_original)
+                and is_blank(requested_normalized)
+                and is_blank(baseline_meta["printed"].get(field_key))
+                and is_blank(baseline_meta["correction"].get(field_key))
+                and is_blank(baseline_meta["effective"].get(field_key))
+            ):
                 continue
             rows.append(
                 {
@@ -416,7 +423,11 @@ def _highlight_rows(request_draft: dict, resolution_result: dict | None) -> list
         resolved_snapshot = dict(proposal.get("resolved_snapshot") or {})
         changes: list[str] = []
         source_mass = source_snapshot.get("test_mass_kg") or source_snapshot.get("mass_kg")
-        target_mass = dict(resolved_snapshot.get("resolved_mass_setup") or {}).get("resolved_mass_used_kg") or resolved_snapshot.get("test_mass_kg") or resolved_snapshot.get("mass_kg")
+        target_mass = (
+            dict(resolved_snapshot.get("resolved_mass_setup") or {}).get("resolved_mass_used_kg")
+            or resolved_snapshot.get("test_mass_kg")
+            or resolved_snapshot.get("mass_kg")
+        )
         if not is_blank(source_mass) and not is_blank(target_mass):
             delta = float(target_mass) - float(source_mass)
             if abs(delta) >= 0.05:
@@ -447,7 +458,9 @@ def _highlight_rows(request_draft: dict, resolution_result: dict | None) -> list
     return rows
 
 
-def _summary_comparison_rows(request_draft: dict, resolution_result: dict | None, save_result: dict | None) -> list[dict]:
+def _summary_comparison_rows(
+    request_draft: dict, resolution_result: dict | None, save_result: dict | None
+) -> list[dict]:
     draft_by_id, _ = _proposal_index(request_draft)
     saved_map, _, _ = _saved_lookup(save_result)
     resolution = dict(resolution_result or {})
@@ -492,7 +505,10 @@ def _summary_comparison_rows(request_draft: dict, resolution_result: dict | None
                 "VDE DB Row ID": saved_payload.get("vde_row_id"),
                 "Walk From": str(walk_from.get("label") or walk_from.get("column_id") or _DASH),
                 "Source Column": str(proposal.get("source_column") or proposal.get("proposal_id") or ""),
-                "Mass": mass_setup.get("resolved_mass_used_kg") or mass_setup.get("test_mass_kg") or resolved_snapshot.get("test_mass_kg") or resolved_snapshot.get("mass_kg"),
+                "Mass": mass_setup.get("resolved_mass_used_kg")
+                or mass_setup.get("test_mass_kg")
+                or resolved_snapshot.get("test_mass_kg")
+                or resolved_snapshot.get("mass_kg"),
                 "CdA": resolved_snapshot.get("CdA"),
                 "ABC_TOTAL A": dict(proposal.get("abc_total") or {}).get("A"),
                 "ABC_TOTAL B": dict(proposal.get("abc_total") or {}).get("B"),
@@ -506,7 +522,8 @@ def _summary_comparison_rows(request_draft: dict, resolution_result: dict | None
                     str(dict(issue or {}).get("message") or dict(issue or {}).get("code") or "").strip()
                     for issue in list(proposal.get("issues") or [])
                     if str(dict(issue or {}).get("message") or dict(issue or {}).get("code") or "").strip()
-                ) or None,
+                )
+                or None,
             }
         )
     return rows
@@ -530,9 +547,16 @@ def _result_rows(request_draft: dict, resolution_result: dict | None, save_resul
                 "Proposal Name": _proposal_label(request_proposal, proposal),
                 "Source Column": str(proposal.get("source_column") or ""),
                 "Status": str(proposal.get("status") or ""),
-                "Walk From": str(dict(proposal.get("walk_from") or {}).get("label") or dict(proposal.get("walk_from") or {}).get("column_id") or _DASH),
+                "Walk From": str(
+                    dict(proposal.get("walk_from") or {}).get("label")
+                    or dict(proposal.get("walk_from") or {}).get("column_id")
+                    or _DASH
+                ),
                 "Source Proposal": str(dict(proposal.get("walk_from") or {}).get("column_id") or "baseline"),
-                "Mass / Test Mass": mass_setup.get("resolved_mass_used_kg") or mass_setup.get("test_mass_kg") or resolved_snapshot.get("test_mass_kg") or resolved_snapshot.get("mass_kg"),
+                "Mass / Test Mass": mass_setup.get("resolved_mass_used_kg")
+                or mass_setup.get("test_mass_kg")
+                or resolved_snapshot.get("test_mass_kg")
+                or resolved_snapshot.get("mass_kg"),
                 "CdA": resolved_snapshot.get("CdA"),
                 "ABC_TOTAL A": dict(proposal.get("abc_total") or {}).get("A"),
                 "ABC_TOTAL B": dict(proposal.get("abc_total") or {}).get("B"),
@@ -542,9 +566,14 @@ def _result_rows(request_draft: dict, resolution_result: dict | None, save_resul
                 "ABC_NET C": dict(proposal.get("abc_net") or {}).get("C"),
                 "VDE_TOTAL": dict(dict(proposal.get("vde_results") or {}).get("total") or {}).get("mj_per_km"),
                 "VDE_NET": dict(dict(proposal.get("vde_results") or {}).get("net") or {}).get("mj_per_km"),
-                "Cycle information": str(resolved_snapshot.get("cycle_name") or resolved_snapshot.get("legislation") or ""),
+                "Cycle information": str(
+                    resolved_snapshot.get("cycle_name") or resolved_snapshot.get("legislation") or ""
+                ),
                 "Transmission losses": _compact(transmission),
-                "Preview summary": " | ".join(str(item) for item in list(dict(proposal.get("preview_summary") or {}).get("warnings") or [])) or "OK",
+                "Preview summary": " | ".join(
+                    str(item) for item in list(dict(proposal.get("preview_summary") or {}).get("warnings") or [])
+                )
+                or "OK",
                 "Saved?": "Yes" if saved_payload else "No",
                 "VDE DB Row ID": saved_payload.get("vde_row_id"),
             }
@@ -582,9 +611,15 @@ def _component_rows(request_draft: dict, resolution_result: dict | None, save_re
                 "Component ID Resolved": executed.get("component_id") or action.get("component_id"),
                 "Component Name": snapshot.get("component_name") or snapshot.get("name"),
                 "Repository Source": snapshot.get("source") or action.get("source"),
-                "Lookup Found?": "Yes" if action.get("action") == "reuse_existing" else ("No" if action.get("action") == "unavailable" else None),
-                "Used?": "No" if snapshot.get("used") is False else ("Yes" if domain_key in direct_types and direct_types.get(domain_key) != "INHERIT" else None),
-                "New Component Confirmed?": "Yes" if str(executed.get("status") or "") == "created" else ("No" if action.get("action") == "eligible_for_new_component" else None),
+                "Lookup Found?": "Yes"
+                if action.get("action") == "reuse_existing"
+                else ("No" if action.get("action") == "unavailable" else None),
+                "Used?": "No"
+                if snapshot.get("used") is False
+                else ("Yes" if domain_key in direct_types and direct_types.get(domain_key) != "INHERIT" else None),
+                "New Component Confirmed?": "Yes"
+                if str(executed.get("status") or "") == "created"
+                else ("No" if action.get("action") == "eligible_for_new_component" else None),
                 "Creation Status": executed.get("status"),
                 "Snapshot Available?": "Yes" if snapshot else "No",
                 "Technical Summary": _compact(snapshot),
@@ -592,12 +627,25 @@ def _component_rows(request_draft: dict, resolution_result: dict | None, save_re
                     str(dict(issue or {}).get("message") or dict(issue or {}).get("code") or "").strip()
                     for issue in list(action.get("issues") or [])
                     if str(dict(issue or {}).get("message") or dict(issue or {}).get("code") or "").strip()
-                ) or executed.get("reason"),
+                )
+                or executed.get("reason"),
             }
             extra_fields = {
-                "A": snapshot.get("A") or snapshot.get("new_trans_A") or snapshot.get("brake_A") or snapshot.get("axle_hubs_A") or snapshot.get("parasitic_A"),
-                "B": snapshot.get("B") or snapshot.get("new_trans_B") or snapshot.get("brake_B") or snapshot.get("axle_hubs_B") or snapshot.get("parasitic_B"),
-                "C": snapshot.get("C") or snapshot.get("new_trans_C") or snapshot.get("brake_C") or snapshot.get("axle_hubs_C") or snapshot.get("parasitic_C"),
+                "A": snapshot.get("A")
+                or snapshot.get("new_trans_A")
+                or snapshot.get("brake_A")
+                or snapshot.get("axle_hubs_A")
+                or snapshot.get("parasitic_A"),
+                "B": snapshot.get("B")
+                or snapshot.get("new_trans_B")
+                or snapshot.get("brake_B")
+                or snapshot.get("axle_hubs_B")
+                or snapshot.get("parasitic_B"),
+                "C": snapshot.get("C")
+                or snapshot.get("new_trans_C")
+                or snapshot.get("brake_C")
+                or snapshot.get("axle_hubs_C")
+                or snapshot.get("parasitic_C"),
                 "loss_pct": snapshot.get("loss_pct"),
                 "residual torque": snapshot.get("residual_torque_front_nm") or snapshot.get("residual_torque_rear_nm"),
                 "wheel radius": snapshot.get("wheel_radius_m"),
@@ -710,7 +758,9 @@ def _validation_rows(request_draft: dict, resolution_result: dict | None, save_r
                     "Status": proposal.get("status"),
                     "Message": payload.get("message"),
                     "Blocking?": "Yes" if str(payload.get("severity") or "").lower() in {"error", "blocked"} else "No",
-                    "Confirmed for Save?": "Yes" if saved_payload and str(proposal.get("status") or "") == "Review" else None,
+                    "Confirmed for Save?": "Yes"
+                    if saved_payload and str(proposal.get("status") or "") == "Review"
+                    else None,
                     "Resolution / Save Outcome": saved_payload.get("status"),
                 }
             )
@@ -718,7 +768,12 @@ def _validation_rows(request_draft: dict, resolution_result: dict | None, save_r
             action_payload = dict(action or {})
             for issue in list(action_payload.get("issues") or []):
                 payload = dict(issue or {})
-                executed = dict(component_results_map.get((str(proposal.get("proposal_id") or ""), str(action_payload.get("domain") or ""))) or {})
+                executed = dict(
+                    component_results_map.get(
+                        (str(proposal.get("proposal_id") or ""), str(action_payload.get("domain") or ""))
+                    )
+                    or {}
+                )
                 rows.append(
                     {
                         "Scope": "component_action",
@@ -729,7 +784,9 @@ def _validation_rows(request_draft: dict, resolution_result: dict | None, save_r
                         "Severity": payload.get("severity"),
                         "Status": proposal.get("status"),
                         "Message": payload.get("message"),
-                        "Blocking?": "Yes" if str(payload.get("severity") or "").lower() in {"error", "blocked"} else "No",
+                        "Blocking?": "Yes"
+                        if str(payload.get("severity") or "").lower() in {"error", "blocked"}
+                        else "No",
                         "Confirmed for Save?": None,
                         "Resolution / Save Outcome": executed.get("status"),
                     }
@@ -798,8 +855,12 @@ def build_vde_request_report_model(
         "generated_at": generated_at,
         "metadata": {
             "template_version": str(draft.get("template_version") or ""),
-            "source_filename": _sanitize_filename_token(request_source.get("filename") or "manual_request", "manual_request"),
-            "source_type": str(request_source.get("source_type") or ("Excel" if draft.get("original_request") else "UI")),
+            "source_filename": _sanitize_filename_token(
+                request_source.get("filename") or "manual_request", "manual_request"
+            ),
+            "source_type": str(
+                request_source.get("source_type") or ("Excel" if draft.get("original_request") else "UI")
+            ),
             "baseline_id": baseline.get("baseline_id"),
             "baseline_name": baseline.get("baseline_name"),
             "save_operation_id": dict(save or {}).get("operation_id"),
@@ -827,7 +888,9 @@ def build_vde_request_report_filename(report_model: dict | None) -> str:
     model = dict(report_model or {})
     state = str(model.get("report_state") or "Draft").upper()
     metadata = dict(model.get("metadata") or {})
-    baseline_token = _sanitize_filename_token(metadata.get("baseline_id") or metadata.get("baseline_name") or "baseline", "baseline")
+    baseline_token = _sanitize_filename_token(
+        metadata.get("baseline_id") or metadata.get("baseline_name") or "baseline", "baseline"
+    )
     if state == "DRAFT":
         date_token = str(model.get("generated_at") or "")[:10].replace("-", "")
         return f"EcoDrive_VDE_Request_DRAFT_{baseline_token}_{date_token or 'report'}.xlsx"
@@ -943,9 +1006,24 @@ def _table_header_style(column_name: str) -> str:
 def _value_style(column_name: str, value) -> str:
     text = str(column_name or "").strip().lower()
     status_text = str(value or "").strip().lower()
-    if text in {"status", "overall status", "report state", "save status", "severity", "creation status"} or text.endswith("status"):
+    if text in {
+        "status",
+        "overall status",
+        "report state",
+        "save status",
+        "severity",
+        "creation status",
+    } or text.endswith("status"):
         return _STATUS_STYLE_KEY.get(status_text, "meta_value")
-    if text in {"message", "issues", "technical summary", "preview summary", "notes", "resolution / save outcome", "highlights"}:
+    if text in {
+        "message",
+        "issues",
+        "technical summary",
+        "preview summary",
+        "notes",
+        "resolution / save outcome",
+        "highlights",
+    }:
         return "wrap"
     if text in {"field / parameter", "field key", "section"}:
         return "field"
@@ -970,7 +1048,15 @@ def _sheet_blocks(report_model: dict) -> list[dict]:
                 ("Request schema version", report_model.get("request_schema_version")),
                 ("Template version", metadata.get("template_version")),
                 ("Source filename", metadata.get("source_filename")),
-                ("Baseline ID / name", " | ".join(str(item) for item in (metadata.get("baseline_id"), metadata.get("baseline_name")) if not is_blank(item)) or _DASH),
+                (
+                    "Baseline ID / name",
+                    " | ".join(
+                        str(item)
+                        for item in (metadata.get("baseline_id"), metadata.get("baseline_name"))
+                        if not is_blank(item)
+                    )
+                    or _DASH,
+                ),
                 ("Generated at", metadata.get("generated_at")),
                 ("Save operation ID", metadata.get("save_operation_id")),
                 ("Save status", metadata.get("save_status")),
@@ -1073,7 +1159,7 @@ def _rows_to_sheet_xml(block: dict, style_ids: dict[str, int]) -> tuple[str, int
                 values.append((value if not is_blank(value) else None, style_ids[_value_style(header, value)]))
             add_row(values)
         if not autofilter_ref:
-            autofilter_ref = f"A{header_row_index}:{_col_letter(len(headers)-1)}{row_index - 1}"
+            autofilter_ref = f"A{header_row_index}:{_col_letter(len(headers) - 1)}{row_index - 1}"
             freeze_row = header_row_index + 1
         add_row([(None, style_ids["base"])])
 
@@ -1110,9 +1196,7 @@ def generate_vde_request_report_xlsx(
     worksheet_xml_map: dict[str, str] = {}
     for index, block in enumerate(blocks, start=1):
         sheet_name = str(block.get("name") or f"Sheet{index}")
-        sheets_xml.append(
-            f'<sheet name="{_escape_xml(sheet_name)}" sheetId="{index}" r:id="rId{index}"/>'
-        )
+        sheets_xml.append(f'<sheet name="{_escape_xml(sheet_name)}" sheetId="{index}" r:id="rId{index}"/>')
         rels_xml.append(
             f'<Relationship Id="rId{index}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{index}.xml"/>'
         )

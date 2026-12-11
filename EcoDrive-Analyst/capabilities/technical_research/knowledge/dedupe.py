@@ -15,9 +15,7 @@ def canonicalize_url(url: str) -> str:
         if not key.lower().startswith("utm_") and key.lower() not in _TRACKING_KEYS
     ]
     path = parsed.path.rstrip("/") or "/"
-    return urlunsplit(
-        (parsed.scheme.lower(), parsed.netloc.lower(), path, urlencode(sorted(query)), "")
-    )
+    return urlunsplit((parsed.scheme.lower(), parsed.netloc.lower(), path, urlencode(sorted(query)), ""))
 
 
 def content_fingerprint(content: str) -> str:
@@ -27,4 +25,3 @@ def content_fingerprint(content: str) -> str:
 
 def request_fingerprint(payload: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest().upper()
-

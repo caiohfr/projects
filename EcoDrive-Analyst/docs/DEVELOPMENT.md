@@ -18,7 +18,7 @@ python scripts/dev.py --venv .venv setup
 ```
 
 `setup` installs `requirements/locks/dev-full-py311-windows.txt` with
-`--require-hashes`, then installs `.[app,ml,research,etl,dev]` editable with
+`--require-hashes`, then installs `.[app,api,ml,research,etl,dev]` editable with
 `--no-deps --no-build-isolation`, so even the editable build reuses the locked
 toolchain. It does not upgrade freely, regenerate locks, delete an existing
 environment or replace it when its interpreter is missing.
@@ -34,6 +34,7 @@ calling `scripts/dev.py` directly. The PowerShell wrapper automatically uses
 | `help` | Show the complete command interface. |
 | `doctor [--verify-pins]` | Report interpreter, platform, project and configuration; run `pip check`; optionally compare every full-lock pin. |
 | `run [--db PATH]` | Launch the existing source-tree Streamlit application. |
+| `run-api` | Launch the local engineering API on `127.0.0.1:8000`. Arguments after `--` are forwarded to Uvicorn. |
 | `test` | Run the established `python -m pytest tests` regression scope. |
 | `test-fast` | Run only the deterministic Sprint 16 tooling/packaging subset printed by the command. |
 | `lint` | Run Ruff lint checks without modification. |
@@ -46,8 +47,8 @@ calling `scripts/dev.py` directly. The PowerShell wrapper automatically uses
 | `quality-gate [--summary PATH]` | Run every mandatory release-candidate gate and write a PASS/FAIL/NOT_RUN JSON summary. |
 | `clean TARGET...` | Remove only named root outputs: `build`, `dist`, `egg-info`, `pytest-cache`. |
 
-Arguments after `--` on `run`, `test` and `test-fast` are forwarded to the
-underlying Streamlit or pytest process. Every subprocess receives an argument
+Arguments after `--` on `run`, `run-api`, `test` and `test-fast` are forwarded to the
+underlying Streamlit, Uvicorn or pytest process. Every subprocess receives an argument
 list and its exit status is returned to the caller.
 
 Equivalent optional Make targets use `PYTHON` when configuration is needed:
@@ -73,6 +74,8 @@ gate and currently selects:
 - `tests/test_dev_cli_16d.py`
 - `tests/test_dev_cli_16e.py`
 - `tests/test_dependency_management_16c.py`
+- `tests/test_api_18a.py`
+- `tests/test_api_packaging_18a.py`
 - `tests/test_ml_artifact_integrity_16c.py`
 - `tests/test_ml_artifact_safety_16e.py`
 - `tests/test_packaging_16b.py`
@@ -85,7 +88,7 @@ marked `PASS` is release-candidate evidence.
 ## Ruff baseline
 
 Ruff 0.14.10 is pinned in the `dev` extra. The approved maintained-runtime
-scope is `app.py`, `pages/`, `src/vde_core/`, `src/vde_app/`,
+scope is `app.py`, `pages/`, `src/vde_core/`, `src/vde_app/`, `src/vde_api/`,
 `capabilities/technical_research/` and `scripts/dev.py`. Generated outputs,
 bulk data, ETL experiments, models, notebooks and the research package's
 embedded test tree are excluded because the gate targets maintained runtime
@@ -121,3 +124,16 @@ exit code, marks later gates `NOT_RUN` and still writes its JSON summary.
   interfaces, but no native Linux dependency installation is claimed.
 - The source-tree Streamlit application remains the supported app workflow.
 - The Sprint 15 visual release gate remains pending.
+
+## Local engineering API
+
+Start the API only on the loopback interface:
+
+```powershell
+python scripts/dev.py --venv .venv run-api
+```
+
+Local routes are `http://127.0.0.1:8000/health`, `/docs`, `/redoc` and
+`/openapi.json`. This command is a development interface, not a public or
+multiuser deployment claim. The first endpoint is stateless, accepts an
+explicitly resolved Vehicle Demand request and performs no database writes.

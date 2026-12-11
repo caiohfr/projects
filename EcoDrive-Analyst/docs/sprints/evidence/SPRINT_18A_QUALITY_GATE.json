@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "evidence_class": "EXECUTED",
+  "overall_status": "PASS",
+  "commit_sha": "7bd8cec525484747262283c154a24390a992b9c3",
+  "environment": {
+    "platform": "Windows",
+    "python": "CPython 3.11.9",
+    "architecture_bits": 64
+  },
+  "quality_gate": {
+    "passed": 8,
+    "failed": 0,
+    "gates": [
+      {"name": "supported_runtime", "status": "PASS", "duration_seconds": 0.152},
+      {"name": "dependency_integrity", "status": "PASS", "duration_seconds": 24.256},
+      {"name": "ruff_lint", "status": "PASS", "duration_seconds": 0.563},
+      {"name": "ruff_format", "status": "PASS", "duration_seconds": 0.376},
+      {"name": "full_regression", "status": "PASS", "duration_seconds": 595.2},
+      {"name": "canonical_ml_reference", "status": "PASS", "duration_seconds": 9.453},
+      {"name": "distribution_build", "status": "PASS", "duration_seconds": 28.478},
+      {"name": "distribution_inspection", "status": "PASS", "duration_seconds": 0.305}
+    ]
+  },
+  "tests": {
+    "focused_api": {"passed": 22, "failed": 0},
+    "established_regression": {"passed": 2127, "skipped": 10, "subtests_passed": 190, "failed": 0},
+    "quality_gate_regression": {"passed": 2127, "skipped": 10, "subtests_passed": 190, "failed": 0}
+  },
+  "dependencies": {
+    "dev_full_locked_distributions": 130,
+    "dev_full_installed_distributions": 131,
+    "dev_full_mismatches": 0,
+    "dev_full_import_errors": 0,
+    "api_locked_distributions": 22,
+    "api_installed_distributions": 25,
+    "api_mismatches": 0,
+    "api_import_errors": 0,
+    "base_locked_distributions": 7,
+    "base_installed_distributions": 10,
+    "base_mismatches": 0,
+    "base_import_errors": 0,
+    "base_optional_api_ui_ml_present": false,
+    "pip_check": "PASS"
+  },
+  "http_smoke": {
+    "source_tree_health_status": 200,
+    "source_tree_openapi_status": 200,
+    "source_tree_calculate_status": 200,
+    "installed_wheel_health_status": 200,
+    "installed_wheel_calculate_status": 200,
+    "total_vde_mj_per_km": 0.29647580978462595,
+    "net_vde_mj_per_km": 0.2865426973814091
+  },
+  "distribution": {
+    "wheel": {
+      "name": "ecodrive_analyst-0.7.2-py3-none-any.whl",
+      "size_bytes": 1083566,
+      "sha256": "e49d310de4250a215e87f1f46280c19c8a9d2f3d4cf19f65470a32b05fd0c239",
+      "member_count": 222,
+      "installed_api_smoke": "PASS"
+    },
+    "sdist": {
+      "name": "ecodrive-analyst-0.7.2.tar.gz",
+      "size_bytes": 977476,
+      "sha256": "79fee15b660f452c7b97ef804f45ef2fa47ad1a79e7295ddfcdeeb3df2d16fff",
+      "member_count": 253
+    }
+  },
+  "protected_hashes": {
+    "database_sha256": "cc27cdf22ae189e39f9f45609ccd23c650e822bb20655c552ff2bd89d97f4262",
+    "model_sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d"
+  }
+}

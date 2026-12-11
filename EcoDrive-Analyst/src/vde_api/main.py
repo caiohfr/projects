@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+from importlib.metadata import PackageNotFoundError, version
+
+from fastapi import FastAPI
+
+from src.vde_core.cycles import list_cycle_names
+from src.vde_core.vehicle_demand.contracts import VEHICLE_DEMAND_CONTRACT_VERSION
+from src.vde_core.vehicle_demand.engine import VEHICLE_DEMAND_ENGINE_VERSION
+
+from .errors import install_error_handlers
+from .schemas import (
+    CycleCatalogResponse,
+    ErrorResponse,
+    HealthResponse,
+    MetadataResponse,
+    VehicleDemandCalculateRequest,
+    VehicleDemandCalculateResponse,
+)
+from .service import calculate_vehicle_demand_http
+
+
+API_VERSION = "v1"
+
+
+def _application_version() -> str:
+    try:
+        return version("ecodrive-analyst")
+    except PackageNotFoundError:
+        return "unknown"
+
+
+def create_app() -> FastAPI:
+    application = FastAPI(
+        title="EcoDrive Engineering API",
+        version=API_VERSION,
+        description="Validated HTTP boundary for canonical EcoDrive engineering services.",
+    )
+    install_error_handlers(application)
+
+    @application.get("/health", response_model=HealthResponse, tags=["service"])
+    def health() -> HealthResponse:
+        return HealthResponse(status="ok")
+
+    @application.get("/api/v1/meta", response_model=MetadataResponse, tags=["metadata"])
+    def metadata() -> MetadataResponse:
+        return MetadataResponse(
+            api_version=API_VERSION,
+            application_version=_application_version(),
+            vehicle_demand_contract_version=VEHICLE_DEMAND_CONTRACT_VERSION,
+            vehicle_demand_engine_version=VEHICLE_DEMAND_ENGINE_VERSION,
+        )
+
+    @application.get("/api/v1/cycles", response_model=CycleCatalogResponse, tags=["engineering"])
+    def cycles() -> CycleCatalogResponse:
+        return CycleCatalogResponse(cycles=list_cycle_names())
+
+    @application.post(
+        "/api/v1/vehicle-demand/calculate",
+        response_model=VehicleDemandCalculateResponse,
+        responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["engineering"],
+    )
+    def vehicle_demand(payload: VehicleDemandCalculateRequest) -> VehicleDemandCalculateResponse:
+        return calculate_vehicle_demand_http(payload)
+
+    return application
+
+
+app = create_app()
+
+
+__all__ = ["API_VERSION", "app", "create_app"]

@@ -1,7 +1,7 @@
 PYTHON ?= python3
 DEV := $(PYTHON) scripts/dev.py
 
-.PHONY: help setup doctor run test test-fast lint format-check build verify-artifacts verify-ml lock verify quality-gate clean
+.PHONY: help setup doctor run run-api test test-fast lint format-check build verify-artifacts verify-ml lock verify quality-gate clean
 
 help:
 	$(DEV) help
@@ -14,6 +14,9 @@ doctor:
 
 run:
 	$(DEV) --venv .venv run
+
+run-api:
+	$(DEV) --venv .venv run-api
 
 test:
 	$(DEV) --venv .venv test

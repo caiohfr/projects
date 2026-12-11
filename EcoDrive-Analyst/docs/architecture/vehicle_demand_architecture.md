@@ -295,3 +295,13 @@ unopinionated fields with no efficiency/gear/motor/regen assumption
 anywhere near them -- they are the intended wheel-side boundary a future
 Powertrain layer will consume as its own input, without Vehicle Demand
 ever needing to know about engines, motors, or batteries.
+
+## Sprint 18A HTTP boundary
+
+`src.vde_api` exposes the frozen Vehicle Demand flow as a local versioned
+HTTP interface. Pydantic models own transport validation only; they are
+converted to the existing `VehicleDemandRequest`, executed by
+`calculate_vehicle_demand`, and serialized through the existing Core
+serializer. The API does not resolve database rows, select databases or
+reimplement cycle or physical calculations. TOTAL/NET, zero/null, provenance
+and version semantics therefore remain owned by the canonical Core.

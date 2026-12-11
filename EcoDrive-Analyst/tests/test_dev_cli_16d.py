@@ -29,6 +29,7 @@ class DevCli16DTests(unittest.TestCase):
             "setup",
             "doctor",
             "run",
+            "run-api",
             "test",
             "test-fast",
             "lint",

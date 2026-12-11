@@ -11,10 +11,11 @@ Generate the locks with the versioned development toolchain:
 python -m pip install "pip-tools==7.5.3"
 python -m piptools compile --allow-unsafe --generate-hashes --strip-extras --constraint requirements.txt --constraint requirements-ml.txt --constraint requirements-research.txt --constraint requirements/research-compatibility-py311-windows.txt --output-file requirements/locks/base-py311-windows.txt pyproject.toml
 python -m piptools compile --allow-unsafe --generate-hashes --strip-extras --constraint requirements.txt --constraint requirements-ml.txt --constraint requirements-research.txt --constraint requirements/research-compatibility-py311-windows.txt --extra app --output-file requirements/locks/app-py311-windows.txt pyproject.toml
+python -m piptools compile --allow-unsafe --generate-hashes --strip-extras --constraint requirements.txt --constraint requirements-ml.txt --constraint requirements-research.txt --constraint requirements/research-compatibility-py311-windows.txt --extra api --output-file requirements/locks/api-py311-windows.txt pyproject.toml
 python -m piptools compile --allow-unsafe --generate-hashes --strip-extras --constraint requirements.txt --constraint requirements-ml.txt --constraint requirements-research.txt --constraint requirements/research-compatibility-py311-windows.txt --extra ml --output-file requirements/locks/ml-py311-windows.txt pyproject.toml
 python -m piptools compile --allow-unsafe --generate-hashes --strip-extras --constraint requirements.txt --constraint requirements-ml.txt --constraint requirements-research.txt --constraint requirements/research-compatibility-py311-windows.txt --extra research --output-file requirements/locks/research-py311-windows.txt pyproject.toml
 python -m piptools compile --allow-unsafe --generate-hashes --strip-extras --constraint requirements.txt --constraint requirements-ml.txt --constraint requirements-research.txt --constraint requirements/research-compatibility-py311-windows.txt --extra etl --output-file requirements/locks/etl-py311-windows.txt pyproject.toml
-python -m piptools compile --allow-unsafe --generate-hashes --strip-extras --constraint requirements.txt --constraint requirements-ml.txt --constraint requirements-research.txt --constraint requirements/research-compatibility-py311-windows.txt --extra app --extra ml --extra research --extra etl --extra dev --output-file requirements/locks/dev-full-py311-windows.txt pyproject.toml
+python -m piptools compile --allow-unsafe --generate-hashes --strip-extras --constraint requirements.txt --constraint requirements-ml.txt --constraint requirements-research.txt --constraint requirements/research-compatibility-py311-windows.txt --extra app --extra api --extra ml --extra research --extra etl --extra dev --output-file requirements/locks/dev-full-py311-windows.txt pyproject.toml
 ```
 
 Install a clean profile by installing its hash-locked dependencies first,
@@ -41,7 +42,7 @@ the recursively inspected dependency closure of the direct research packages,
 not a freeze of every package installed in the developer environment.
 
 The full supported source-development profile uses
-`dev-full-py311-windows.txt` and `.[app,ml,research,etl,dev]`. The three
+`dev-full-py311-windows.txt` and `.[app,api,ml,research,etl,dev]`. The three
 legacy top-level requirements files remain available during the transition;
 `pyproject.toml` and the generated locks are authoritative for new profile
 installs.
@@ -65,3 +66,8 @@ The preferred interface for an intentional regeneration is:
 ```
 
 `setup` never regenerates locks and never resolves an unlocked fallback.
+
+Sprint 18A adds an independent `api` profile with FastAPI 0.167.0,
+Uvicorn 0.56.0 and the existing Pydantic 2.13.5 pin. HTTPX remains a
+development/test dependency at the already compatible 0.28.1 pin shared by
+the research graph. The base profile remains free of API dependencies.

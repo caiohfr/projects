@@ -17,20 +17,23 @@ from typing import Iterator, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 FULL_LOCK = ROOT / "requirements" / "locks" / "dev-full-py311-windows.txt"
-ALL_EXTRAS = ".[app,ml,research,etl,dev]"
+ALL_EXTRAS = ".[app,api,ml,research,etl,dev]"
 SUPPORTED_PYTHON = (3, 11)
 LOCK_PROFILES = {
     "base": (),
     "app": ("app",),
+    "api": ("api",),
     "ml": ("ml",),
     "research": ("research",),
     "etl": ("etl",),
-    "dev-full": ("app", "ml", "research", "etl", "dev"),
+    "dev-full": ("app", "api", "ml", "research", "etl", "dev"),
 }
 FAST_TESTS = (
     "tests/test_dev_cli_16d.py",
     "tests/test_dev_cli_16e.py",
     "tests/test_dependency_management_16c.py",
+    "tests/test_api_18a.py",
+    "tests/test_api_packaging_18a.py",
     "tests/test_ml_artifact_integrity_16c.py",
     "tests/test_ml_artifact_safety_16e.py",
     "tests/test_packaging_16b.py",
@@ -41,6 +44,7 @@ RUFF_TARGETS = (
     "pages",
     "src/vde_core",
     "src/vde_app",
+    "src/vde_api",
     "capabilities/technical_research",
     "scripts/dev.py",
 )
@@ -223,6 +227,8 @@ def command_setup(args: argparse.Namespace) -> int:
             "--include",
             "app",
             "--include",
+            "api",
+            "--include",
             "ml",
             "--include",
             "research",
@@ -264,6 +270,8 @@ def command_doctor(args: argparse.Namespace) -> int:
                 "--include",
                 "app",
                 "--include",
+                "api",
+                "--include",
                 "ml",
                 "--include",
                 "research",
@@ -283,6 +291,22 @@ def command_run(args: argparse.Namespace) -> int:
         print(f"Application database override: {database}")
     command = [python, "-m", "streamlit", "run", ROOT / "app.py", *_strip_separator(args.extra)]
     return run_command(command, env=env, check=False)
+
+
+def command_run_api(args: argparse.Namespace) -> int:
+    python = selected_python(args)
+    command = [
+        python,
+        "-m",
+        "uvicorn",
+        "src.vde_api.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000",
+        *_strip_separator(args.extra),
+    ]
+    return run_command(command, check=False)
 
 
 def _run_tests(args: argparse.Namespace, selection: Sequence[str]) -> int:
@@ -440,6 +464,8 @@ def _dependency_pin_command(python: Path) -> list[str | Path]:
         "--include",
         "app",
         "--include",
+        "api",
+        "--include",
         "ml",
         "--include",
         "research",
@@ -574,6 +600,8 @@ def build_parser() -> argparse.ArgumentParser:
     run = subparsers.add_parser("run", help="Launch the source-tree Streamlit application.")
     run.add_argument("--db", type=Path, help="Explicit database override for this process.")
     run.add_argument("extra", nargs=argparse.REMAINDER, help="Arguments forwarded to Streamlit after --.")
+    run_api = subparsers.add_parser("run-api", help="Launch the local engineering API on 127.0.0.1:8000.")
+    run_api.add_argument("extra", nargs=argparse.REMAINDER, help="Arguments forwarded to Uvicorn after --.")
     test = subparsers.add_parser("test", help="Run the established tests/ regression with a disposable QA database.")
     test.add_argument("extra", nargs=argparse.REMAINDER, help="Arguments forwarded to pytest after --.")
     test_fast = subparsers.add_parser("test-fast", help="Run the documented deterministic fast subset only.")
@@ -605,6 +633,7 @@ COMMANDS = {
     "setup": command_setup,
     "doctor": command_doctor,
     "run": command_run,
+    "run-api": command_run_api,
     "test": command_test,
     "test-fast": command_test_fast,
     "lint": command_lint,

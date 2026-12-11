@@ -12,10 +12,11 @@ import sys
 PROFILE_IMPORTS = {
     "base": ("numpy", "pandas", "scipy", "src.vde_core"),
     "app": ("plotly", "streamlit"),
+    "api": ("fastapi", "pydantic", "uvicorn", "src.vde_api"),
     "ml": ("joblib", "sklearn", "xgboost"),
     "research": ("bs4", "certifi", "ddgs", "langchain_openai", "langgraph", "pydantic", "pypdf", "requests"),
     "etl": ("matplotlib", "openpyxl", "sklearn"),
-    "dev": ("build", "piptools", "pytest", "IPython"),
+    "dev": ("build", "httpx", "piptools", "pytest", "IPython"),
 }
 
 PIN_RE = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s\\]+)")

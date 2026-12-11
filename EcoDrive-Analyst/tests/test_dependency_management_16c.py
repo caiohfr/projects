@@ -12,7 +12,7 @@ def test_dependency_groups_are_explicit_and_keep_verified_versions():
     project = metadata["project"]
     extras = project["optional-dependencies"]
 
-    assert set(extras) == {"app", "ml", "research", "etl", "dev"}
+    assert set(extras) == {"app", "api", "ml", "research", "etl", "dev"}
     assert "pydantic==2.13.5" in extras["research"]
     assert "openpyxl==3.1.5" in extras["etl"]
     assert "matplotlib==3.11.2" in extras["etl"]

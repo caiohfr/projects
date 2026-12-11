@@ -42,7 +42,7 @@ def validate_base() -> dict[str, Any]:
         raise AssertionError("FTP75_HWFET packaged resource length changed.")
     row = next(row for row in build_vde_seed_rows() if row["source_record_id"] == "VDE-QA-001")
     request = build_vehicle_demand_request(row)
-    cycle = resolve_vehicle_demand_cycle(request)
+    cycle = resolve_vehicle_demand_cycle(row)
     result = calculate_vehicle_demand(request, cycle)
     total = result.total_summary
     net = result.net_summary

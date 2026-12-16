@@ -9,6 +9,19 @@ from src.vde_core.vehicle_demand.contracts import VEHICLE_DEMAND_CONTRACT_VERSIO
 from src.vde_core.vehicle_demand.engine import VEHICLE_DEMAND_ENGINE_VERSION
 
 from .errors import install_error_handlers
+from .engineering_schemas import (
+    LoadCaseCalculateRequest,
+    LoadCaseCalculateResponse,
+    RoadloadCalculateRequest,
+    RoadloadCalculateResponse,
+    VehicleDemandProfileEnvelope,
+    VehicleDemandProfileRequest,
+)
+from .engineering_service import (
+    build_vehicle_demand_profile_http,
+    calculate_load_case_http,
+    calculate_roadload_http,
+)
 from .schemas import (
     CycleCatalogResponse,
     ErrorResponse,
@@ -63,6 +76,33 @@ def create_app() -> FastAPI:
     )
     def vehicle_demand(payload: VehicleDemandCalculateRequest) -> VehicleDemandCalculateResponse:
         return calculate_vehicle_demand_http(payload)
+
+    @application.post(
+        "/api/v1/vehicle-demand/profile",
+        response_model=VehicleDemandProfileEnvelope,
+        responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["engineering"],
+    )
+    def vehicle_demand_profile(payload: VehicleDemandProfileRequest) -> VehicleDemandProfileEnvelope:
+        return build_vehicle_demand_profile_http(payload)
+
+    @application.post(
+        "/api/v1/roadload/calculate",
+        response_model=RoadloadCalculateResponse,
+        responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["engineering"],
+    )
+    def roadload(payload: RoadloadCalculateRequest) -> RoadloadCalculateResponse:
+        return calculate_roadload_http(payload)
+
+    @application.post(
+        "/api/v1/load-cases/calculate",
+        response_model=LoadCaseCalculateResponse,
+        responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["engineering"],
+    )
+    def load_case(payload: LoadCaseCalculateRequest) -> LoadCaseCalculateResponse:
+        return calculate_load_case_http(payload)
 
     return application
 

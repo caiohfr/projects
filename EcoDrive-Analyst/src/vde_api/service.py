@@ -14,12 +14,26 @@ def calculate_vehicle_demand_http(
     if payload.cycle_name not in cycle_names:
         raise ApiInputError("unsupported_cycle", "The requested cycle is not in the canonical cycle catalog.")
 
-    request = vehicle_demand_request_from_dict(payload.model_dump(mode="python"))
     try:
-        cycle_frame = load_cycle_csv(payload.cycle_name)
+        request = vehicle_demand_request_from_dict(payload.model_dump(mode="python"))
+    except ValueError as exc:
+        raise ApiInputError(
+            "invalid_engineering_request",
+            "The request violates the canonical engineering contract.",
+        ) from exc
+
+    # Resource lookup happens after catalog validation, but remains an
+    # operational concern.  A missing/corrupt packaged cycle must therefore
+    # reach the sanitized 500 handler rather than be mislabeled as client
+    # input and leaking a local path.
+    cycle_frame = load_cycle_csv(payload.cycle_name)
+    try:
         result = calculate_vehicle_demand(request, cycle_frame)
-    except (FileNotFoundError, ValueError) as exc:
-        raise ApiInputError("invalid_engineering_request", str(exc)) from exc
+    except ValueError as exc:
+        raise ApiInputError(
+            "invalid_engineering_request",
+            "The request violates the canonical engineering contract.",
+        ) from exc
 
     serialized = to_serializable(result)
     for summary_name in ("total_summary", "net_summary"):

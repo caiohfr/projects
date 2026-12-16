@@ -65,6 +65,17 @@ The response is the canonical `EquivalentABC.to_dict()` representation:
 equivalent ABC/mass, component table, warnings and metadata. No baseline record
 lookup is performed.
 
+The current canonical engine applies every named component change to the
+aggregate `roadload_total` component. Consequently, `improve_pct` is a
+percentage change to aggregate roadload ABC; it must not be interpreted as an
+isolated improvement to the named physical component. The component name is an
+input slot, not evidence that Core has decomposed the baseline ABC.
+
+The Roadload operating `trailer` flag only emits the existing warning that
+trailer physics are not implemented by this engine. It does not invoke the
+mass, ABC and system-load trailer model available in Load Case Lab and in the
+Load Case endpoint.
+
 ## Load Case calculation
 
 The endpoint accepts a typed baseline context rather than an unrestricted VDE

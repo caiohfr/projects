@@ -50,8 +50,25 @@ def _require_finite_json(value: Any) -> Any:
     return value
 
 
-def _known_domain_error(code: str, exc: ValueError) -> ApiInputError:
+def _known_domain_error(code: str, exc: ValueError | TypeError) -> ApiInputError:
     return ApiInputError(code, "The request violates the canonical engineering contract.")
+
+
+def _originated_in_core(exc: BaseException) -> bool:
+    """Return whether a built-in contract error was raised by canonical Core."""
+    traceback = exc.__traceback__
+    while traceback is not None:
+        module_name = str(traceback.tb_frame.f_globals.get("__name__", ""))
+        if module_name == "src.vde_core" or module_name.startswith("src.vde_core."):
+            return True
+        traceback = traceback.tb_next
+    return False
+
+
+def _raise_classified_contract_error(code: str, exc: ValueError | TypeError) -> None:
+    if not _originated_in_core(exc):
+        raise exc
+    raise _known_domain_error(code, exc) from exc
 
 
 def build_vehicle_demand_profile_http(
@@ -63,8 +80,8 @@ def build_vehicle_demand_profile_http(
     cycle_frame = load_cycle_csv(payload.cycle_name)
     try:
         profile = build_vehicle_demand_profile(request, cycle_frame, RoadloadBasis(payload.roadload_basis))
-    except ValueError as exc:
-        raise _known_domain_error("invalid_engineering_request", exc) from exc
+    except (TypeError, ValueError) as exc:
+        _raise_classified_contract_error("invalid_engineering_request", exc)
     if profile is None:
         raise ApiInputError(
             "roadload_boundary_unavailable",
@@ -101,7 +118,7 @@ def calculate_roadload_http(payload: RoadloadCalculateRequest) -> RoadloadCalcul
     try:
         result = run_roadload_scenario(request)
     except (TypeError, ValueError) as exc:
-        raise _known_domain_error("invalid_roadload_request", ValueError(str(exc))) from exc
+        _raise_classified_contract_error("invalid_roadload_request", exc)
     return RoadloadCalculateResponse.model_validate(_require_finite_json(result.to_dict()))
 
 
@@ -140,8 +157,8 @@ def calculate_load_case_http(payload: LoadCaseCalculateRequest) -> LoadCaseCalcu
         cycle_frame = load_cycle_csv(cycle_name)
     try:
         result = calculate_roadload_load_case(baseline, request, cycle_frame=cycle_frame)
-    except ValueError as exc:
-        raise _known_domain_error("invalid_load_case_request", exc) from exc
+    except (TypeError, ValueError) as exc:
+        _raise_classified_contract_error("invalid_load_case_request", exc)
 
     serialized = to_serializable(result)
     response = {

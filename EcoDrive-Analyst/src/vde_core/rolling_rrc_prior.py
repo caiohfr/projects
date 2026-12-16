@@ -18,7 +18,7 @@ from src.vde_core.services import load_vde_defaults
 
 
 DEFAULT_RRC_PRIOR_PATH = (
-    Path(__file__).resolve().parents[2] / "data" / "standards" / "vde_defaults_by_category_trans_elec.csv"
+    Path(__file__).resolve().parent / "resources" / "standards" / "vde_defaults_by_category_trans_elec.csv"
 )
 GENERIC_CATEGORIES = frozenset({"CAR", "CARS", "SUV", "TRUCK", "VEHICLE", "UNKNOWN", "UNSPECIFIED", "OTHER"})
 _EXPLICIT_ELECTRIFICATION = frozenset({"ICE", "HEV", "PHEV", "BEV", "MHEV"})

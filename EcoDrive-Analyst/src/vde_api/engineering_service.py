@@ -1,0 +1,189 @@
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from src.vde_core.cycles import default_cycle_for_legislation, list_cycle_names, load_cycle_csv
+from src.vde_core.roadload import (
+    BaselineInput,
+    ComponentChange,
+    ComponentChanges,
+    OperatingModifiers,
+    ResolutionOptions,
+    RoadLoadRequest,
+    run_roadload_scenario,
+)
+from src.vde_core.vehicle_demand import (
+    LoadCaseAnalysisMode,
+    LoadCaseEnvironment,
+    LoadCaseMass,
+    LoadCaseMassMode,
+    LoadCaseRoute,
+    LoadCaseTrailer,
+    RoadloadBasis,
+    RoadloadLoadCaseRequest,
+    build_vehicle_demand_profile,
+    calculate_roadload_load_case,
+    to_serializable,
+    vehicle_demand_request_from_dict,
+)
+from src.vde_core.vehicle_demand.load_case import FixedSpeedSpec, SpeedSweepSpec
+
+from .engineering_schemas import (
+    LoadCaseCalculateRequest,
+    LoadCaseCalculateResponse,
+    RoadloadCalculateRequest,
+    RoadloadCalculateResponse,
+    VehicleDemandProfileEnvelope,
+    VehicleDemandProfileRequest,
+)
+from .errors import ApiInputError
+
+
+def _require_finite_json(value: Any) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        raise RuntimeError("Canonical engineering result contained a nonfinite number.")
+    if isinstance(value, dict):
+        return {key: _require_finite_json(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_require_finite_json(item) for item in value]
+    return value
+
+
+def _known_domain_error(code: str, exc: ValueError) -> ApiInputError:
+    return ApiInputError(code, "The request violates the canonical engineering contract.")
+
+
+def build_vehicle_demand_profile_http(
+    payload: VehicleDemandProfileRequest,
+) -> VehicleDemandProfileEnvelope:
+    if payload.cycle_name not in set(list_cycle_names()):
+        raise ApiInputError("unsupported_cycle", "The requested cycle is not in the canonical cycle catalog.")
+    request = vehicle_demand_request_from_dict(payload.model_dump(mode="python"))
+    cycle_frame = load_cycle_csv(payload.cycle_name)
+    try:
+        profile = build_vehicle_demand_profile(request, cycle_frame, RoadloadBasis(payload.roadload_basis))
+    except ValueError as exc:
+        raise _known_domain_error("invalid_engineering_request", exc) from exc
+    if profile is None:
+        raise ApiInputError(
+            "roadload_boundary_unavailable",
+            "The requested roadload boundary is unavailable for this Vehicle Demand request.",
+        )
+    serialized = _require_finite_json(to_serializable(profile))
+    return VehicleDemandProfileEnvelope.model_validate({"profile": serialized})
+
+
+def _component_change(value: Any) -> ComponentChange | None:
+    if value is None:
+        return None
+    data = value.model_dump(mode="python")
+    return ComponentChange(**data, meta={})
+
+
+def calculate_roadload_http(payload: RoadloadCalculateRequest) -> RoadloadCalculateResponse:
+    baseline = BaselineInput(**payload.baseline.model_dump(mode="python"))
+    operating = OperatingModifiers(**payload.operating.model_dump(mode="python"))
+    components = ComponentChanges(
+        **{
+            name: _component_change(getattr(payload.components, name))
+            for name in ("tire", "aero", "transmission", "axle", "brakes", "hubs", "parasitic")
+        }
+    )
+    options = ResolutionOptions(**payload.options.model_dump(mode="python"))
+    request = RoadLoadRequest(
+        baseline=baseline,
+        operating=operating,
+        components=components,
+        options=options,
+        extra={},
+    )
+    try:
+        result = run_roadload_scenario(request)
+    except (TypeError, ValueError) as exc:
+        raise _known_domain_error("invalid_roadload_request", ValueError(str(exc))) from exc
+    return RoadloadCalculateResponse.model_validate(_require_finite_json(result.to_dict()))
+
+
+def _load_case_request(payload: LoadCaseCalculateRequest) -> RoadloadLoadCaseRequest:
+    fixed_speed = FixedSpeedSpec(**payload.fixed_speed.model_dump()) if payload.fixed_speed else None
+    speed_sweep = SpeedSweepSpec(**payload.speed_sweep.model_dump()) if payload.speed_sweep else None
+    return RoadloadLoadCaseRequest(
+        baseline_vde_id=payload.baseline.id,
+        analysis_mode=LoadCaseAnalysisMode(payload.analysis_mode),
+        environment=LoadCaseEnvironment(**payload.environment.model_dump()),
+        mass=LoadCaseMass(
+            **{
+                **payload.mass.model_dump(exclude={"mode"}),
+                "mode": LoadCaseMassMode(payload.mass.mode),
+            }
+        ),
+        trailer=LoadCaseTrailer(**payload.trailer.model_dump()),
+        route=LoadCaseRoute(**payload.route.model_dump()),
+        fixed_speed=fixed_speed,
+        speed_sweep=speed_sweep,
+        contract_version=payload.contract_version,
+    )
+
+
+def calculate_load_case_http(payload: LoadCaseCalculateRequest) -> LoadCaseCalculateResponse:
+    baseline = payload.baseline.model_dump(mode="python")
+    request = _load_case_request(payload)
+    cycle_frame = None
+    if request.analysis_mode is LoadCaseAnalysisMode.DRIVE_CYCLE:
+        cycle_name = default_cycle_for_legislation(payload.baseline.legislation)
+        if cycle_name is None or cycle_name not in set(list_cycle_names()):
+            raise ApiInputError(
+                "canonical_cycle_unavailable",
+                "No approved canonical drive cycle is available for the supplied legislation.",
+            )
+        cycle_frame = load_cycle_csv(cycle_name)
+    try:
+        result = calculate_roadload_load_case(baseline, request, cycle_frame=cycle_frame)
+    except ValueError as exc:
+        raise _known_domain_error("invalid_load_case_request", exc) from exc
+
+    serialized = to_serializable(result)
+    response = {
+        "contract_version": result.request.contract_version,
+        "analysis_mode": result.request.analysis_mode.value,
+        "baseline_request": serialized["baseline_request"],
+        "scenario_request": serialized["scenario_request"],
+        "mass_state": serialized["mass_state"],
+        "trailer_state": serialized["trailer_state"],
+        "rolling_state": serialized["rolling_state"],
+        "baseline_result": serialized["baseline_result"],
+        "scenario_result": serialized["scenario_result"],
+        "baseline_total_profile": serialized["baseline_total_profile"],
+        "scenario_total_profile": serialized["scenario_total_profile"],
+        "comparisons": serialized["comparisons"],
+        "steady_state_points": serialized["steady_state_points"],
+        "force_curve_points": serialized["force_curve_points"],
+        "baseline_calculation_mass_kg": result.baseline_calculation_mass_kg,
+        "baseline_mass_basis": result.baseline_mass_basis,
+        "baseline_mass_source_field": result.baseline_mass_source_field,
+        "scenario_calculation_mass_kg": result.scenario_calculation_mass_kg,
+        "scenario_mass_basis": result.scenario_mass_basis,
+        "scenario_system_mass_kg": result.scenario_system_mass_kg,
+        "rolling_rrc_value": result.rolling_rrc_value,
+        "rolling_rrc_source": result.rolling_rrc_source,
+        "rolling_rrc_rule_key": result.rolling_rrc_rule_key,
+        "rolling_correction_status": result.rolling_correction_status,
+        "rolling_delta_abc": serialized["rolling_delta_abc"],
+        "grade_force_N": result.grade_force_N,
+        "condition_delta_C_N_per_kph2": result.condition_delta_C_N_per_kph2,
+        "tire_delta_roadload": serialized["tire_delta_roadload"],
+        "baseline_air_density_kg_m3": result.baseline_air_density_kg_m3,
+        "scenario_air_density_kg_m3": result.scenario_air_density_kg_m3,
+        "provenance": dict(result.provenance),
+        "explanatory_notes": list(result.explanatory_notes),
+        "warnings": list(result.warnings),
+    }
+    return LoadCaseCalculateResponse.model_validate(_require_finite_json(response))
+
+
+__all__ = [
+    "build_vehicle_demand_profile_http",
+    "calculate_load_case_http",
+    "calculate_roadload_http",
+]

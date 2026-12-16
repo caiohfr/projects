@@ -205,7 +205,7 @@ def test_load_case_speed_sweep_limit_and_mode_combinations(client: TestClient) -
     assert len(valid.json()["steady_state_points"]) == 5
 
     too_many = _load_case_payload(mode="SPEED_SWEEP")
-    too_many["speed_sweep"] = {"start_kph": 0.0, "end_kph": 600.0, "increment_kph": 1.0, "max_points": 500}
+    too_many["speed_sweep"] = {"start_kph": 1.0, "end_kph": 501.0, "increment_kph": 1.0, "max_points": 500}
     response = client.post("/api/v1/load-cases/calculate", json=too_many)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "invalid_load_case_request"

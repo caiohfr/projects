@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "evidence_class": "EXECUTED",
+  "overall_status": "PASS",
+  "date": "2026-12-16",
+  "baseline_sha": "1c48a31b900f1eb602b4b55bef1b335a74d76eae",
+  "commit_sha": "d94daa8e6421d2fb754466141f8f9ba539df581f",
+  "branch": "sprint-18b1-api-contract-hardening",
+  "environment": {
+    "platform": "Windows",
+    "python": "CPython 3.11.9",
+    "architecture_bits": 64
+  },
+  "reproduction": {
+    "installed_module": "site-packages/src/vde_core/rolling_rrc_prior.py",
+    "resource_present_before": false,
+    "http_status_before": 500,
+    "sanitized_error_code_before": "internal_server_error",
+    "cause": "packaged RRC prior CSV absent"
+  },
+  "tests": {
+    "focused_18b_and_18b1": {"passed": 30, "failed": 0},
+    "combined_18a_18b_18b1": {"passed": 52, "failed": 0},
+    "existing_18a_18b": {"passed": 41, "failed": 0},
+    "quality_gate_regression": {
+      "passed": 2157,
+      "skipped": 10,
+      "subtests_passed": 190,
+      "failed": 0,
+      "duration_seconds": 426.12
+    }
+  },
+  "quality_gate": {
+    "passed": 8,
+    "failed": 0,
+    "gates": [
+      {"name": "supported_runtime", "status": "PASS", "duration_seconds": 0.147},
+      {"name": "dependency_integrity", "status": "PASS", "duration_seconds": 20.587},
+      {"name": "ruff_lint", "status": "PASS", "duration_seconds": 0.328},
+      {"name": "ruff_format", "status": "PASS", "duration_seconds": 0.372},
+      {"name": "full_regression", "status": "PASS", "duration_seconds": 429.811},
+      {
+        "name": "canonical_ml_reference",
+        "status": "PASS",
+        "duration_seconds": 8.668,
+        "mandatory_test_executed": true
+      },
+      {"name": "distribution_build", "status": "PASS", "duration_seconds": 29.804},
+      {"name": "distribution_inspection", "status": "PASS", "duration_seconds": 0.405}
+    ]
+  },
+  "speed_sweep_boundary": {
+    "exactly_500_points": "PASS",
+    "requested_501_points": "REJECTED_BY_CANONICAL_LIMIT",
+    "client_max_points_501": "REJECTED_BY_SCHEMA",
+    "off_by_one_reproduced": false,
+    "core_contract_changed": false
+  },
+  "installed_wheel_rrc_prior": {
+    "module_origin": "site-packages/src/vde_core/rolling_rrc_prior.py",
+    "resource_present": true,
+    "http_status": 200,
+    "scenario_mass_kg": 2000.0,
+    "status": "APPLIED",
+    "source": "RULE_ESTIMATED",
+    "rule_key": "Midsize Cars|BEV|SS",
+    "rrc_n_per_kn": 8.73,
+    "delta_abc": {
+      "A_N": 30.47789140200001,
+      "B_N_per_kph": 0.030477891402000024,
+      "C_N_per_kph2": 0.0
+    },
+    "http_core_numerical_equivalence": true
+  },
+  "resource_equivalence": {
+    "source_rows": 256,
+    "wheel_rows": 256,
+    "sdist_rows": 256,
+    "wheel_source_equal": true,
+    "sdist_source_equal": true
+  },
+  "distribution": {
+    "wheel": {
+      "name": "ecodrive_analyst-0.7.2-py3-none-any.whl",
+      "size_bytes": 1091469,
+      "member_count": 225,
+      "sha256": "a8e8c48d166f280a03c8116c4347e5a22e8a06b30b48768d40342cac1a4ae86e"
+    },
+    "sdist": {
+      "name": "ecodrive-analyst-0.7.2.tar.gz",
+      "size_bytes": 984520,
+      "member_count": 256,
+      "sha256": "0481c14d228bd4683d8f3def096391b3839e722907155e97ed485cdf2a9ad084"
+    }
+  },
+  "protected_hashes": {
+    "database_sha256": "cc27cdf22ae189e39f9f45609ccd23c650e822bb20655c552ff2bd89d97f4262",
+    "model_sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d",
+    "unchanged": true
+  },
+  "changes_excluded": {
+    "physical_equations": true,
+    "prior_table_values": true,
+    "database_schema": true,
+    "dependency_pins": true
+  },
+  "limitations": [
+    "Roadload trailer flag remains warning-only; Load Case owns implemented trailer physics.",
+    "Linked Tire DB resolution remains outside the stateless API contract.",
+    "Quick Scenario, Powertrain, database endpoints, Docker, authentication and Sprint 17 remain out of scope."
+  ]
+}

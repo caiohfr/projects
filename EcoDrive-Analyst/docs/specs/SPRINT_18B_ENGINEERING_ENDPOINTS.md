@@ -117,4 +117,3 @@ Known transport or domain-contract failures return stable HTTP 422 envelopes.
 Messages do not echo arbitrary exception text. A cycle resource that disappears
 after catalog validation, an unexpected exception, or an invalid response is a
 sanitized HTTP 500. Local paths and tracebacks are never returned.
-

@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "evidence_class": "EXECUTED",
+  "overall_status": "PASS",
+  "commit_sha": "e7fc6214ea050e0423c3c94608ca6405bcc6158b",
+  "environment": {
+    "platform": "Windows",
+    "python": "CPython 3.11.9",
+    "architecture_bits": 64
+  },
+  "quality_gate": {
+    "passed": 8,
+    "failed": 0,
+    "gates": [
+      {"name": "supported_runtime", "status": "PASS", "duration_seconds": 0.153, "exit_code": 0},
+      {"name": "dependency_integrity", "status": "PASS", "duration_seconds": 24.052, "exit_code": 0},
+      {"name": "ruff_lint", "status": "PASS", "duration_seconds": 0.674, "exit_code": 0},
+      {"name": "ruff_format", "status": "PASS", "duration_seconds": 0.405, "exit_code": 0},
+      {"name": "full_regression", "status": "PASS", "duration_seconds": 472.269, "exit_code": 0},
+      {"name": "canonical_ml_reference", "status": "PASS", "duration_seconds": 8.231, "exit_code": 0, "mandatory_test_executed": true},
+      {"name": "distribution_build", "status": "PASS", "duration_seconds": 42.837, "exit_code": 0},
+      {"name": "distribution_inspection", "status": "PASS", "duration_seconds": 0.461, "exit_code": 0}
+    ]
+  },
+  "tests": {
+    "sprint_18b_api": {"passed": 19, "failed": 0},
+    "combined_api_and_packaging": {"passed": 41, "failed": 0},
+    "focused_roadload_load_case": {"passed": 82, "subtests_passed": 13, "failed": 0},
+    "established_regression": {"passed": 2146, "skipped": 10, "subtests_passed": 190, "failed": 0, "duration_seconds": 494.69},
+    "quality_gate_regression": {"passed": 2146, "skipped": 10, "subtests_passed": 190, "failed": 0}
+  },
+  "dependencies": {
+    "locked_distributions": 130,
+    "installed_distributions": 131,
+    "mismatches": 0,
+    "import_errors": 0,
+    "pip_check": "PASS",
+    "pins_changed": false
+  },
+  "http_smoke": {
+    "source_tree": {
+      "health_status": 200,
+      "openapi_status": 200,
+      "profile_status": 200,
+      "profile_points": 2139,
+      "roadload_status": 200,
+      "load_case_status": 200
+    },
+    "installed_wheel": {
+      "module_origin": "site-packages/src/vde_api/main.py",
+      "health_status": 200,
+      "net_profile_status": 200,
+      "roadload_status": 200,
+      "load_case_status": 200,
+      "speed_sweep_points": 5
+    }
+  },
+  "distribution": {
+    "wheel": {
+      "name": "ecodrive_analyst-0.7.2-py3-none-any.whl",
+      "size_bytes": 1088730,
+      "member_count": 224,
+      "sha256": "9f29ff4661963cb44302962327e89c3616b14530e6541b5853b2e25f9137b298",
+      "installed_api_smoke": "PASS"
+    },
+    "sdist": {
+      "name": "ecodrive-analyst-0.7.2.tar.gz",
+      "size_bytes": 981852,
+      "member_count": 255,
+      "sha256": "7d823209568ee80f8189559615e3ac5dcce149d06ff668cac10355deead39a6b"
+    },
+    "api_module_count": 7,
+    "canonical_cycle_resources": 5
+  },
+  "protected_hashes": {
+    "database_sha256": "cc27cdf22ae189e39f9f45609ccd23c650e822bb20655c552ff2bd89d97f4262",
+    "model_sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d",
+    "unchanged": true
+  },
+  "deferred": [
+    "Database-dependent linked Tire DB context",
+    "Authentication and public exposure",
+    "Arbitrary cycle upload",
+    "Sprint 17 portability"
+  ]
+}

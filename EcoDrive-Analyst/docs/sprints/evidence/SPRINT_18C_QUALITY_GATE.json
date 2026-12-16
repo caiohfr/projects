@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "evidence_class": "EXECUTED",
+  "overall_status": "PASS",
+  "date": "2026-12-16",
+  "baseline_sha": "49481d21d749530f8c56ad85a96bbfbde1cc5d5e",
+  "implementation_commit_sha": "487428d80d37e32ef8df8c21e1080accb5adb0d9",
+  "branch": "sprint-18c-scenario-services",
+  "environment": {
+    "platform": "Windows",
+    "python": "CPython 3.11.9",
+    "architecture_bits": 64
+  },
+  "tests": {
+    "focused_18c": {"passed": 14, "failed": 0},
+    "combined_api_18a_through_18c": {"passed": 63, "failed": 0},
+    "related_core": {"passed": 324, "failed": 0},
+    "quality_gate_regression": {
+      "passed": 2171,
+      "skipped": 10,
+      "subtests_passed": 190,
+      "failed": 0,
+      "duration_seconds": 858.13
+    }
+  },
+  "quality_gate": {
+    "passed": 8,
+    "failed": 0,
+    "gates": [
+      {"name": "supported_runtime", "status": "PASS", "duration_seconds": 0.27},
+      {"name": "dependency_integrity", "status": "PASS", "duration_seconds": 31.007},
+      {"name": "ruff_lint", "status": "PASS", "duration_seconds": 1.509},
+      {"name": "ruff_format", "status": "PASS", "duration_seconds": 0.36},
+      {"name": "full_regression", "status": "PASS", "duration_seconds": 861.729},
+      {
+        "name": "canonical_ml_reference",
+        "status": "PASS",
+        "duration_seconds": 8.845,
+        "mandatory_test_executed": true
+      },
+      {"name": "distribution_build", "status": "PASS", "duration_seconds": 30.052},
+      {"name": "distribution_inspection", "status": "PASS", "duration_seconds": 0.381}
+    ]
+  },
+  "installed_wheel_smoke": {
+    "module_origin": "isolated temporary installation outside source checkout",
+    "quick_scenario_http_status": 200,
+    "powertrain_http_status": 200,
+    "system_scenario_http_status": 200,
+    "quick_resolved_curb_mass_kg": 1510.0,
+    "powertrain_fuel_l_100km": 4.166666666666667,
+    "system_readiness": "READY"
+  },
+  "distribution": {
+    "wheel": {
+      "name": "ecodrive_analyst-0.7.2-py3-none-any.whl",
+      "size_bytes": 1098153,
+      "member_count": 227,
+      "sha256": "8179bbc79e512ff22bc5a7104015b8b6b2a1e16e418afdf2633400fdfb51002d"
+    },
+    "sdist": {
+      "name": "ecodrive-analyst-0.7.2.tar.gz",
+      "size_bytes": 990463,
+      "member_count": 258,
+      "sha256": "db8ffe46606f8d5a7ac6b3b8064b7c03538687015cca5dd7d787bcc6df501857"
+    }
+  },
+  "protected_hashes": {
+    "database_sha256": "cc27cdf22ae189e39f9f45609ccd23c650e822bb20655c552ff2bd89d97f4262",
+    "model_sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d",
+    "unchanged": true
+  },
+  "changes_excluded": {
+    "physical_equations": true,
+    "database_schema": true,
+    "dependency_pins": true,
+    "model_artifacts": true,
+    "persistence": true
+  },
+  "limitations": [
+    "Tire DB lookup and combined Quick efficiency remain repository-bound and are not exposed.",
+    "Trusted ML API execution is structured unavailable; client artifact paths and callables are rejected.",
+    "Database endpoints, Docker, authentication and Sprint 17 remain out of scope."
+  ]
+}

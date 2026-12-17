@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any, Literal, Union
 
 from pydantic import Field, StrictBool, StrictInt, StrictStr, model_validator
@@ -74,7 +75,7 @@ class QuickVehicleOverridesSchema(StrictApiModel):
 
 
 class QuickVdeContextSchema(StrictApiModel):
-    id: StrictInt | None = None
+    id: Annotated[StrictInt, Field(gt=0)] | None = None
     legislation: StrictStr
     category: StrictStr | None = None
     wltp_category: StrictStr | None = None
@@ -107,16 +108,25 @@ class QuickScenarioCalculateRequest(StrictApiModel):
 
     @model_validator(mode="after")
     def validate_identity(self) -> "QuickScenarioCalculateRequest":
-        if not self.source_identity.startswith("vde:"):
+        match = re.fullmatch(r"vde:([1-9][0-9]*)", self.source_identity)
+        if match is None:
             raise ValueError("source_identity must use the explicit vde:<id> namespace.")
-        if self.source_identity.startswith("quick:"):
-            raise ValueError("Quick-to-Quick lineage is not supported.")
+        identity_id = int(match.group(1))
+        if self.source_vde.id is not None and self.source_vde.id != identity_id:
+            raise ValueError("source_vde.id must match the ID encoded in source_identity.")
         return self
+
+
+class QuickScenarioReadinessSchema(StrictApiModel):
+    mass: StrictStr
+    aero: StrictStr
+    tire: StrictStr
+    all_ready: StrictBool
 
 
 class QuickScenarioCalculateResponse(StrictApiModel):
     quick_scenario_identity: StrictStr
-    readiness: dict[StrictStr, StrictStr]
+    readiness: QuickScenarioReadinessSchema
     issues: list[StrictStr]
     resolved: dict[str, Any]
     abc_total: dict[str, Any] | None
@@ -176,10 +186,25 @@ class PowertrainEstimateRequest(StrictApiModel):
 
     @model_validator(mode="after")
     def validate_method(self) -> "PowertrainEstimateRequest":
-        if self.method == "manual_imported" and self.manual_inputs is None:
-            raise ValueError("manual_imported requires manual_inputs with explicit source provenance.")
-        if self.method != "manual_imported" and self.manual_inputs is not None:
-            raise ValueError("manual_inputs is only valid for manual_imported.")
+        manual_energy_bases = {"CYCLE_PHASE_VDE", "IMPORTED_MEASURED_ENERGY", "MANUAL_VALUE"}
+        if self.method == "physics_simple":
+            if self.energy_basis in manual_energy_bases and self.manual_inputs is None:
+                raise ValueError(f"physics_simple with {self.energy_basis} requires manual_inputs.")
+            if self.energy_basis not in manual_energy_bases and self.manual_inputs is not None:
+                raise ValueError(f"physics_simple with {self.energy_basis} does not accept manual_inputs.")
+            if self.manual_inputs is not None:
+                if self.energy_basis == "CYCLE_PHASE_VDE" and self.manual_inputs.phase_vde_mj_per_km is None:
+                    raise ValueError("CYCLE_PHASE_VDE requires manual_inputs.phase_vde_mj_per_km.")
+                if self.energy_basis in {"IMPORTED_MEASURED_ENERGY", "MANUAL_VALUE"}:
+                    if self.manual_inputs.vde_mj_per_km is None:
+                        raise ValueError(f"{self.energy_basis} requires manual_inputs.vde_mj_per_km.")
+        elif self.method == "manual_imported":
+            if self.energy_basis not in {"IMPORTED_MEASURED_ENERGY", "MANUAL_VALUE"}:
+                raise ValueError("manual_imported supports only IMPORTED_MEASURED_ENERGY or MANUAL_VALUE.")
+            if self.manual_inputs is None:
+                raise ValueError("manual_imported requires manual_inputs with explicit source provenance.")
+        elif self.manual_inputs is not None:
+            raise ValueError("ml_prediction does not accept manual_inputs.")
         return self
 
 
@@ -273,6 +298,13 @@ class SystemDomainBase(StrictApiModel):
     l0_effective_assumption: dict[StrictStr, FiniteFloat] = Field(default_factory=dict)
     technology_deltas: list[TechnologyDeltaSchema] = Field(default_factory=list, max_length=3)
 
+    @model_validator(mode="after")
+    def validate_proposal_shape(self) -> "SystemDomainBase":
+        has_proposal_content = bool(self.requested_changes or self.l0_effective_assumption or self.technology_deltas)
+        if has_proposal_content and not str(self.proposal_id or "").strip():
+            raise ValueError("proposal_id is required when a domain contains proposal changes or effects.")
+        return self
+
 
 class ArchitectureDomainSchema(SystemDomainBase):
     domain: Literal["ARCHITECTURE"]
@@ -354,6 +386,8 @@ class SystemScenarioCalculateRequest(StrictApiModel):
             raise ValueError("CURRENT forbids proposal_index; PROPOSAL requires it.")
         if self.powertrain.method != "physics_simple":
             raise ValueError("System Scenario L0 accepts only canonical physics_simple powertrain execution.")
+        if self.powertrain.energy_basis not in {"VDE_TOTAL", "VDE_NET"}:
+            raise ValueError("System Scenario L0 supports only VDE_TOTAL or VDE_NET energy basis.")
         names = [domain.domain for domain in self.domains]
         if len(names) != len(set(names)):
             raise ValueError("Each System Scenario domain may appear at most once.")

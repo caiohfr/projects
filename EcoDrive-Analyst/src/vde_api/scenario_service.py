@@ -31,8 +31,7 @@ from src.vde_core.system_scenario.legacy_adapter import vehicle_demand_domain_st
 from src.vde_core.system_scenario.resolver import run_system_scenario
 from src.vde_core.system_scenario.serialization import domain_configuration_from_dict
 from src.vde_core.technology_delta import tech_delta_assumption_from_dict
-from src.vde_core.vehicle_demand import RoadloadBasis, VehicleDemandResult, VehicleDemandSummary
-from src.vde_core.vehicle_demand.serialization import to_serializable
+from src.vde_core.vehicle_demand.serialization import to_serializable, vehicle_demand_result_from_dict
 
 from .engineering_service import _raise_classified_contract_error, _require_finite_json
 from .scenario_schemas import (
@@ -120,7 +119,7 @@ def calculate_quick_scenario_http(payload: QuickScenarioCalculateRequest) -> Qui
             "mass": result.readiness.mass.value,
             "aero": result.readiness.aero.value,
             "tire": result.readiness.tire.value,
-            "all_ready": str(result.readiness.all_ready).lower(),
+            "all_ready": result.readiness.all_ready,
         },
         "issues": list(result.issues),
         "resolved": {
@@ -202,24 +201,18 @@ def estimate_powertrain_http(payload: PowertrainEstimateRequest) -> PowertrainEs
     return PowertrainEstimateResponse.model_validate(_require_finite_json(response))
 
 
-def _summary(data: Any, basis: RoadloadBasis) -> VehicleDemandSummary:
-    values = data.model_dump(mode="python")
-    values["roadload_basis"] = basis
-    values["availability"] = frozenset(values["availability"])
-    values["warnings"] = tuple(values["warnings"])
-    return VehicleDemandSummary(**values)
-
-
 def calculate_system_scenario_http(payload: SystemScenarioCalculateRequest) -> SystemScenarioCalculateResponse:
     try:
-        vehicle_result = VehicleDemandResult(
-            total_summary=_summary(payload.vehicle_demand.total_summary, RoadloadBasis.TOTAL),
-            net_summary=(
-                None
-                if payload.vehicle_demand.net_summary is None
-                else _summary(payload.vehicle_demand.net_summary, RoadloadBasis.NET)
-            ),
-            metadata=payload.vehicle_demand.metadata,
+        vehicle_result = vehicle_demand_result_from_dict(
+            {
+                "total_summary": payload.vehicle_demand.total_summary.model_dump(mode="python"),
+                "net_summary": (
+                    None
+                    if payload.vehicle_demand.net_summary is None
+                    else payload.vehicle_demand.net_summary.model_dump(mode="python")
+                ),
+                "metadata": payload.vehicle_demand.metadata,
+            }
         )
         vehicle_source = vehicle_demand_domain_state_from_result(
             vehicle_result, source_identity=payload.vehicle_demand.source_identity
@@ -233,12 +226,10 @@ def calculate_system_scenario_http(payload: SystemScenarioCalculateRequest) -> S
             source = DomainSourceState(
                 domain=domain,
                 configuration=configuration,
-                provenance=ProvenanceKind.SOURCE_OBSERVED,
+                provenance=ProvenanceKind.ASSUMED,
             )
             effective = resolve_effective_domain_state(source)
             if item.proposal_id is None:
-                if item.requested_changes or item.l0_effective_assumption or item.technology_deltas:
-                    raise ValueError("proposal_id is required when a domain proposal contains changes or effects.")
                 slots[domain] = effective
             else:
                 slots[domain] = resolve_domain_proposal(

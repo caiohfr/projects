@@ -32,24 +32,42 @@ open a database, modify a model, or implement an engineering equation.
 
 ## Contract notes
 
-Quick Scenario accepts a full `vde:<id>` identity and an explicit source VDE
-context. `fc:` identity is not accepted because resolving its VDE parent would
+Quick Scenario accepts the exact positive-integer identity form `vde:<id>` and
+an explicit source VDE context. When `source_vde.id` is present, it must equal
+the identity value; omitting the baseline ID remains valid for stateless
+requests. `fc:` identity is not accepted because resolving its VDE parent would
 require repository access. Tire source is fixed to `CURRENT`; therefore a
-Tire DB identifier cannot cross the HTTP boundary.
+Tire DB identifier cannot cross the HTTP boundary. Readiness `all_ready` is a
+JSON boolean.
 
 Powertrain accepts only `manual_imported`, `physics_simple`, or
-`ml_prediction`. `model_options`, artifact paths, predictors and regression
-callables are absent from the public schema and rejected as extra input. ML
-returns HTTP 200 with `capability_status="unavailable"` and explicit warning
-until a trusted, package-portable, repository-free server execution path is
-approved.
+`ml_prediction`. The supported energy contract is:
+
+| Method | Supported basis | Required input |
+| --- | --- | --- |
+| `physics_simple` | `VDE_TOTAL`, `VDE_NET` | Corresponding Vehicle Demand value. Manual inputs are forbidden. |
+| `physics_simple` | `CYCLE_PHASE_VDE` | `manual_inputs.phase_vde_mj_per_km` and source provenance. |
+| `physics_simple` | `IMPORTED_MEASURED_ENERGY`, `MANUAL_VALUE` | `manual_inputs.vde_mj_per_km` and source provenance. |
+| `manual_imported` | `IMPORTED_MEASURED_ENERGY`, `MANUAL_VALUE` | `manual_inputs.vde_mj_per_km` and source provenance. |
+
+Other method/basis combinations are rejected with sanitized HTTP 422.
+`model_options`, artifact paths, predictors and regression callables are
+absent from the public schema and rejected as extra input. ML returns HTTP 200
+with `capability_status="unavailable"` and an explicit warning. The canonical
+ML workflow currently depends on repository-backed peer analysis in addition
+to trusted artifact configuration, so Sprint 18D owns repository injection,
+trusted execution, artifact configuration and optional peer-analysis policy.
 
 System Scenario accepts one bounded L0 definition. Vehicle Demand is supplied
 as the frozen Core result shape rather than recalculated. Seven remaining
 domain configurations use discriminated, typed contracts. A domain proposal
 must have an explicit `proposal_id` before configuration changes, direct L0
 assumptions, or Technology Deltas are accepted. The endpoint permits only
-`physics_simple` for the L0 adapter.
+`physics_simple` and `VDE_TOTAL`/`VDE_NET`, which are the energy bases actually
+resolved by `EnergyBalanceL0Adapter`. Supplied domain configurations carry the
+existing `ASSUMED` provenance; they are not mislabeled as verified
+`SOURCE_OBSERVED` facts. Vehicle Demand input is deserialized through the
+canonical `vehicle_demand_result_from_dict()` path.
 
 ## Error and security behavior
 
@@ -113,4 +131,5 @@ assumption with provenance.
 Repository-backed Tire DB lookup, FuelCons benchmark selection, trusted ML API
 execution, Quick efficiency orchestration, persistence, authentication,
 Docker, database endpoints and higher-fidelity System Scenario models remain
-outside Sprint 18C.
+outside Sprint 18C. Sprint 18D owns the trusted ML execution handoff described
+above; Sprint 18C does not bypass model-integrity protections.

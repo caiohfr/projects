@@ -30,6 +30,19 @@ from .schemas import (
     VehicleDemandCalculateRequest,
     VehicleDemandCalculateResponse,
 )
+from .scenario_schemas import (
+    PowertrainEstimateRequest,
+    PowertrainEstimateResponse,
+    QuickScenarioCalculateRequest,
+    QuickScenarioCalculateResponse,
+    SystemScenarioCalculateRequest,
+    SystemScenarioCalculateResponse,
+)
+from .scenario_service import (
+    calculate_quick_scenario_http,
+    calculate_system_scenario_http,
+    estimate_powertrain_http,
+)
 from .service import calculate_vehicle_demand_http
 
 
@@ -103,6 +116,33 @@ def create_app() -> FastAPI:
     )
     def load_case(payload: LoadCaseCalculateRequest) -> LoadCaseCalculateResponse:
         return calculate_load_case_http(payload)
+
+    @application.post(
+        "/api/v1/quick-scenarios/calculate",
+        response_model=QuickScenarioCalculateResponse,
+        responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["scenario services"],
+    )
+    def quick_scenario(payload: QuickScenarioCalculateRequest) -> QuickScenarioCalculateResponse:
+        return calculate_quick_scenario_http(payload)
+
+    @application.post(
+        "/api/v1/powertrain/estimate",
+        response_model=PowertrainEstimateResponse,
+        responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["scenario services"],
+    )
+    def powertrain(payload: PowertrainEstimateRequest) -> PowertrainEstimateResponse:
+        return estimate_powertrain_http(payload)
+
+    @application.post(
+        "/api/v1/system-scenarios/calculate",
+        response_model=SystemScenarioCalculateResponse,
+        responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["scenario services"],
+    )
+    def system_scenario(payload: SystemScenarioCalculateRequest) -> SystemScenarioCalculateResponse:
+        return calculate_system_scenario_http(payload)
 
     return application
 

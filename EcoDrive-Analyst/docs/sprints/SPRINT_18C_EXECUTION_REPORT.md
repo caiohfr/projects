@@ -8,6 +8,8 @@ Approved baseline: `49481d21d749530f8c56ad85a96bbfbde1cc5d5e`
 
 Executable implementation commit: `487428d80d37e32ef8df8c21e1080accb5adb0d9`
 
+Sprint 18C.1 correction commit: `021e89a8fa09b7f0ff203a7efcd4b764bfae4009`
+
 ## Outcome
 
 **[EXECUTED]** The three Sprint 18C endpoints were implemented as strict,
@@ -18,6 +20,14 @@ model artifact or persistence path changed.
 **[STATIC]** The API exposes no database selector, save operation, client model
 path, callable, regression runner or raw `model_options`. Repository-dependent
 Quick Tire DB and combined efficiency paths are deliberately deferred.
+
+**[EXECUTED - 18C.1]** The pre-merge acceptance patch aligned the transport
+energy-basis matrix with the canonical Fuel Estimation contract, hardened
+Quick Scenario identity consistency, converted `all_ready` to a JSON boolean,
+made missing System proposal IDs sanitized HTTP 422 contract errors, reused
+canonical Vehicle Demand deserialization and labeled client-supplied domain
+configurations with existing `ASSUMED` provenance. No new formula or fallback
+was introduced.
 
 ## Implemented behavior
 
@@ -43,33 +53,34 @@ The complete capability/defer matrix is in
 
 | Verification | Result |
 | --- | --- |
-| New Sprint 18C HTTP tests | `14 passed` |
-| Existing 18A/18B/18B.1 plus 18C API tests | `63 passed` |
+| Sprint 18C.1 acceptance tests | `34 passed` |
+| Combined Sprint 18C and 18C.1 tests | `48 passed` |
+| Existing 18A/18B/18B.1 plus 18C/18C.1 API tests | `97 passed` |
 | Related Quick/Powertrain/System Core tests | `324 passed` |
-| Complete integrated regression | `2171 passed`, `10 skipped`, `190 subtests passed` |
+| Complete integrated regression | `2205 passed`, `10 skipped`, `190 subtests passed` |
 | Mandatory quality gate | `8/8 PASS` |
 | Mandatory ML reference inference | PASS, `MANDATORY_TEST_EXECUTED=YES` |
 | Ruff lint and format | PASS |
 | Distribution build and inspection | PASS |
 | Independently installed-wheel three-endpoint smoke | HTTP `200,200,200` |
 
-The complete regression used a disposable synthetic QA SQLite database and
-finished in 858.13 seconds (gate stage: 861.729 seconds including command
-overhead). The three warnings are the existing invalid-escape deprecation
-warnings in `pages/home_page.py`; no unexplained failure occurred.
+The complete 18C.1 regression used a disposable synthetic QA SQLite database
+and finished in 738.05 seconds (gate stage: 741.348 seconds including command
+overhead). No unexplained failure occurred.
 
-The independent wheel smoke loaded `src.vde_api.main` from an isolated
-temporary installation outside the source checkout. Quick mass returned
-1510.0 kg, Powertrain returned 4.166666666666667 L/100 km, and System Scenario
-returned `READY`.
+The independent 18C.1 wheel smoke loaded `src.vde_api.main` from an isolated
+temporary installation outside the source checkout. Quick Scenario with an
+optional source ID, Powertrain `physics_simple` with `MANUAL_VALUE`, and System
+Scenario `VDE_TOTAL` returned HTTP `200,200,200`. Quick `all_ready` was a JSON
+boolean and every response passed finite JSON serialization.
 
 ## Distribution and integrity
 
-The review build contained 227 wheel members and 258 sdist members, including
-the two new API modules and all established packaged resources. The wheel was
-1,098,153 bytes; the sdist was 990,463 bytes. Build hashes are recorded in the
-machine-readable evidence but are not release identities because local build
-metadata can make them non-reproducible across runs.
+The 18C.1 review build contained 227 wheel members and 258 sdist members,
+including the scenario API modules and all established packaged resources.
+The wheel was 1,098,343 bytes; the sdist was 990,860 bytes. Build hashes are
+recorded in the machine-readable evidence but are not release identities
+because local build metadata can make them non-reproducible across runs.
 
 Protected hashes remained exactly unchanged:
 
@@ -85,8 +96,10 @@ committed.
 
 ## Limitations and handoff
 
-ML remains optional and unavailable through this stateless API until a trusted
-repository-free server path is defined. Tire DB lookup and combined Quick
-efficiency remain repository-bound. No database endpoints, Quick Scenario
-persistence, Docker, authentication, Sprint 17 portability work or new
-engineering model was started.
+ML remains explicitly unavailable through this stateless API. The actual
+canonical inference workflow includes repository-backed peer analysis;
+Sprint 18D owns trusted ML execution, repository injection, artifact
+configuration and the optional peer-analysis policy. Tire DB lookup and
+combined Quick efficiency remain repository-bound. No database endpoints,
+Quick Scenario persistence, Docker, authentication, Sprint 17 portability
+work or new engineering model was started.

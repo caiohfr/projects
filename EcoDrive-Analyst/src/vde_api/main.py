@@ -43,6 +43,7 @@ from .scenario_service import (
     calculate_system_scenario_http,
     estimate_powertrain_http,
 )
+from .repository import ApiDependencies
 from .service import calculate_vehicle_demand_http
 
 
@@ -56,12 +57,13 @@ def _application_version() -> str:
         return "unknown"
 
 
-def create_app() -> FastAPI:
+def create_app(*, dependencies: ApiDependencies | None = None) -> FastAPI:
     application = FastAPI(
         title="EcoDrive Engineering API",
         version=API_VERSION,
         description="Validated HTTP boundary for canonical EcoDrive engineering services.",
     )
+    application.state.api_dependencies = dependencies or ApiDependencies()
     install_error_handlers(application)
 
     @application.get("/health", response_model=HealthResponse, tags=["service"])

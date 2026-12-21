@@ -38,11 +38,14 @@ from .scenario_schemas import (
     PowertrainEstimateResponse,
     QuickScenarioCalculateRequest,
     QuickScenarioCalculateResponse,
+    RepositoryQuickScenarioRequest,
+    RepositoryQuickScenarioResponse,
     SystemScenarioCalculateRequest,
     SystemScenarioCalculateResponse,
 )
 from .scenario_service import (
     calculate_quick_scenario_http,
+    calculate_repository_quick_scenario_http,
     calculate_system_scenario_http,
     estimate_powertrain_http,
 )
@@ -282,6 +285,22 @@ def create_app(*, dependencies: ApiDependencies | None = None) -> FastAPI:
     )
     def quick_scenario(payload: QuickScenarioCalculateRequest) -> QuickScenarioCalculateResponse:
         return calculate_quick_scenario_http(payload)
+
+    @application.post(
+        "/api/v1/repository/quick-scenarios/calculate",
+        response_model=RepositoryQuickScenarioResponse,
+        responses={
+            404: {"model": ErrorResponse},
+            422: {"model": ErrorResponse},
+            503: {"model": ErrorResponse},
+            500: {"model": ErrorResponse},
+        },
+        tags=["scenario services"],
+    )
+    def repository_quick_scenario(
+        request: Request, payload: RepositoryQuickScenarioRequest
+    ) -> RepositoryQuickScenarioResponse:
+        return calculate_repository_quick_scenario_http(payload, repository_reader(request))
 
     @application.post(
         "/api/v1/powertrain/estimate",

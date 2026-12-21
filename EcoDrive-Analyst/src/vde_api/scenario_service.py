@@ -4,7 +4,9 @@ from typing import Any
 
 from src.vde_core.fuel_estimation import FuelEstimateRequest, run_fuel_estimation
 from src.vde_core.quick_scenario.contracts import (
+    EfficiencyQuickInputs,
     MassQuickChange,
+    PseProvenance,
     QuickScenario,
     ReferencePressureProvenance,
     ScalarChange,
@@ -15,6 +17,7 @@ from src.vde_core.quick_scenario.contracts import (
     TireTransformMode,
     VehicleQuickOverrides,
 )
+from src.vde_core.quick_scenario.efficiency_resolver import resolve_quick_efficiency_scenario
 from src.vde_core.quick_scenario.resolver import resolve_quick_vehicle_scenario
 from src.vde_core.system_scenario.contracts import (
     DomainKind,
@@ -31,14 +34,20 @@ from src.vde_core.system_scenario.legacy_adapter import vehicle_demand_domain_st
 from src.vde_core.system_scenario.resolver import run_system_scenario
 from src.vde_core.system_scenario.serialization import domain_configuration_from_dict
 from src.vde_core.technology_delta import tech_delta_assumption_from_dict
+from src.vde_core.vehicle_demand import RoadloadBasis
 from src.vde_core.vehicle_demand.serialization import to_serializable, vehicle_demand_result_from_dict
 
 from .engineering_service import _raise_classified_contract_error, _require_finite_json
+from .data_repository import EngineeringDataRepository
+from .errors import ApiNotFoundError, ApiUnavailableError
+from .repository import ReadOnlyRepository, RepositoryContractError, RepositoryUnavailableError
 from .scenario_schemas import (
     PowertrainEstimateRequest,
     PowertrainEstimateResponse,
     QuickScenarioCalculateRequest,
     QuickScenarioCalculateResponse,
+    RepositoryQuickScenarioRequest,
+    RepositoryQuickScenarioResponse,
     SystemScenarioCalculateRequest,
     SystemScenarioCalculateResponse,
 )
@@ -50,7 +59,7 @@ def _scalar_change(value: Any | None) -> ScalarChange | None:
     return ScalarChange(mode=ScalarChangeMode(value.mode), value=value.value)
 
 
-def _quick_overrides(payload: QuickScenarioCalculateRequest) -> VehicleQuickOverrides:
+def _quick_overrides(payload: QuickScenarioCalculateRequest | RepositoryQuickScenarioRequest) -> VehicleQuickOverrides:
     source = payload.overrides
     mass = None
     if source.mass_change is not None:
@@ -65,8 +74,9 @@ def _quick_overrides(payload: QuickScenarioCalculateRequest) -> VehicleQuickOver
     if source.tire_change is not None:
         pressure = source.tire_change.pressure_delta
         tire = TireQuickChange(
-            source=TireSource.CURRENT,
+            source=TireSource(source.tire_change.source),
             transform_mode=TireTransformMode(source.tire_change.transform_mode),
+            tire_db_id=getattr(source.tire_change, "tire_db_id", None),
             target_rrc_n_per_kn=source.tire_change.target_rrc_n_per_kn,
             rrc_delta_n_per_kn=source.tire_change.rrc_delta_n_per_kn,
             improvement_pct=source.tire_change.improvement_pct,
@@ -98,21 +108,7 @@ def _quick_overrides(payload: QuickScenarioCalculateRequest) -> VehicleQuickOver
     )
 
 
-def calculate_quick_scenario_http(payload: QuickScenarioCalculateRequest) -> QuickScenarioCalculateResponse:
-    try:
-        scenario = QuickScenario(
-            source_identity=payload.source_identity,
-            slot=payload.slot,
-            label=payload.label,
-            vehicle_overrides=_quick_overrides(payload),
-        )
-        result = resolve_quick_vehicle_scenario(
-            scenario,
-            source_vde_row=payload.source_vde.model_dump(mode="python", exclude_none=True),
-        )
-    except (TypeError, ValueError) as exc:
-        _raise_classified_contract_error("invalid_quick_scenario", exc)
-
+def _quick_vehicle_response(result: Any) -> QuickScenarioCalculateResponse:
     response = {
         "quick_scenario_identity": result.quick_scenario_identity,
         "readiness": {
@@ -142,6 +138,117 @@ def calculate_quick_scenario_http(payload: QuickScenarioCalculateRequest) -> Qui
         "vehicle_demand_result": to_serializable(result.vehicle_demand_result),
     }
     return QuickScenarioCalculateResponse.model_validate(_require_finite_json(response))
+
+
+def calculate_quick_scenario_http(payload: QuickScenarioCalculateRequest) -> QuickScenarioCalculateResponse:
+    try:
+        scenario = QuickScenario(
+            source_identity=payload.source_identity,
+            slot=payload.slot,
+            label=payload.label,
+            vehicle_overrides=_quick_overrides(payload),
+        )
+        result = resolve_quick_vehicle_scenario(
+            scenario,
+            source_vde_row=payload.source_vde.model_dump(mode="python", exclude_none=True),
+        )
+    except (TypeError, ValueError) as exc:
+        _raise_classified_contract_error("invalid_quick_scenario", exc)
+
+    return _quick_vehicle_response(result)
+
+
+def calculate_repository_quick_scenario_http(
+    payload: RepositoryQuickScenarioRequest,
+    reader: ReadOnlyRepository | None,
+) -> RepositoryQuickScenarioResponse:
+    if reader is None:
+        raise ApiUnavailableError("repository_unavailable", "The configured data repository is unavailable.")
+    repository = EngineeringDataRepository(reader)
+    namespace, raw_id = payload.source_identity.split(":", maxsplit=1)
+    source_id = int(raw_id)
+    try:
+        if namespace == "vde":
+            source_vde = repository.get_record("vde", source_id)
+            if source_vde is None:
+                raise ApiNotFoundError("source_not_found", "The requested source VDE was not found.")
+            source_fuelcons = None
+            source_fuelcons_status = "not_applicable"
+        else:
+            source_fuelcons = repository.get_record("fuelcons", source_id)
+            if source_fuelcons is None:
+                raise ApiNotFoundError("source_not_found", "The requested source FuelCons was not found.")
+            linked_vde_id = source_fuelcons.get("vde_id")
+            if linked_vde_id is None:
+                raise ApiUnavailableError(
+                    "source_relationship_unavailable",
+                    "The requested FuelCons has no explicit source VDE relationship.",
+                )
+            source_vde = repository.get_record("vde", linked_vde_id)
+            if source_vde is None:
+                raise ApiUnavailableError(
+                    "source_relationship_unavailable",
+                    "The requested FuelCons source VDE is unavailable.",
+                )
+            source_fuelcons_status = "available"
+
+        benchmark_identity = payload.efficiency_inputs.benchmark_source_identity
+        benchmark_fuelcons = None
+        benchmark_vde = None
+        if benchmark_identity is not None:
+            benchmark_fuelcons = repository.get_record("fuelcons", int(benchmark_identity.split(":", maxsplit=1)[1]))
+            if benchmark_fuelcons is not None and benchmark_fuelcons.get("vde_id") is not None:
+                benchmark_vde = repository.get_record("vde", benchmark_fuelcons["vde_id"])
+
+        scenario = QuickScenario(
+            source_identity=payload.source_identity,
+            slot=payload.slot,
+            label=payload.label,
+            vehicle_overrides=_quick_overrides(payload),
+            efficiency_inputs=EfficiencyQuickInputs(
+                benchmark_source_identity=benchmark_identity,
+                request_ml_recommendation=payload.efficiency_inputs.request_ml_recommendation,
+                technology_deltas=tuple(
+                    tech_delta_assumption_from_dict(delta.model_dump(mode="python"))
+                    for delta in payload.efficiency_inputs.technology_deltas
+                ),
+            ),
+            final_pse_percent=payload.final_pse_percent,
+            pse_provenance=None if payload.pse_provenance is None else PseProvenance(payload.pse_provenance),
+        )
+        vehicle_result = resolve_quick_vehicle_scenario(
+            scenario,
+            source_vde_row=dict(source_vde),
+            tire_lookup=lambda tire_id: repository.get_record("tire", tire_id),
+        )
+        efficiency_result = resolve_quick_efficiency_scenario(
+            scenario,
+            vehicle_result,
+            source_fuelcons_row=None if source_fuelcons is None else dict(source_fuelcons),
+            source_vde_row=dict(source_vde),
+            benchmark_fuelcons_row=None if benchmark_fuelcons is None else dict(benchmark_fuelcons),
+            benchmark_vde_row=None if benchmark_vde is None else dict(benchmark_vde),
+            energy_basis=RoadloadBasis(payload.energy_basis),
+        )
+    except (ApiNotFoundError, ApiUnavailableError):
+        raise
+    except RepositoryUnavailableError as exc:
+        raise ApiUnavailableError("repository_unavailable", "The configured data repository is unavailable.") from exc
+    except RepositoryContractError as exc:
+        raise ApiUnavailableError(
+            "repository_contract_unavailable", "The configured repository cannot satisfy this request."
+        ) from exc
+    except (TypeError, ValueError) as exc:
+        _raise_classified_contract_error("invalid_repository_quick_scenario", exc)
+
+    response = {
+        "source_identity": payload.source_identity,
+        "source_vde_identity": f"vde:{source_vde.get('vde_id', source_vde.get('id'))}",
+        "source_fuelcons_status": source_fuelcons_status,
+        "vehicle": _quick_vehicle_response(vehicle_result).model_dump(mode="python"),
+        "efficiency": to_serializable(efficiency_result),
+    }
+    return RepositoryQuickScenarioResponse.model_validate(_require_finite_json(response))
 
 
 def _fuel_request(payload: PowertrainEstimateRequest) -> FuelEstimateRequest:
@@ -259,4 +366,9 @@ def calculate_system_scenario_http(payload: SystemScenarioCalculateRequest) -> S
     return SystemScenarioCalculateResponse.model_validate(serialized)
 
 
-__all__ = ["calculate_quick_scenario_http", "calculate_system_scenario_http", "estimate_powertrain_http"]
+__all__ = [
+    "calculate_quick_scenario_http",
+    "calculate_repository_quick_scenario_http",
+    "calculate_system_scenario_http",
+    "estimate_powertrain_http",
+]

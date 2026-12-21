@@ -64,6 +64,7 @@ _ENERGY_BASIS_TO_FUEL_ESTIMATE_BASIS = {
     RoadloadBasis.TOTAL: "VDE_TOTAL",
     RoadloadBasis.NET: "VDE_NET",
 }
+_OMITTED = object()
 
 # Sec 11: which of the ML model's own input features a requested Vehicle
 # Quick domain can actually change, derived from the audited data flow in
@@ -161,10 +162,15 @@ def _build_fuel_estimate_request(
     )
 
 
-def _pse_reference_from_row(row: Mapping[str, Any] | None, *, donor_source_identity: str | None = None) -> PseReference:
+def _pse_reference_from_row(
+    row: Mapping[str, Any] | None,
+    *,
+    donor_source_identity: str | None = None,
+    source_vde_row: Mapping[str, Any] | None = None,
+) -> PseReference:
     if not row:
         return PseReference(status="unavailable", donor_source_identity=donor_source_identity)
-    outcome = derive_reference_pse(dict(row))
+    outcome = derive_reference_pse(dict(row), source_vde_row=None if source_vde_row is None else dict(source_vde_row))
     if outcome["status"] != "available" or outcome["value"] is None:
         return PseReference(
             status="unavailable",
@@ -178,7 +184,11 @@ def _pse_reference_from_row(row: Mapping[str, Any] | None, *, donor_source_ident
     )
 
 
-def _resolve_benchmark_pse(benchmark_source_identity: str | None) -> PseReference | None:
+def _resolve_benchmark_pse(
+    benchmark_source_identity: str | None,
+    benchmark_fuelcons_row: Mapping[str, Any] | None | object = _OMITTED,
+    benchmark_vde_row: Mapping[str, Any] | None = None,
+) -> PseReference | None:
     if benchmark_source_identity is None:
         return None
     try:
@@ -191,14 +201,22 @@ def _resolve_benchmark_pse(benchmark_source_identity: str | None) -> PseReferenc
             donor_source_identity=benchmark_source_identity,
             warnings=("Benchmark PSE requires a fc:<fuelcons_id> donor identity.",),
         )
-    donor_row = get_record(EntityType.FUEL_CONSUMPTION, record_id)
+    donor_row = (
+        get_record(EntityType.FUEL_CONSUMPTION, record_id)
+        if benchmark_fuelcons_row is _OMITTED
+        else benchmark_fuelcons_row
+    )
     if not donor_row:
         return PseReference(
             status="unavailable",
             donor_source_identity=benchmark_source_identity,
             warnings=("Donor fuelcons row not found.",),
         )
-    return _pse_reference_from_row(dict(donor_row), donor_source_identity=benchmark_source_identity)
+    return _pse_reference_from_row(
+        dict(donor_row),
+        donor_source_identity=benchmark_source_identity,
+        source_vde_row=benchmark_vde_row,
+    )
 
 
 def _quick_affected_ml_features(quick_scenario: QuickScenario) -> tuple[str, ...]:
@@ -359,7 +377,10 @@ def resolve_quick_efficiency_scenario(
     quick_scenario: QuickScenario,
     vehicle_resolution: QuickVehicleResolution,
     *,
-    source_fuelcons_row: Mapping[str, Any] | None = None,
+    source_fuelcons_row: Mapping[str, Any] | None | object = _OMITTED,
+    source_vde_row: Mapping[str, Any] | None = None,
+    benchmark_fuelcons_row: Mapping[str, Any] | None | object = _OMITTED,
+    benchmark_vde_row: Mapping[str, Any] | None = None,
     energy_basis: RoadloadBasis = RoadloadBasis.TOTAL,
     ml_model_options: Mapping[str, Any] | None = None,
 ) -> QuickEfficiencyResolution:
@@ -379,13 +400,17 @@ def resolve_quick_efficiency_scenario(
     real ~16MB artifact's exact trained behavior.
     """
 
-    if source_fuelcons_row is None:
+    if source_fuelcons_row is _OMITTED:
         source_fuelcons_row = _fetch_source_fuelcons_row(quick_scenario.source_identity)
-    else:
+    elif source_fuelcons_row is not None:
         source_fuelcons_row = dict(source_fuelcons_row)
 
-    current_pse = _pse_reference_from_row(source_fuelcons_row)
-    benchmark_pse = _resolve_benchmark_pse(quick_scenario.efficiency_inputs.benchmark_source_identity)
+    current_pse = _pse_reference_from_row(source_fuelcons_row, source_vde_row=source_vde_row)
+    benchmark_pse = _resolve_benchmark_pse(
+        quick_scenario.efficiency_inputs.benchmark_source_identity,
+        benchmark_fuelcons_row,
+        benchmark_vde_row,
+    )
     ml_recommendation = _resolve_ml_recommendation(
         quick_scenario,
         vehicle_resolution,

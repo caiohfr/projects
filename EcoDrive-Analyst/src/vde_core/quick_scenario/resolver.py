@@ -33,7 +33,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 
 from src.vde_core.comparison_report_service import (
     RoadloadBoundary,
@@ -275,7 +275,10 @@ def _canonical_tire_call(
     )
 
 
-def _source_tire_record(source_row: Mapping[str, Any]) -> dict[str, Any] | None:
+def _source_tire_record(
+    source_row: Mapping[str, Any],
+    tire_lookup: Callable[[int], Mapping[str, Any] | None],
+) -> dict[str, Any] | None:
     snapshot = dict(source_row.get("tire_snapshot") or {})
     if snapshot:
         return snapshot
@@ -283,7 +286,7 @@ def _source_tire_record(source_row: Mapping[str, Any]) -> dict[str, Any] | None:
     if tire_id is None:
         return None
     try:
-        return dict(get_tire_by_id(int(tire_id)) or {}) or None
+        return dict(tire_lookup(int(tire_id)) or {}) or None
     except Exception:
         return None
 
@@ -336,6 +339,7 @@ def _resolve_tire(
     source_row: Mapping[str, Any],
     mass_resolved_row: Mapping[str, Any],
     tire_change: TireQuickChange | None,
+    tire_lookup: Callable[[int], Mapping[str, Any] | None],
 ) -> tuple[
     dict[str, Any],
     DomainReadiness,
@@ -349,7 +353,7 @@ def _resolve_tire(
     selected_tire: dict[str, Any] | None
     if tire_change.source is TireSource.TIRE_DB:
         try:
-            selected_tire = dict(get_tire_by_id(int(tire_change.tire_db_id)) or {}) or None
+            selected_tire = dict(tire_lookup(int(tire_change.tire_db_id)) or {}) or None
         except Exception:
             selected_tire = None
         if selected_tire is None:
@@ -361,7 +365,7 @@ def _resolve_tire(
                 None,
             )
     else:
-        selected_tire = _source_tire_record(source_row)
+        selected_tire = _source_tire_record(source_row, tire_lookup)
 
     base_inputs: dict[str, Any] = {}
     if selected_tire is not None:
@@ -588,7 +592,10 @@ def _roadload_coefficients(boundary: RoadloadBoundary) -> RoadloadCoefficients |
 
 
 def resolve_quick_vehicle_scenario(
-    quick_scenario: QuickScenario, *, source_vde_row: Mapping[str, Any] | None = None
+    quick_scenario: QuickScenario,
+    *,
+    source_vde_row: Mapping[str, Any] | None = None,
+    tire_lookup: Callable[[int], Mapping[str, Any] | None] | None = None,
 ) -> QuickVehicleResolution:
     """Resolve a QuickScenario's Vehicle Quick layer (Mass + Tire + Aero).
 
@@ -603,6 +610,7 @@ def resolve_quick_vehicle_scenario(
     source_row: Mapping[str, Any] = (
         dict(source_vde_row) if source_vde_row is not None else _fetch_source_vde_row(quick_scenario.source_identity)
     )
+    effective_tire_lookup = get_tire_by_id if tire_lookup is None else tire_lookup
 
     overrides: VehicleQuickOverrides = quick_scenario.vehicle_overrides
 
@@ -615,7 +623,7 @@ def resolve_quick_vehicle_scenario(
         tire_issues,
         tire_state,
         pressure_provenance,
-    ) = _resolve_tire(source_row, mass_resolved_row, overrides.tire_change)
+    ) = _resolve_tire(source_row, mass_resolved_row, overrides.tire_change, effective_tire_lookup)
     aero_updates, aero_status, aero_issues = _resolve_aero(
         tire_resolved_row,
         overrides.cda_change,

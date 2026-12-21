@@ -308,8 +308,8 @@ def create_app(*, dependencies: ApiDependencies | None = None) -> FastAPI:
         responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
         tags=["scenario services"],
     )
-    def powertrain(payload: PowertrainEstimateRequest) -> PowertrainEstimateResponse:
-        return estimate_powertrain_http(payload)
+    def powertrain(request: Request, payload: PowertrainEstimateRequest) -> PowertrainEstimateResponse:
+        return estimate_powertrain_http(payload, request.app.state.api_dependencies)
 
     @application.post(
         "/api/v1/system-scenarios/calculate",

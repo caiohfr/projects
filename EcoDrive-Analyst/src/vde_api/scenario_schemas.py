@@ -246,6 +246,10 @@ class PowertrainVehicleFeaturesSchema(StrictApiModel):
     transmission_type: StrictStr | None = None
     drive_type: StrictStr | None = None
     make: StrictStr | None = None
+    model: StrictStr | None = None
+    coast_A_N: FiniteFloat | None = None
+    coast_B_N_per_kph: FiniteFloat | None = None
+    coast_C_N_per_kph2: FiniteFloat | None = None
 
 
 class PowertrainFeaturesSchema(StrictApiModel):

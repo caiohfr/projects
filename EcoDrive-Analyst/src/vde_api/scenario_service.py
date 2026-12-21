@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+from numbers import Real
 from typing import Any
 
 from src.vde_core.fuel_estimation import FuelEstimateRequest, run_fuel_estimation
@@ -40,7 +42,7 @@ from src.vde_core.vehicle_demand.serialization import to_serializable, vehicle_d
 from .engineering_service import _raise_classified_contract_error, _require_finite_json
 from .data_repository import EngineeringDataRepository
 from .errors import ApiNotFoundError, ApiUnavailableError
-from .repository import ReadOnlyRepository, RepositoryContractError, RepositoryUnavailableError
+from .repository import ApiDependencies, ReadOnlyRepository, RepositoryContractError, RepositoryUnavailableError
 from .scenario_schemas import (
     PowertrainEstimateRequest,
     PowertrainEstimateResponse,
@@ -251,7 +253,9 @@ def calculate_repository_quick_scenario_http(
     return RepositoryQuickScenarioResponse.model_validate(_require_finite_json(response))
 
 
-def _fuel_request(payload: PowertrainEstimateRequest) -> FuelEstimateRequest:
+def _fuel_request(
+    payload: PowertrainEstimateRequest, *, model_options: dict[str, Any] | None = None
+) -> FuelEstimateRequest:
     return FuelEstimateRequest(
         vde_id=payload.vde_id,
         energy_basis=payload.energy_basis,
@@ -259,34 +263,62 @@ def _fuel_request(payload: PowertrainEstimateRequest) -> FuelEstimateRequest:
         vehicle_features=payload.vehicle_features.model_dump(mode="python", exclude_none=True),
         powertrain_features=payload.powertrain_features.model_dump(mode="python", exclude_none=True),
         method=payload.method,
-        model_options={},
+        model_options=dict(model_options or {}),
         manual_inputs=(
             {} if payload.manual_inputs is None else payload.manual_inputs.model_dump(mode="python", exclude_none=True)
         ),
     )
 
 
-def estimate_powertrain_http(payload: PowertrainEstimateRequest) -> PowertrainEstimateResponse:
+def _sanitize_ml_assumptions(value: Any) -> Any:
+    if isinstance(value, dict):
+        forbidden = {"artifact_path", "artifact_candidates", "manifest_path", "notebook_path"}
+        return {key: _sanitize_ml_assumptions(item) for key, item in value.items() if key not in forbidden}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_ml_assumptions(item) for item in value]
+    if isinstance(value, Real) and not isinstance(value, bool):
+        numeric = float(value)
+        return numeric if math.isfinite(numeric) else None
+    return value
+
+
+def _unavailable_ml_response(payload: PowertrainEstimateRequest, warning: str) -> PowertrainEstimateResponse:
+    return PowertrainEstimateResponse.model_validate(
+        {
+            "method": "ml_prediction",
+            "energy_basis_used": payload.energy_basis,
+            "fuel_l_100km": None,
+            "energy_Wh_km": None,
+            "gco2_km": None,
+            "confidence": "unavailable",
+            "warnings": [warning],
+            "assumptions": {"integration_status": "unavailable"},
+            "phase_outputs": {},
+            "capability_status": "unavailable",
+        }
+    )
+
+
+def estimate_powertrain_http(
+    payload: PowertrainEstimateRequest, dependencies: ApiDependencies | None = None
+) -> PowertrainEstimateResponse:
+    model_options: dict[str, Any] = {}
     if payload.method == "ml_prediction":
-        return PowertrainEstimateResponse.model_validate(
-            {
-                "method": "ml_prediction",
-                "energy_basis_used": payload.energy_basis,
-                "fuel_l_100km": None,
-                "energy_Wh_km": None,
-                "gco2_km": None,
-                "confidence": "unavailable",
-                "warnings": ["trusted_ml_api_execution_unavailable"],
-                "assumptions": {
-                    "integration_status": "unavailable",
-                    "reason": "The canonical ML path requires repository-backed peer analysis; client artifact paths are forbidden.",
-                },
-                "phase_outputs": {},
-                "capability_status": "unavailable",
-            }
-        )
+        configured = dependencies or ApiDependencies()
+        if configured.repository is None:
+            return _unavailable_ml_response(payload, "trusted_ml_api_execution_unavailable")
+        if configured.trusted_ml_root is None:
+            return _unavailable_ml_response(payload, "trusted_ml_artifact_unavailable")
+        try:
+            peers = EngineeringDataRepository(configured.repository).peer_candidates()
+        except (RepositoryUnavailableError, RepositoryContractError):
+            return _unavailable_ml_response(payload, "trusted_ml_peer_repository_unavailable")
+        model_options = {
+            "trusted_ml_root": configured.trusted_ml_root,
+            "peer_candidates": peers,
+        }
     try:
-        result = run_fuel_estimation(_fuel_request(payload))
+        result = run_fuel_estimation(_fuel_request(payload, model_options=model_options))
     except (TypeError, ValueError) as exc:
         _raise_classified_contract_error("invalid_powertrain_request", exc)
     serialized = result.to_dict()
@@ -304,7 +336,16 @@ def estimate_powertrain_http(payload: PowertrainEstimateRequest) -> PowertrainEs
             "phase_outputs",
         )
     }
-    response["capability_status"] = "executed"
+    response["assumptions"] = _sanitize_ml_assumptions(response["assumptions"])
+    response["capability_status"] = (
+        "executed"
+        if payload.method != "ml_prediction"
+        or (
+            response["assumptions"].get("integration_status") == "available"
+            and any(response[key] is not None for key in ("fuel_l_100km", "energy_Wh_km", "gco2_km"))
+        )
+        else "unavailable"
+    )
     return PowertrainEstimateResponse.model_validate(_require_finite_json(response))
 
 

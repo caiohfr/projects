@@ -48,7 +48,7 @@ Powertrain accepts only `manual_imported`, `physics_simple`, or
 | `physics_simple` | `VDE_TOTAL`, `VDE_NET` | Corresponding Vehicle Demand value. Manual inputs are forbidden. |
 | `physics_simple` | `CYCLE_PHASE_VDE` | `manual_inputs.phase_vde_mj_per_km` and source provenance. |
 | `physics_simple` | `IMPORTED_MEASURED_ENERGY`, `MANUAL_VALUE` | `manual_inputs.vde_mj_per_km` and source provenance. |
-| `manual_imported` | `IMPORTED_MEASURED_ENERGY`, `MANUAL_VALUE` | `manual_inputs.vde_mj_per_km` and source provenance. |
+| `manual_imported` | `IMPORTED_MEASURED_ENERGY`, `MANUAL_VALUE` | Source provenance and at least one explicit imported output: fuel consumption, electric energy consumption, or CO2. |
 
 Other method/basis combinations are rejected with sanitized HTTP 422.
 `model_options`, artifact paths, predictors and regression callables are

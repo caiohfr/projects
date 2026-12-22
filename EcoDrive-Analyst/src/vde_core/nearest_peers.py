@@ -428,6 +428,7 @@ def build_peer_analysis_for_request(
     outputs: dict[str, Any] | None = None,
     *,
     n: int = 5,
+    peer_candidates: Any | None = None,
 ) -> dict[str, Any]:
     vehicle = dict(getattr(request, "vehicle_features", {}) or {})
     filters = {
@@ -436,7 +437,7 @@ def build_peer_analysis_for_request(
         "category": vehicle.get("category"),
         "exclude_vde_id": getattr(request, "vde_id", None),
     }
-    peer_df = load_peer_candidates(filters)
+    peer_df = load_peer_candidates(filters) if peer_candidates is None else pd.DataFrame(peer_candidates).copy()
     target_peer_row = build_target_peer_row(request, outputs=outputs)
     peer_state = find_nearest_peers(target_peer_row, peer_df, n=n)
     peer_summary = summarize_peer_comparison(target_peer_row, peer_state.get("peers") or [])

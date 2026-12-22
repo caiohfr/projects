@@ -13,6 +13,18 @@ class ApiInputError(ValueError):
         self.code = code
 
 
+class ApiNotFoundError(LookupError):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+class ApiUnavailableError(RuntimeError):
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
 def _field_location(location: tuple[Any, ...]) -> str | None:
     safe = [str(item) for item in location if item not in {"body", "query", "path"}]
     return ".".join(safe) or None
@@ -43,6 +55,20 @@ def install_error_handlers(app: FastAPI) -> None:
             content={"error": {"code": exc.code, "message": str(exc), "details": []}},
         )
 
+    @app.exception_handler(ApiNotFoundError)
+    async def not_found_error_handler(_request: Request, exc: ApiNotFoundError) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={"error": {"code": exc.code, "message": str(exc), "details": []}},
+        )
+
+    @app.exception_handler(ApiUnavailableError)
+    async def unavailable_error_handler(_request: Request, exc: ApiUnavailableError) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={"error": {"code": exc.code, "message": str(exc), "details": []}},
+        )
+
     @app.exception_handler(Exception)
     async def unexpected_error_handler(_request: Request, _exc: Exception) -> JSONResponse:
         return JSONResponse(
@@ -57,4 +83,4 @@ def install_error_handlers(app: FastAPI) -> None:
         )
 
 
-__all__ = ["ApiInputError", "install_error_handlers"]
+__all__ = ["ApiInputError", "ApiNotFoundError", "ApiUnavailableError", "install_error_handlers"]

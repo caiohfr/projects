@@ -3,6 +3,8 @@ from __future__ import annotations
 from typing import Any
 from pathlib import Path
 
+import pandas as pd
+
 from src.vde_core.fuel_energy import GCO2_PER_L
 from src.vde_core.ml_artifact_integrity import (
     MlArtifactVerificationError,
@@ -387,6 +389,7 @@ def build_ml_features(
 def load_ml_predictor(
     model_artifact_path: str | None = None,
     predictor: Any | None = None,
+    trusted_root: str | Path | None = None,
 ) -> dict[str, Any]:
     if callable(predictor):
         return {
@@ -403,10 +406,12 @@ def load_ml_predictor(
     if explicit_override:
         artifact_candidates = [model_artifact_path]
     else:
-        trusted_path = trusted_ml_artifact_path().resolve()
-        artifact_candidates = [
-            candidate for candidate in find_ml_artifact_paths() if Path(candidate).resolve() == trusted_path
-        ]
+        trusted_path = trusted_ml_artifact_path(trusted_root).resolve()
+        artifact_candidates = (
+            [str(trusted_path)]
+            if trusted_root is not None and trusted_path.is_file()
+            else [candidate for candidate in find_ml_artifact_paths() if Path(candidate).resolve() == trusted_path]
+        )
     artifact_candidates = [str(Path(path)) for path in artifact_candidates if path]
     if not artifact_candidates:
         return {
@@ -421,7 +426,7 @@ def load_ml_predictor(
 
     artifact_path = Path(artifact_candidates[0])
     verification: dict[str, Any] | None = None
-    trusted_path = trusted_ml_artifact_path().resolve()
+    trusted_path = trusted_ml_artifact_path(trusted_root).resolve()
     if artifact_path.resolve() != trusted_path:
         return {
             "status": "untrusted_artifact_rejected",
@@ -435,7 +440,7 @@ def load_ml_predictor(
         }
 
     try:
-        loaded, verification = load_verified_ml_artifact()
+        loaded, verification = load_verified_ml_artifact(root=trusted_root)
     except MlArtifactVerificationError as exc:
         return {
             "status": "artifact_verification_failed",
@@ -607,10 +612,15 @@ def describe_ml_prediction_setup(
     *,
     model_artifact_path: str | None = None,
     predictor: Any | None = None,
+    trusted_root: str | Path | None = None,
 ) -> dict[str, Any]:
     notebook = get_ml_notebook_summary()
     features = build_ml_features(request)
-    loader = load_ml_predictor(model_artifact_path=model_artifact_path, predictor=predictor)
+    loader = load_ml_predictor(
+        model_artifact_path=model_artifact_path,
+        predictor=predictor,
+        trusted_root=trusted_root,
+    )
     electrification = (
         _clean_text(
             features["features"].get("electrification"),
@@ -646,13 +656,20 @@ def predict_fuel_with_ml(
     *,
     model_artifact_path: str | None = None,
     predictor: Any | None = None,
+    trusted_root: str | Path | None = None,
+    peer_candidates: Any | None = None,
 ) -> dict[str, Any]:
     setup = describe_ml_prediction_setup(
         request,
         model_artifact_path=model_artifact_path,
         predictor=predictor,
+        trusted_root=trusted_root,
     )
-    loader = load_ml_predictor(model_artifact_path=model_artifact_path, predictor=predictor)
+    loader = load_ml_predictor(
+        model_artifact_path=model_artifact_path,
+        predictor=predictor,
+        trusted_root=trusted_root,
+    )
     assumptions = {
         "integration_status": setup["status"],
         "notebook_path": setup["notebook"]["notebook_path"],
@@ -668,14 +685,23 @@ def predict_fuel_with_ml(
         "shap_status": "pending_artifact",
     }
     warnings = list(setup["warnings"])
-    peer_analysis = build_peer_analysis_for_request(request, outputs=None, n=5)
-    peer_df = load_peer_candidates(
-        {
-            "legislation": getattr(request, "vehicle_features", {}).get("legislation"),
-            "electrification": getattr(request, "vehicle_features", {}).get("electrification"),
-            "category": getattr(request, "vehicle_features", {}).get("category"),
-            "exclude_vde_id": getattr(request, "vde_id", None),
-        }
+    peer_analysis = build_peer_analysis_for_request(
+        request,
+        outputs=None,
+        n=5,
+        peer_candidates=peer_candidates,
+    )
+    peer_df = (
+        load_peer_candidates(
+            {
+                "legislation": getattr(request, "vehicle_features", {}).get("legislation"),
+                "electrification": getattr(request, "vehicle_features", {}).get("electrification"),
+                "category": getattr(request, "vehicle_features", {}).get("category"),
+                "exclude_vde_id": getattr(request, "vde_id", None),
+            }
+        )
+        if peer_candidates is None
+        else pd.DataFrame(peer_candidates).copy()
     )
     target_peer_row = dict(peer_analysis.get("target") or {})
     peer_state = {
@@ -722,8 +748,6 @@ def predict_fuel_with_ml(
             )
         elif hasattr(predictor_obj, "predict"):
             try:
-                import pandas as pd
-
                 raw_prediction = predictor_obj.predict(pd.DataFrame([feature_row]))
             except Exception as exc:
                 raise RuntimeError(f"generic_predict_dataframe_failed:{type(exc).__name__}") from exc

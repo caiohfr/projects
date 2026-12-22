@@ -292,6 +292,8 @@ def _ml_prediction(req: FuelEstimateRequest) -> tuple[dict[str, Any], dict[str, 
         req,
         model_artifact_path=_clean_text(req.model_options.get("ml_artifact_path"), upper=False),
         predictor=req.model_options.get("ml_predictor"),
+        trusted_root=req.model_options.get("trusted_ml_root"),
+        peer_candidates=req.model_options.get("peer_candidates"),
     )
     outputs = dict(result.get("outputs") or {})
     assumptions = dict(result.get("assumptions") or {})

@@ -74,6 +74,47 @@ class QuickVehicleOverridesSchema(StrictApiModel):
     tire_change: QuickCurrentTireChangeSchema | None = None
 
 
+class RepositoryQuickTireChangeSchema(StrictApiModel):
+    source: Literal["CURRENT", "TIRE_DB"] = "CURRENT"
+    tire_db_id: Annotated[StrictInt, Field(gt=0)] | None = None
+    transform_mode: Literal["NONE", "TARGET_RRC", "RRC_DELTA", "IMPROVEMENT_PCT", "PRESSURE_DELTA"]
+    target_rrc_n_per_kn: PositiveFiniteFloat | None = None
+    rrc_delta_n_per_kn: FiniteFloat | None = None
+    improvement_pct: FiniteFloat | None = None
+    pressure_delta: QuickTirePressureDeltaSchema | None = None
+
+    @model_validator(mode="after")
+    def validate_transform(self) -> "RepositoryQuickTireChangeSchema":
+        if self.source == "TIRE_DB" and self.tire_db_id is None:
+            raise ValueError("TIRE_DB requires tire_db_id.")
+        if self.source == "CURRENT" and self.tire_db_id is not None:
+            raise ValueError("tire_db_id is valid only for TIRE_DB.")
+        if self.source == "TIRE_DB" and self.transform_mode in {"TARGET_RRC", "RRC_DELTA"}:
+            raise ValueError(f"{self.transform_mode} is not supported with TIRE_DB.")
+        required = {
+            "TARGET_RRC": self.target_rrc_n_per_kn,
+            "RRC_DELTA": self.rrc_delta_n_per_kn,
+            "IMPROVEMENT_PCT": self.improvement_pct,
+            "PRESSURE_DELTA": self.pressure_delta,
+        }
+        if self.transform_mode in required and required[self.transform_mode] is None:
+            raise ValueError(f"{self.transform_mode} requires its matching value.")
+        supplied = sum(value is not None for value in required.values())
+        if self.transform_mode == "NONE" and supplied:
+            raise ValueError("NONE does not accept a tire transformation value.")
+        if self.transform_mode != "NONE" and supplied != 1:
+            raise ValueError("Exactly one tire transformation value is permitted.")
+        return self
+
+
+class RepositoryQuickVehicleOverridesSchema(StrictApiModel):
+    mass_change: QuickMassChangeSchema | None = None
+    cda_change: ScalarChangeSchema | None = None
+    aero_reference_cda_m2: PositiveFiniteFloat | None = None
+    aero_reference_cda_provenance: Literal["SOURCE", "USER_PROVIDED"] | None = None
+    tire_change: RepositoryQuickTireChangeSchema | None = None
+
+
 class QuickVdeContextSchema(StrictApiModel):
     id: Annotated[StrictInt, Field(gt=0)] | None = None
     legislation: StrictStr
@@ -137,6 +178,59 @@ class QuickScenarioCalculateResponse(StrictApiModel):
     vehicle_demand_result: dict[str, Any] | None
 
 
+class RepositoryQuickEfficiencyInputsSchema(StrictApiModel):
+    benchmark_source_identity: StrictStr | None = None
+    request_ml_recommendation: StrictBool = False
+    technology_deltas: list["TechnologyDeltaSchema"] = Field(default_factory=list, max_length=3)
+
+    @model_validator(mode="after")
+    def validate_benchmark_identity(self) -> "RepositoryQuickEfficiencyInputsSchema":
+        if (
+            self.benchmark_source_identity is not None
+            and re.fullmatch(r"fc:([1-9][0-9]*)", self.benchmark_source_identity) is None
+        ):
+            raise ValueError("benchmark_source_identity must use the explicit fc:<id> namespace.")
+        return self
+
+
+class RepositoryQuickScenarioRequest(StrictApiModel):
+    source_identity: StrictStr
+    slot: Annotated[StrictInt, Field(ge=1, le=3)] = 1
+    label: StrictStr | None = None
+    overrides: RepositoryQuickVehicleOverridesSchema = Field(default_factory=RepositoryQuickVehicleOverridesSchema)
+    efficiency_inputs: RepositoryQuickEfficiencyInputsSchema = Field(
+        default_factory=RepositoryQuickEfficiencyInputsSchema
+    )
+    final_pse_percent: PositiveFiniteFloat | None = None
+    pse_provenance: (
+        Literal[
+            "INHERITED_CURRENT",
+            "USER_PROVIDED",
+            "BENCHMARK_ACCEPTED",
+            "ML_RECOMMENDATION_ACCEPTED",
+            "TECH_DELTA_ACCEPTED",
+        ]
+        | None
+    ) = None
+    energy_basis: Literal["TOTAL", "NET"] = "TOTAL"
+
+    @model_validator(mode="after")
+    def validate_contract(self) -> "RepositoryQuickScenarioRequest":
+        if re.fullmatch(r"(?:vde|fc):([1-9][0-9]*)", self.source_identity) is None:
+            raise ValueError("source_identity must use the explicit vde:<id> or fc:<id> namespace.")
+        if (self.final_pse_percent is None) != (self.pse_provenance is None):
+            raise ValueError("final_pse_percent and pse_provenance must both be supplied or both omitted.")
+        return self
+
+
+class RepositoryQuickScenarioResponse(StrictApiModel):
+    source_identity: StrictStr
+    source_vde_identity: StrictStr
+    source_fuelcons_status: Literal["available", "not_applicable"]
+    vehicle: QuickScenarioCalculateResponse
+    efficiency: dict[str, Any]
+
+
 class PowertrainVehicleFeaturesSchema(StrictApiModel):
     electrification: Literal["ICE", "MHEV", "HEV", "PHEV", "BEV"] = "ICE"
     vde_total_mj_per_km: NonNegativeFiniteFloat | None = None
@@ -152,6 +246,10 @@ class PowertrainVehicleFeaturesSchema(StrictApiModel):
     transmission_type: StrictStr | None = None
     drive_type: StrictStr | None = None
     make: StrictStr | None = None
+    model: StrictStr | None = None
+    coast_A_N: FiniteFloat | None = None
+    coast_B_N_per_kph: FiniteFloat | None = None
+    coast_C_N_per_kph2: FiniteFloat | None = None
 
 
 class PowertrainFeaturesSchema(StrictApiModel):
@@ -416,6 +514,8 @@ __all__ = [
     "PowertrainEstimateResponse",
     "QuickScenarioCalculateRequest",
     "QuickScenarioCalculateResponse",
+    "RepositoryQuickScenarioRequest",
+    "RepositoryQuickScenarioResponse",
     "SystemScenarioCalculateRequest",
     "SystemScenarioCalculateResponse",
 ]

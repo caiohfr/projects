@@ -19,6 +19,17 @@ REQUIRED_CYCLES = {
     "HWFET.csv",
     "WLTP_Class3ab.csv",
 }
+ALLOWED_TRUSTED_MODEL_MEMBERS = {
+    "models",
+    "models/__init__.py",
+    "models/powertrain_scenario_ml.joblib",
+    "models/powertrain_scenario_ml.manifest.json",
+}
+
+
+def _is_allowed_trusted_model_member(member: str) -> bool:
+    normalized = member.replace("\\", "/").lower().lstrip("./")
+    return any(normalized == allowed or normalized.endswith(f"/{allowed}") for allowed in ALLOWED_TRUSTED_MODEL_MEMBERS)
 
 
 def _sha256(path: Path) -> str:
@@ -42,6 +53,8 @@ def _inspect(path: Path) -> dict:
     normalized = [member.replace("\\", "/") for member in members]
     forbidden = []
     for member in normalized:
+        if _is_allowed_trusted_model_member(member):
+            continue
         lower = member.lower()
         member_path = PurePosixPath(lower)
         suffix = member_path.suffix
@@ -71,12 +84,15 @@ def _inspect(path: Path) -> dict:
         )
     else:
         required_fragments = ("/pyproject.toml", "/README.md", "/src/vde_core/__init__.py")
-    absent_fragments = [fragment for fragment in required_fragments if not any(fragment in member for member in normalized)]
+    absent_fragments = [
+        fragment for fragment in required_fragments if not any(fragment in member for member in normalized)
+    ]
     if path.suffix == ".whl":
         runtime_exclusions = [
             member
             for member in normalized
             if member.startswith(("tests/", "etl/", "models/", "notebooks/", "scripts/"))
+            and not _is_allowed_trusted_model_member(member)
         ]
     else:
         runtime_exclusions = []

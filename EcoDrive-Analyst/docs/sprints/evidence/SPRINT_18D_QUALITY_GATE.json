@@ -1,0 +1,102 @@
+{
+  "schema_version": 2,
+  "evidence_class": "EXECUTED",
+  "overall_status": "PASS",
+  "date": "2026-12-22",
+  "baseline_sha": "41715c3f5e2916ced4f76365adb7ceb7fdc603ed",
+  "implementation_commit_sha": "e92f9bc1e47a067b81b7012506e439aa33d3c273",
+  "branch": "sprint-18d-data-access-ml",
+  "environment": {
+    "platform": "Windows",
+    "python": "CPython 3.11",
+    "architecture_bits": 64
+  },
+  "tests": {
+    "focused_18d": {"passed": 37, "failed": 0, "duration_seconds": 10.60},
+    "related_repository_scenarios": {"passed": 183, "failed": 0},
+    "related_ml_api": {"passed": 89, "failed": 0},
+    "quality_gate_regression": {
+      "passed": 2242,
+      "skipped": 10,
+      "subtests_passed": 190,
+      "failed": 0,
+      "duration_seconds": 455.60,
+      "command_duration_seconds": 459.057
+    }
+  },
+  "quality_gate": {
+    "passed": 8,
+    "failed": 0,
+    "commit_sha": "e92f9bc1e47a067b81b7012506e439aa33d3c273",
+    "gates": [
+      {"name": "supported_runtime", "status": "PASS", "duration_seconds": 0.155},
+      {"name": "dependency_integrity", "status": "PASS", "duration_seconds": 10.539},
+      {"name": "ruff_lint", "status": "PASS", "duration_seconds": 0.254},
+      {"name": "ruff_format", "status": "PASS", "duration_seconds": 0.243},
+      {"name": "full_regression", "status": "PASS", "duration_seconds": 459.057},
+      {
+        "name": "canonical_ml_reference",
+        "status": "PASS",
+        "duration_seconds": 8.070,
+        "mandatory_test_executed": true
+      },
+      {"name": "distribution_build", "status": "PASS", "duration_seconds": 37.339},
+      {"name": "distribution_inspection", "status": "PASS", "duration_seconds": 0.407}
+    ]
+  },
+  "installed_wheel_ml": {
+    "module_origin": "isolated temporary installation outside source checkout",
+    "http_status": 200,
+    "capability_status": "executed",
+    "integration_status": "available",
+    "model_version": "notebook_export_20260630T030228Z",
+    "fuel_l_100km": 6.753773212432861,
+    "gco2_km": 156.0121612071991,
+    "finite_json_serialization": true
+  },
+  "distribution": {
+    "wheel": {
+      "name": "ecodrive_analyst-0.7.2-py3-none-any.whl",
+      "size_bytes": 6959004,
+      "member_count": 234,
+      "sha256": "2e730efbe3f1f0e68f0d475169dd96c14f4692c9340489b2a7c2935ea2c8ce3f"
+    },
+    "sdist": {
+      "name": "ecodrive-analyst-0.7.2.tar.gz",
+      "size_bytes": 6698485,
+      "member_count": 266,
+      "sha256": "c3f202c52739179997683c49250b083b5a58c6a79e83c88dbf53909b3914c708"
+    }
+  },
+  "protected_hashes": {
+    "database_sha256": "cc27cdf22ae189e39f9f45609ccd23c650e822bb20655c552ff2bd89d97f4262",
+    "model_sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d",
+    "unchanged": true
+  },
+  "verified_contracts": {
+    "concurrent_repository_isolation": true,
+    "sqlite_read_only_enforcement": true,
+    "no_global_database_mutation": true,
+    "data_endpoint_pagination_and_ordering": true,
+    "canonical_identity_and_relationship_resolution": true,
+    "repository_quick_scenario_parity": true,
+    "source_immutability": true,
+    "trusted_artifact_pre_deserialization_verification": true,
+    "explicit_peer_repository_injection": true,
+    "unavailable_resource_reporting": true,
+    "response_path_sanitation": true,
+    "finite_json_serialization": true
+  },
+  "changes_excluded": {
+    "physical_equations": true,
+    "database_schema": true,
+    "dependency_pins": true,
+    "model_artifact_bytes": true,
+    "persistence": true
+  },
+  "limitations": [
+    "Repository and trusted model roots are server configuration, never client input.",
+    "The API data boundary is read-only.",
+    "Trusted ML requires verified resources and explicit peer data; absence is reported without fabrication."
+  ]
+}

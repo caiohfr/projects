@@ -338,7 +338,9 @@ def resolve_reference_fuel_type(row: dict[str, Any]) -> str | None:
     return text or None
 
 
-def derive_reference_pse(reference_row: dict[str, Any]) -> dict[str, Any]:
+def derive_reference_pse(
+    reference_row: dict[str, Any], *, source_vde_row: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Sprint 10D: verbatim extraction of `pwt_fuel_energy._derive_reference_pse`.
 
     Computes a `reference_row`'s OWN cycle-effective PSE from its own linked
@@ -358,10 +360,13 @@ def derive_reference_pse(reference_row: dict[str, Any]) -> dict[str, Any]:
     source_vde_id = reference_row.get("vde_id")
     if source_vde_id in (None, ""):
         return {"value": None, "status": "unavailable", "basis": None}
-    try:
-        source_vde = fetch_vde_row(int(source_vde_id))
-    except Exception:
-        return {"value": None, "status": "unavailable", "basis": None}
+    if source_vde_row is None:
+        try:
+            source_vde = fetch_vde_row(int(source_vde_id))
+        except Exception:
+            return {"value": None, "status": "unavailable", "basis": None}
+    else:
+        source_vde = dict(source_vde_row)
     energy_values = resolve_vde_energy_values(source_vde)
     energy_basis = str(reference_row.get("energy_basis") or "VDE_TOTAL").upper()
     demand_value = (

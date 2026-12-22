@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
+from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query, Request
 
 from src.vde_core.cycles import list_cycle_names
 from src.vde_core.vehicle_demand.contracts import VEHICLE_DEMAND_CONTRACT_VERSION
 from src.vde_core.vehicle_demand.engine import VEHICLE_DEMAND_ENGINE_VERSION
 
-from .errors import install_error_handlers
+from .errors import ApiInputError, install_error_handlers
 from .engineering_schemas import (
     LoadCaseCalculateRequest,
     LoadCaseCalculateResponse,
@@ -22,6 +23,8 @@ from .engineering_service import (
     calculate_load_case_http,
     calculate_roadload_http,
 )
+from .data_schemas import RecordDetailResponse, RecordListResponse
+from .data_service import get_record_http, list_records_http
 from .schemas import (
     CycleCatalogResponse,
     ErrorResponse,
@@ -35,14 +38,18 @@ from .scenario_schemas import (
     PowertrainEstimateResponse,
     QuickScenarioCalculateRequest,
     QuickScenarioCalculateResponse,
+    RepositoryQuickScenarioRequest,
+    RepositoryQuickScenarioResponse,
     SystemScenarioCalculateRequest,
     SystemScenarioCalculateResponse,
 )
 from .scenario_service import (
     calculate_quick_scenario_http,
+    calculate_repository_quick_scenario_http,
     calculate_system_scenario_http,
     estimate_powertrain_http,
 )
+from .repository import ApiDependencies
 from .service import calculate_vehicle_demand_http
 
 
@@ -56,12 +63,13 @@ def _application_version() -> str:
         return "unknown"
 
 
-def create_app() -> FastAPI:
+def create_app(*, dependencies: ApiDependencies | None = None) -> FastAPI:
     application = FastAPI(
         title="EcoDrive Engineering API",
         version=API_VERSION,
         description="Validated HTTP boundary for canonical EcoDrive engineering services.",
     )
+    application.state.api_dependencies = dependencies or ApiDependencies()
     install_error_handlers(application)
 
     @application.get("/health", response_model=HealthResponse, tags=["service"])
@@ -80,6 +88,158 @@ def create_app() -> FastAPI:
     @application.get("/api/v1/cycles", response_model=CycleCatalogResponse, tags=["engineering"])
     def cycles() -> CycleCatalogResponse:
         return CycleCatalogResponse(cycles=list_cycle_names())
+
+    def repository_reader(request: Request):
+        forbidden = {"database_path", "db_path", "table", "table_name", "sql", "raw_sql"}
+        if forbidden.intersection(key.lower() for key in request.query_params):
+            raise ApiInputError(
+                "client_repository_control_forbidden",
+                "Database paths, table names and SQL are server-controlled.",
+            )
+        return request.app.state.api_dependencies.repository
+
+    @application.get(
+        "/api/v1/data/vdes",
+        response_model=RecordListResponse,
+        responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["data"],
+    )
+    def list_vdes(
+        request: Request,
+        legislation: str | None = None,
+        category: str | None = None,
+        make: str | None = None,
+        record_status: Literal["ACTIVE", "ARCHIVED"] | None = None,
+        offset: int = Query(0, ge=0),
+        limit: int = Query(50, ge=1, le=100),
+    ) -> RecordListResponse:
+        return list_records_http(
+            repository_reader(request),
+            "vde",
+            filters={
+                "legislation": legislation,
+                "category": category,
+                "make": make,
+                "record_status": record_status,
+            },
+            offset=offset,
+            limit=limit,
+        )
+
+    @application.get(
+        "/api/v1/data/vdes/{vde_id}",
+        response_model=RecordDetailResponse,
+        responses={404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+        tags=["data"],
+    )
+    def get_vde(request: Request, vde_id: int) -> RecordDetailResponse:
+        return get_record_http(repository_reader(request), "vde", vde_id)
+
+    @application.get(
+        "/api/v1/data/fuelcons",
+        response_model=RecordListResponse,
+        responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["data"],
+    )
+    def list_fuelcons(
+        request: Request,
+        vde_id: int | None = None,
+        electrification: str | None = None,
+        fuel_type: str | None = None,
+        record_status: Literal["ACTIVE", "ARCHIVED"] | None = None,
+        offset: int = Query(0, ge=0),
+        limit: int = Query(50, ge=1, le=100),
+    ) -> RecordListResponse:
+        return list_records_http(
+            repository_reader(request),
+            "fuelcons",
+            filters={
+                "vde_id": vde_id,
+                "electrification": electrification,
+                "fuel_type": fuel_type,
+                "record_status": record_status,
+            },
+            offset=offset,
+            limit=limit,
+        )
+
+    @application.get(
+        "/api/v1/data/fuelcons/{fuelcons_id}",
+        response_model=RecordDetailResponse,
+        responses={404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+        tags=["data"],
+    )
+    def get_fuelcons(request: Request, fuelcons_id: int) -> RecordDetailResponse:
+        return get_record_http(repository_reader(request), "fuelcons", fuelcons_id)
+
+    @application.get(
+        "/api/v1/data/tires",
+        response_model=RecordListResponse,
+        responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["data"],
+    )
+    def list_tires(
+        request: Request,
+        manufacturer: str | None = None,
+        model: str | None = None,
+        size_code: str | None = None,
+        standard_family: str | None = None,
+        record_status: Literal["ACTIVE", "ARCHIVED"] | None = None,
+        offset: int = Query(0, ge=0),
+        limit: int = Query(50, ge=1, le=100),
+    ) -> RecordListResponse:
+        return list_records_http(
+            repository_reader(request),
+            "tire",
+            filters={
+                "manufacturer": manufacturer,
+                "model": model,
+                "size_code": size_code,
+                "standard_family": standard_family,
+                "record_status": record_status,
+            },
+            offset=offset,
+            limit=limit,
+        )
+
+    @application.get(
+        "/api/v1/data/tires/{tire_id}",
+        response_model=RecordDetailResponse,
+        responses={404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+        tags=["data"],
+    )
+    def get_tire(request: Request, tire_id: int) -> RecordDetailResponse:
+        return get_record_http(repository_reader(request), "tire", tire_id)
+
+    @application.get(
+        "/api/v1/data/components",
+        response_model=RecordListResponse,
+        responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+        tags=["data"],
+    )
+    def list_components(
+        request: Request,
+        domain: Literal["transmission", "brake", "axle_hubs", "parasitic"] | None = None,
+        record_status: Literal["ACTIVE", "ARCHIVED"] | None = None,
+        offset: int = Query(0, ge=0),
+        limit: int = Query(50, ge=1, le=100),
+    ) -> RecordListResponse:
+        return list_records_http(
+            repository_reader(request),
+            "component",
+            filters={"domain": domain, "record_status": record_status},
+            offset=offset,
+            limit=limit,
+        )
+
+    @application.get(
+        "/api/v1/data/components/{component_id}",
+        response_model=RecordDetailResponse,
+        responses={404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+        tags=["data"],
+    )
+    def get_component(request: Request, component_id: str) -> RecordDetailResponse:
+        return get_record_http(repository_reader(request), "component", component_id)
 
     @application.post(
         "/api/v1/vehicle-demand/calculate",
@@ -127,13 +287,29 @@ def create_app() -> FastAPI:
         return calculate_quick_scenario_http(payload)
 
     @application.post(
+        "/api/v1/repository/quick-scenarios/calculate",
+        response_model=RepositoryQuickScenarioResponse,
+        responses={
+            404: {"model": ErrorResponse},
+            422: {"model": ErrorResponse},
+            503: {"model": ErrorResponse},
+            500: {"model": ErrorResponse},
+        },
+        tags=["scenario services"],
+    )
+    def repository_quick_scenario(
+        request: Request, payload: RepositoryQuickScenarioRequest
+    ) -> RepositoryQuickScenarioResponse:
+        return calculate_repository_quick_scenario_http(payload, repository_reader(request))
+
+    @application.post(
         "/api/v1/powertrain/estimate",
         response_model=PowertrainEstimateResponse,
         responses={422: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
         tags=["scenario services"],
     )
-    def powertrain(payload: PowertrainEstimateRequest) -> PowertrainEstimateResponse:
-        return estimate_powertrain_http(payload)
+    def powertrain(request: Request, payload: PowertrainEstimateRequest) -> PowertrainEstimateResponse:
+        return estimate_powertrain_http(payload, request.app.state.api_dependencies)
 
     @application.post(
         "/api/v1/system-scenarios/calculate",

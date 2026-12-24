@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "sprint": "18D-acceptance-hotfix",
+  "date": "2026-12-24",
+  "baseline_commit": "fd648cd9936c0874755c165986b965c7b6b8996e",
+  "implementation_commit": "8f15cdc98cacafb1645c5faac919ef71bda6bc0b",
+  "overall_status": "PASS",
+  "focused_verification": {
+    "acceptance_tests": {
+      "passed": 7,
+      "failed": 0
+    },
+    "related_regressions": {
+      "passed": 169,
+      "failed": 0,
+      "duration_seconds": 55.89
+    }
+  },
+  "quality_gates": {
+    "passed": 8,
+    "total": 8,
+    "gates": [
+      {"name": "supported_runtime", "status": "PASS", "duration_seconds": 0.24},
+      {"name": "dependency_integrity", "status": "PASS", "duration_seconds": 21.201},
+      {"name": "ruff_lint", "status": "PASS", "duration_seconds": 1.255},
+      {"name": "ruff_format", "status": "PASS", "duration_seconds": 0.377},
+      {
+        "name": "full_regression",
+        "status": "PASS",
+        "duration_seconds": 528.291,
+        "passed": 2249,
+        "skipped": 10,
+        "subtests_passed": 190,
+        "unexplained_failures": 0
+      },
+      {
+        "name": "canonical_ml_reference",
+        "status": "PASS",
+        "duration_seconds": 8.742,
+        "mandatory_test_executed": true
+      },
+      {"name": "distribution_build", "status": "PASS", "duration_seconds": 45.955},
+      {"name": "distribution_inspection", "status": "PASS", "duration_seconds": 0.444}
+    ]
+  },
+  "installed_wheel_smoke": {
+    "outside_source_checkout": true,
+    "module_origin": "src/vde_api/main.py",
+    "data_endpoint": {"http_status": 200, "records": 1},
+    "repository_quick_scenario": {
+      "http_status": 200,
+      "source_vde_identity": "vde:900001",
+      "all_ready": true
+    },
+    "trusted_ml": {
+      "http_status": 200,
+      "capability_status": "executed",
+      "integration_status": "available",
+      "model_version": "notebook_export_20260630T030228Z"
+    },
+    "finite_json": true
+  },
+  "distribution": {
+    "wheel": {
+      "filename": "ecodrive_analyst-0.7.2-py3-none-any.whl",
+      "members": 234,
+      "size_bytes": 6959847,
+      "sha256": "010303f877b15289e58a03b67852f4fef8e5b1d9306b851cc6a2a44d2e2c02e4"
+    },
+    "sdist": {
+      "filename": "ecodrive-analyst-0.7.2.tar.gz",
+      "members": 266,
+      "size_bytes": 6699210,
+      "sha256": "b9d275cdf4900785aa79acf34aedff38d75cbc2a64e4c91edcaf89cc1eea4972"
+    }
+  },
+  "protected_hashes": {
+    "database_sha256": "cc27cdf22ae189e39f9f45609ccd23c650e822bb20655c552ff2bd89d97f4262",
+    "model_sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d",
+    "unchanged": true
+  },
+  "contract_changes": {
+    "physical_equations": false,
+    "model_artifact": false,
+    "database_schema": false,
+    "dependency_pins": false,
+    "streamlit_behavior": false
+  }
+}

@@ -26,6 +26,12 @@ _FILTER_COLUMNS: Mapping[EntityName, frozenset[str]] = {
     "tire": frozenset({"manufacturer", "model", "size_code", "standard_family", "record_status"}),
     "component": frozenset({"domain", "component_domain", "record_status"}),
 }
+_CANONICAL_COMPONENT_DOMAIN = {
+    "transmission": "TRANSMISSION",
+    "brake": "BRAKE",
+    "axle_hubs": "AXLE_HUBS",
+    "parasitic": "PARASITIC",
+}
 
 
 @dataclass(frozen=True)
@@ -82,6 +88,10 @@ class EngineeringDataRepository:
             column = requested
             if entity == "component" and requested == "domain" and "domain" not in columns:
                 column = "component_domain"
+                normalized_domain = _CANONICAL_COMPONENT_DOMAIN.get(str(value).strip().lower())
+                if normalized_domain is None:
+                    raise RepositoryContractError(f"Unsupported canonical component domain: {value}.")
+                value = normalized_domain
             if entity == "tire" and requested == "record_status" and "record_status" not in columns:
                 if "is_active" not in columns:
                     raise RepositoryContractError("Tire record status is unavailable in the configured repository.")
@@ -160,7 +170,9 @@ class EngineeringDataRepository:
         ):
             value = active.get(field)
             available = vde_columns if owner == "v" else fuel_columns
-            if value is not None and field in available:
+            if value is not None and field not in available:
+                raise RepositoryContractError(f"Peer filter {field} is unavailable in the configured repository.")
+            if value is not None:
                 sql += f" AND {owner}.{quote_identifier(field)} = ?"
                 params.append(value)
         if active.get("exclude_vde_id") is not None:

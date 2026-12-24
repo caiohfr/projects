@@ -128,6 +128,7 @@ def _build_fuel_estimate_request(
     basis: RoadloadBasis,
     *,
     method: str,
+    source_vde_row: Mapping[str, Any] | None = None,
     powertrain_overrides: Mapping[str, Any] | None = None,
     model_options: Mapping[str, Any] | None = None,
 ) -> FuelEstimateRequest:
@@ -144,8 +145,18 @@ def _build_fuel_estimate_request(
     if powertrain_overrides:
         powertrain_features.update(powertrain_overrides)
 
+    source_vde = dict(source_vde_row or {})
     vehicle_features = {
         "electrification": electrification,
+        "legislation": source_vde.get("legislation"),
+        "category": source_vde.get("category"),
+        "make": source_vde.get("make"),
+        "model": source_vde.get("model"),
+        "year": source_vde.get("year"),
+        "mass_kg": source_vde.get("mass_kg"),
+        "engine_size_l": source_vde.get("engine_size_l"),
+        "transmission_type": source_vde.get("transmission_type"),
+        "drive_type": source_vde.get("drive_type"),
         "vde_total_mj_per_km": _demand_mj_per_km(vehicle_resolution, RoadloadBasis.TOTAL),
         "vde_net_mj_per_km": _demand_mj_per_km(vehicle_resolution, RoadloadBasis.NET),
         "coast_A_N": abc.A_N if abc is not None else None,
@@ -154,6 +165,7 @@ def _build_fuel_estimate_request(
     }
 
     return FuelEstimateRequest(
+        vde_id=source_vde.get("vde_id", source_vde.get("id")),
         energy_basis=_ENERGY_BASIS_TO_FUEL_ESTIMATE_BASIS[basis],
         method=method,
         vehicle_features=vehicle_features,
@@ -166,11 +178,21 @@ def _pse_reference_from_row(
     row: Mapping[str, Any] | None,
     *,
     donor_source_identity: str | None = None,
-    source_vde_row: Mapping[str, Any] | None = None,
+    source_vde_row: Mapping[str, Any] | None | object = _OMITTED,
 ) -> PseReference:
     if not row:
         return PseReference(status="unavailable", donor_source_identity=donor_source_identity)
-    outcome = derive_reference_pse(dict(row), source_vde_row=None if source_vde_row is None else dict(source_vde_row))
+    if source_vde_row is None:
+        return PseReference(
+            status="unavailable",
+            donor_source_identity=donor_source_identity,
+            warnings=("Linked VDE row not found in the configured repository.",),
+        )
+    outcome = (
+        derive_reference_pse(dict(row))
+        if source_vde_row is _OMITTED
+        else derive_reference_pse(dict(row), source_vde_row=dict(source_vde_row))
+    )
     if outcome["status"] != "available" or outcome["value"] is None:
         return PseReference(
             status="unavailable",
@@ -187,7 +209,7 @@ def _pse_reference_from_row(
 def _resolve_benchmark_pse(
     benchmark_source_identity: str | None,
     benchmark_fuelcons_row: Mapping[str, Any] | None | object = _OMITTED,
-    benchmark_vde_row: Mapping[str, Any] | None = None,
+    benchmark_vde_row: Mapping[str, Any] | None | object = _OMITTED,
 ) -> PseReference | None:
     if benchmark_source_identity is None:
         return None
@@ -237,18 +259,28 @@ def _resolve_ml_recommendation(
     source_fuelcons_row: Mapping[str, Any] | None,
     basis: RoadloadBasis,
     *,
+    source_vde_row: Mapping[str, Any] | None = None,
     ml_model_options: Mapping[str, Any] | None = None,
+    ml_unavailable_warning: str | None = None,
 ) -> MlPseRecommendation:
     if not quick_scenario.efficiency_inputs.request_ml_recommendation:
         return MlPseRecommendation(status="not_requested")
     if vehicle_resolution.vehicle_demand_result is None:
         return MlPseRecommendation(status="unavailable", warnings=("Vehicle Quick result is unavailable.",))
+    if ml_unavailable_warning is not None:
+        return MlPseRecommendation(
+            status="unavailable",
+            artifact_status="unavailable",
+            confidence_label="low",
+            warnings=(ml_unavailable_warning,),
+        )
 
     request = _build_fuel_estimate_request(
         vehicle_resolution,
         source_fuelcons_row,
         basis,
         method="ml_prediction",
+        source_vde_row=source_vde_row,
         model_options=ml_model_options,
     )
     result = run_fuel_estimation(request)
@@ -276,6 +308,8 @@ def _resolve_tech_delta_suggestion(
     vehicle_resolution: QuickVehicleResolution,
     source_fuelcons_row: Mapping[str, Any] | None,
     basis: RoadloadBasis,
+    *,
+    source_vde_row: Mapping[str, Any] | None | object = _OMITTED,
 ) -> TechDeltaSuggestion:
     deltas = quick_scenario.efficiency_inputs.technology_deltas
     if not deltas:
@@ -283,7 +317,7 @@ def _resolve_tech_delta_suggestion(
     if vehicle_resolution.vehicle_demand_result is None:
         return TechDeltaSuggestion(status="unavailable", warnings=("Vehicle Quick result is unavailable.",))
 
-    current_pse = _pse_reference_from_row(source_fuelcons_row)
+    current_pse = _pse_reference_from_row(source_fuelcons_row, source_vde_row=source_vde_row)
     if not current_pse.is_available:
         return TechDeltaSuggestion(
             status="unavailable",
@@ -378,11 +412,12 @@ def resolve_quick_efficiency_scenario(
     vehicle_resolution: QuickVehicleResolution,
     *,
     source_fuelcons_row: Mapping[str, Any] | None | object = _OMITTED,
-    source_vde_row: Mapping[str, Any] | None = None,
+    source_vde_row: Mapping[str, Any] | None | object = _OMITTED,
     benchmark_fuelcons_row: Mapping[str, Any] | None | object = _OMITTED,
-    benchmark_vde_row: Mapping[str, Any] | None = None,
+    benchmark_vde_row: Mapping[str, Any] | None | object = _OMITTED,
     energy_basis: RoadloadBasis = RoadloadBasis.TOTAL,
     ml_model_options: Mapping[str, Any] | None = None,
+    ml_unavailable_warning: str | None = None,
 ) -> QuickEfficiencyResolution:
     """Resolve a QuickScenario's Efficiency Quick layer.
 
@@ -416,10 +451,16 @@ def resolve_quick_efficiency_scenario(
         vehicle_resolution,
         source_fuelcons_row,
         energy_basis,
+        source_vde_row=None if source_vde_row is _OMITTED or source_vde_row is None else source_vde_row,
         ml_model_options=ml_model_options,
+        ml_unavailable_warning=ml_unavailable_warning,
     )
     tech_delta_suggestion = _resolve_tech_delta_suggestion(
-        quick_scenario, vehicle_resolution, source_fuelcons_row, energy_basis
+        quick_scenario,
+        vehicle_resolution,
+        source_fuelcons_row,
+        energy_basis,
+        source_vde_row=source_vde_row,
     )
 
     fuel_estimate_result, readiness, issues = _resolve_fuel_estimate_result(

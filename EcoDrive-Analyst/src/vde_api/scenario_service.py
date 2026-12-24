@@ -42,7 +42,7 @@ from src.vde_core.vehicle_demand.serialization import to_serializable, vehicle_d
 from .engineering_service import _raise_classified_contract_error, _require_finite_json
 from .data_repository import EngineeringDataRepository
 from .errors import ApiNotFoundError, ApiUnavailableError
-from .repository import ApiDependencies, ReadOnlyRepository, RepositoryContractError, RepositoryUnavailableError
+from .repository import ApiDependencies, RepositoryContractError, RepositoryUnavailableError
 from .scenario_schemas import (
     PowertrainEstimateRequest,
     PowertrainEstimateResponse,
@@ -162,8 +162,10 @@ def calculate_quick_scenario_http(payload: QuickScenarioCalculateRequest) -> Qui
 
 def calculate_repository_quick_scenario_http(
     payload: RepositoryQuickScenarioRequest,
-    reader: ReadOnlyRepository | None,
+    dependencies: ApiDependencies | None,
 ) -> RepositoryQuickScenarioResponse:
+    configured = dependencies or ApiDependencies()
+    reader = configured.repository
     if reader is None:
         raise ApiUnavailableError("repository_unavailable", "The configured data repository is unavailable.")
     repository = EngineeringDataRepository(reader)
@@ -223,6 +225,31 @@ def calculate_repository_quick_scenario_http(
             source_vde_row=dict(source_vde),
             tire_lookup=lambda tire_id: repository.get_record("tire", tire_id),
         )
+        ml_model_options = None
+        ml_unavailable_warning = None
+        if payload.efficiency_inputs.request_ml_recommendation:
+            if configured.trusted_ml_root is None:
+                ml_unavailable_warning = "trusted_ml_artifact_unavailable"
+            else:
+                peer_filters = {
+                    "legislation": source_vde.get("legislation"),
+                    "electrification": (
+                        source_fuelcons.get("electrification")
+                        if source_fuelcons is not None
+                        else source_vde.get("electrification", source_vde.get("engine_type"))
+                    ),
+                    "category": source_vde.get("category"),
+                    "exclude_vde_id": source_vde.get("vde_id", source_vde.get("id")),
+                }
+                try:
+                    peer_candidates = repository.peer_candidates(peer_filters)
+                except (RepositoryUnavailableError, RepositoryContractError):
+                    ml_unavailable_warning = "trusted_ml_peer_repository_unavailable"
+                else:
+                    ml_model_options = {
+                        "trusted_ml_root": configured.trusted_ml_root,
+                        "peer_candidates": peer_candidates,
+                    }
         efficiency_result = resolve_quick_efficiency_scenario(
             scenario,
             vehicle_result,
@@ -231,6 +258,8 @@ def calculate_repository_quick_scenario_http(
             benchmark_fuelcons_row=None if benchmark_fuelcons is None else dict(benchmark_fuelcons),
             benchmark_vde_row=None if benchmark_vde is None else dict(benchmark_vde),
             energy_basis=RoadloadBasis(payload.energy_basis),
+            ml_model_options=ml_model_options,
+            ml_unavailable_warning=ml_unavailable_warning,
         )
     except (ApiNotFoundError, ApiUnavailableError):
         raise
@@ -310,7 +339,13 @@ def estimate_powertrain_http(
         if configured.trusted_ml_root is None:
             return _unavailable_ml_response(payload, "trusted_ml_artifact_unavailable")
         try:
-            peers = EngineeringDataRepository(configured.repository).peer_candidates()
+            peer_filters = {
+                "legislation": payload.vehicle_features.legislation,
+                "electrification": payload.vehicle_features.electrification,
+                "category": payload.vehicle_features.category,
+                "exclude_vde_id": payload.vde_id,
+            }
+            peers = EngineeringDataRepository(configured.repository).peer_candidates(peer_filters)
         except (RepositoryUnavailableError, RepositoryContractError):
             return _unavailable_ml_response(payload, "trusted_ml_peer_repository_unavailable")
         model_options = {

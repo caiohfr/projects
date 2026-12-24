@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from typing import Any, Callable
 
 from src.vde_core.roadload import calculate_vehicle_tire_abc
 from src.vde_core.tire_roadload_service import get_tire_by_code, get_tire_by_id
@@ -21,7 +22,14 @@ PSI_TO_KPA = 6.89475729
 G_MPS2 = 9.80665
 
 
-def resolve_tire_proposal(source_snapshot, proposal_type, inputs, *, current_snapshot=None) -> dict:
+def resolve_tire_proposal(
+    source_snapshot,
+    proposal_type,
+    inputs,
+    *,
+    current_snapshot=None,
+    tire_lookup: Callable[[Any, Any], dict | None] | None = None,
+) -> dict:
     source = deepcopy(dict(source_snapshot or {}))
     current = deepcopy(dict(current_snapshot or source_snapshot or {}))
     cleaned_inputs = deepcopy(dict(inputs or {}))
@@ -31,11 +39,13 @@ def resolve_tire_proposal(source_snapshot, proposal_type, inputs, *, current_sna
         _first_value(source, "tire_db_id", aliases=("front_tire_id", "rear_tire_id")),
         source.get("tire_code"),
         snapshot=source.get("tire_snapshot"),
+        lookup=tire_lookup,
     )
     requested_tire = _lookup_tire_record(
         cleaned_inputs.get("tire_db_id"),
         cleaned_inputs.get("tire_code"),
         snapshot=cleaned_inputs.get("tire_snapshot"),
+        lookup=tire_lookup,
     )
     resolved_tire = requested_tire or source_tire
 
@@ -468,10 +478,16 @@ def _coalesce_rrc(primary, snapshot: dict, tire: dict | None = None) -> float | 
     return _to_float(dict(tire or {}).get("rr_n_per_kn"))
 
 
-def _lookup_tire_record(tire_db_id, tire_code, *, snapshot=None) -> dict | None:
+def _lookup_tire_record(tire_db_id, tire_code, *, snapshot=None, lookup=None) -> dict | None:
     record = deepcopy(dict(snapshot or {})) or None
     if record:
         return deepcopy(record)
+    if lookup is not None:
+        try:
+            record = lookup(tire_db_id, tire_code)
+        except Exception:
+            record = None
+        return deepcopy(dict(record or {})) or None
     if not is_blank(tire_db_id):
         try:
             record = get_tire_by_id(int(tire_db_id))

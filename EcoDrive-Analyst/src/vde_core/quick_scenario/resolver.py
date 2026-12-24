@@ -261,6 +261,7 @@ def _canonical_tire_call(
     current_row: Mapping[str, Any],
     proposal_type: str,
     inputs: Mapping[str, Any],
+    tire_lookup: Callable[[int], Mapping[str, Any] | None],
 ) -> dict[str, Any]:
     resolver_inputs = dict(inputs)
     tire_current = dict(current_row)
@@ -272,6 +273,7 @@ def _canonical_tire_call(
         proposal_type,
         resolver_inputs,
         current_snapshot=tire_current,
+        tire_lookup=lambda tire_id, _tire_code: None if tire_id is None else tire_lookup(int(tire_id)),
     )
 
 
@@ -380,7 +382,7 @@ def _resolve_tire(
     outcome_base_row = mass_resolved_row
 
     if tire_change.source is TireSource.TIRE_DB:
-        source_outcome = _canonical_tire_call(source_row, mass_resolved_row, "TIRE_DB_LOOKUP", base_inputs)
+        source_outcome = _canonical_tire_call(source_row, mass_resolved_row, "TIRE_DB_LOOKUP", base_inputs, tire_lookup)
         source_status = _tire_readiness(source_outcome)
         if source_status is not DomainReadiness.READY:
             return (
@@ -405,6 +407,7 @@ def _resolve_tire(
                 selected_row,
                 "TIRE_IMPROVEMENT_PCT",
                 {"tire_improvement_pct": tire_change.improvement_pct},
+                tire_lookup,
             )
             final_status = _tire_readiness(improvement_outcome)
             return (
@@ -416,16 +419,17 @@ def _resolve_tire(
             )
 
     if mode is TireTransformMode.NONE:
-        outcome = _canonical_tire_call(source_row, mass_resolved_row, "INHERIT", {})
+        outcome = _canonical_tire_call(source_row, mass_resolved_row, "INHERIT", {}, tire_lookup)
     elif mode is TireTransformMode.TARGET_RRC:
         outcome = _canonical_tire_call(
             source_row,
             mass_resolved_row,
             "TIRE_TARGET_RRC",
             {"target_rrc_N_per_kN": tire_change.target_rrc_n_per_kn},
+            tire_lookup,
         )
     elif mode is TireTransformMode.RRC_DELTA:
-        reference_outcome = _canonical_tire_call(source_row, mass_resolved_row, "INHERIT", {})
+        reference_outcome = _canonical_tire_call(source_row, mass_resolved_row, "INHERIT", {}, tire_lookup)
         reference_rrc = reference_outcome.get("resolved_rrc_N_per_kN")
         if reference_rrc is None:
             return (
@@ -441,6 +445,7 @@ def _resolve_tire(
             mass_resolved_row,
             "TIRE_TARGET_RRC",
             {"target_rrc_N_per_kN": float(reference_rrc) + float(tire_change.rrc_delta_n_per_kn)},
+            tire_lookup,
         )
     elif mode is TireTransformMode.IMPROVEMENT_PCT:
         outcome = _canonical_tire_call(
@@ -448,6 +453,7 @@ def _resolve_tire(
             mass_resolved_row,
             "TIRE_IMPROVEMENT_PCT",
             {"tire_improvement_pct": tire_change.improvement_pct},
+            tire_lookup,
         )
     elif mode is TireTransformMode.PRESSURE_DELTA:
         reference_front, reference_rear, pressure_provenance = _pressure_reference_pair(
@@ -500,6 +506,7 @@ def _resolve_tire(
             pressure_current,
             pressure_proposal_type,
             pressure_inputs,
+            tire_lookup,
         )
     else:  # pragma: no cover - contract validation makes this unreachable
         raise ValueError(f"Unsupported Tire transform mode: {mode!r}")

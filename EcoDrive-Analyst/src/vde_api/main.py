@@ -300,7 +300,8 @@ def create_app(*, dependencies: ApiDependencies | None = None) -> FastAPI:
     def repository_quick_scenario(
         request: Request, payload: RepositoryQuickScenarioRequest
     ) -> RepositoryQuickScenarioResponse:
-        return calculate_repository_quick_scenario_http(payload, repository_reader(request))
+        repository_reader(request)
+        return calculate_repository_quick_scenario_http(payload, request.app.state.api_dependencies)
 
     @application.post(
         "/api/v1/powertrain/estimate",

@@ -17,11 +17,14 @@ from .engineering_schemas import (
     RoadloadCalculateResponse,
     VehicleDemandProfileEnvelope,
     VehicleDemandProfileRequest,
+    RepositoryLoadCaseRequest,
+    RepositoryLoadCaseResponse,
 )
 from .engineering_service import (
     build_vehicle_demand_profile_http,
     calculate_load_case_http,
     calculate_roadload_http,
+    calculate_repository_load_case_http,
 )
 from .data_schemas import RecordDetailResponse, RecordListResponse
 from .data_service import get_record_http, list_records_http
@@ -276,6 +279,16 @@ def create_app(*, dependencies: ApiDependencies | None = None) -> FastAPI:
     )
     def load_case(payload: LoadCaseCalculateRequest) -> LoadCaseCalculateResponse:
         return calculate_load_case_http(payload)
+
+    @application.post(
+        "/api/v1/repository/load-cases/calculate",
+        response_model=RepositoryLoadCaseResponse,
+        responses={404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+        tags=["engineering"],
+    )
+    def repository_load_case(request: Request, payload: RepositoryLoadCaseRequest) -> RepositoryLoadCaseResponse:
+        repository_reader(request)
+        return calculate_repository_load_case_http(payload, request.app.state.api_dependencies)
 
     @application.post(
         "/api/v1/quick-scenarios/calculate",

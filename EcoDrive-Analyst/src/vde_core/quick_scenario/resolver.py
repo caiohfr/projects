@@ -44,7 +44,7 @@ from src.vde_core.database_management_contract import EntityType
 from src.vde_core.database_management_service import get_record
 from src.vde_core.repositories import fetch_vde_by_id
 from src.vde_core.roadload import cdA_to_C
-from src.vde_core.tire_roadload_service import get_tire_by_id
+from src.vde_core.tire_roadload_service import get_tire_by_code, get_tire_by_id
 from src.vde_core.vde_mass_proposal_resolver import resolve_mass_proposal
 from src.vde_core.vde_tire_proposal_resolver import (
     resolve_tire_proposal,
@@ -273,7 +273,13 @@ def _canonical_tire_call(
         proposal_type,
         resolver_inputs,
         current_snapshot=tire_current,
-        tire_lookup=lambda tire_id, _tire_code: None if tire_id is None else tire_lookup(int(tire_id)),
+        # Omitted lookup retains legacy ID/code resolution. An injected
+        # repository remains authoritative, including an explicit miss.
+        tire_lookup=(
+            None
+            if tire_lookup is get_tire_by_id
+            else lambda tire_id, _tire_code: None if tire_id is None else tire_lookup(int(tire_id))
+        ),
     )
 
 
@@ -286,6 +292,8 @@ def _source_tire_record(
         return snapshot
     tire_id = source_row.get("tire_db_id") or source_row.get("front_tire_id")
     if tire_id is None:
+        if tire_lookup is get_tire_by_id and source_row.get("tire_code"):
+            return dict(get_tire_by_code(str(source_row["tire_code"])) or {}) or None
         return None
     try:
         return dict(tire_lookup(int(tire_id)) or {}) or None

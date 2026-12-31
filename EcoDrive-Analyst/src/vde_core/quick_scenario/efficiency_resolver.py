@@ -153,7 +153,14 @@ def _build_fuel_estimate_request(
         "make": source_vde.get("make"),
         "model": source_vde.get("model"),
         "year": source_vde.get("year"),
-        "mass_kg": source_vde.get("mass_kg"),
+        # Peer similarity uses curb mass; inertia/test mass remains owned by
+        # Vehicle Demand. The proposal, including an explicit zero delta,
+        # must be represented in the peer request.
+        "mass_kg": (
+            vehicle_resolution.resolved_curb_mass_kg
+            if vehicle_resolution.resolved_curb_mass_kg is not None
+            else source_vde.get("mass_kg")
+        ),
         "engine_size_l": source_vde.get("engine_size_l"),
         "transmission_type": source_vde.get("transmission_type"),
         "drive_type": source_vde.get("drive_type"),

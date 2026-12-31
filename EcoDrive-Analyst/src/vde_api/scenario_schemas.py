@@ -201,7 +201,7 @@ class RepositoryQuickScenarioRequest(StrictApiModel):
     efficiency_inputs: RepositoryQuickEfficiencyInputsSchema = Field(
         default_factory=RepositoryQuickEfficiencyInputsSchema
     )
-    final_pse_percent: PositiveFiniteFloat | None = None
+    final_pse_percent: FiniteFloat | None = None
     pse_provenance: (
         Literal[
             "INHERITED_CURRENT",

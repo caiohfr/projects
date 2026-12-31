@@ -9,8 +9,10 @@ from plotly.subplots import make_subplots
 
 from src.vde_app.components.sprint15b_style import render_calculated_result_banner, render_lab_baseline_context
 from src.vde_app.units import KPA_PER_PSI, UNIT_SYSTEM_METRIC, normalize_unit_system
-from src.vde_core.repositories.fuelcons_repository import fetch_fuelcons_by_vde_id
-from src.vde_core.repositories.vde_repository import fetch_vde_all_rows, fetch_vde_by_id
+from src.vde_app.load_case_gateway import list_baselines as fetch_vde_all_rows, get_baseline as fetch_vde_by_id
+from src.vde_app.load_case_gateway import calculate as execute_load_case
+from src.vde_app.execution import api_mode, ApiClientConfig
+from src.vde_app.api_viewmodels import is_synthetic_record
 from src.vde_core.vehicle_demand.load_case import (
     FixedSpeedSpec,
     LoadCaseAnalysisMode,
@@ -21,7 +23,6 @@ from src.vde_core.vehicle_demand.load_case import (
     LoadCaseTrailer,
     RoadloadLoadCaseRequest,
     SpeedSweepSpec,
-    calculate_roadload_load_case,
 )
 
 
@@ -679,10 +680,18 @@ def _render_result(result) -> None:
 
 
 def render_roadload_load_case_lab() -> None:
+    scope = (
+        ("api", ApiClientConfig.from_environment().base_url)
+        if api_mode()
+        else ("local", str(st.session_state.get("ctx")))
+    )
+    if st.session_state.get("load_case_execution_scope") != scope:
+        st.session_state.pop(LAB_RESULT_SESSION_KEY, None)
+        st.session_state["load_case_execution_scope"] = scope
     rows = fetch_vde_all_rows()
     if not rows:
         st.warning("No persisted VDE baseline is available in the active database.")
-        if st.button("Open VDE Setup", key="load_case_open_vde_setup"):
+        if not api_mode() and st.button("Open VDE Setup", key="load_case_open_vde_setup"):
             st.switch_page("pages/VDE_Setup.py")
         return
     by_id = {int(row["id"]): row for row in rows if row.get("id") is not None}
@@ -705,14 +714,15 @@ def render_roadload_load_case_lab() -> None:
     st.session_state[LAB_VDE_SESSION_KEY] = selected_id
     selected_row = fetch_vde_by_id(selected_id)
 
+    if is_synthetic_record(selected_row):
+        st.warning("Synthetic QA data · not measured vehicle data")
     render_lab_baseline_context(selected_row, selected_id)
     submitted = _render_controls()
     if submitted:
         try:
-            result = calculate_roadload_load_case(
+            result = execute_load_case(
                 selected_row,
                 _build_request(selected_id),
-                rolling_prior_context=tuple(fetch_fuelcons_by_vde_id(selected_id)),
             )
         except (TypeError, ValueError) as exc:
             st.session_state.pop(LAB_RESULT_SESSION_KEY, None)

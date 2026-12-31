@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, StrictBool, StrictInt, StrictStr, model_validator
 
-from src.vde_core.vehicle_demand.load_case import LOAD_CASE_CONTRACT_VERSION, MAX_SWEEP_POINTS
+from src.vde_core.vehicle_demand.load_case import LOAD_CASE_CONTRACT_VERSION, MAX_SWEEP_POINTS, RoadloadLoadCaseResult
 
 from .schemas import (
     FiniteFloat,
@@ -207,9 +207,8 @@ class SpeedSweepSchema(StrictApiModel):
     max_points: Annotated[StrictInt, Field(ge=1, le=MAX_SWEEP_POINTS)] = MAX_SWEEP_POINTS
 
 
-class LoadCaseCalculateRequest(StrictApiModel):
+class LoadCaseOptions(StrictApiModel):
     contract_version: Literal[LOAD_CASE_CONTRACT_VERSION]
-    baseline: LoadCaseBaselineContext
     analysis_mode: Literal["DRIVE_CYCLE", "FIXED_SPEED", "SPEED_SWEEP"] = "DRIVE_CYCLE"
     environment: LoadCaseEnvironmentSchema = Field(default_factory=LoadCaseEnvironmentSchema)
     mass: LoadCaseMassSchema = Field(default_factory=LoadCaseMassSchema)
@@ -219,7 +218,7 @@ class LoadCaseCalculateRequest(StrictApiModel):
     speed_sweep: SpeedSweepSchema | None = None
 
     @model_validator(mode="after")
-    def validate_mode_combination(self) -> "LoadCaseCalculateRequest":
+    def validate_mode_combination(self) -> "LoadCaseOptions":
         if self.analysis_mode == "FIXED_SPEED":
             if self.fixed_speed is None or self.speed_sweep is not None:
                 raise ValueError("FIXED_SPEED requires fixed_speed and forbids speed_sweep.")
@@ -231,6 +230,19 @@ class LoadCaseCalculateRequest(StrictApiModel):
         if self.mass.mode == "GCWR" and not self.trailer.enabled:
             raise ValueError("GCWR mass mode requires an enabled trailer.")
         return self
+
+
+class LoadCaseCalculateRequest(LoadCaseOptions):
+    baseline: LoadCaseBaselineContext
+
+
+class RepositoryLoadCaseRequest(LoadCaseOptions):
+    baseline_vde_id: Annotated[StrictInt, Field(gt=0)]
+
+
+class RepositoryLoadCaseResponse(StrictApiModel):
+    source_identity: StrictStr
+    result: RoadloadLoadCaseResult
 
 
 class LoadCaseCalculateResponse(StrictApiModel):

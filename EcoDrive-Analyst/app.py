@@ -1,6 +1,5 @@
 import streamlit as st
 
-import pages.home_page as home
 from src.vde_app.visual_theme import inject_shell_styles, render_context_bar, render_sidebar_brand
 from src.vde_core.db import configure_db_path, current_db_path
 
@@ -23,6 +22,8 @@ def get_ctx():
 
 
 def _navigation():
+    import pages.home_page as home
+
     return st.navigation(
         {
             "Engineering workspace": [
@@ -52,6 +53,15 @@ def _navigation():
 
 
 def main():
+    from src.vde_app.execution import api_mode
+
+    if api_mode():
+        from src.vde_app.api_workspace import run_api_workspace
+
+        inject_shell_styles()
+        render_sidebar_brand()
+        run_api_workspace()
+        return
     ctx = _bootstrap_ctx()
     inject_shell_styles()
     render_sidebar_brand()

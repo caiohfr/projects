@@ -414,3 +414,10 @@ This closure predates Sprint 7, Sprint 8, and Sprint 9, all since delivered:
 foundation described above (Sprint 8), and the `Vehicle Demand` canonical
 layer described above (Sprint 9) are no longer forward-looking items --
 see the Documentation Index for their closure records.
+
+## Streamlit client / server execution
+
+Local execution is the default. For the explicit opt-in HTTP workflow, supported
+capabilities, server startup and manual smoke checklist, see
+[API mode](docs/API_MODE.md) and the
+[Sprint 18E architecture decisions](docs/specs/SPRINT_18E_CLIENT_INTEGRATION.md).

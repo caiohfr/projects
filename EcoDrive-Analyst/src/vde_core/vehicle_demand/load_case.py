@@ -1,9 +1,10 @@
 """Temporary Roadload & Load Case Lab orchestration.
 
-This module is deliberately repository- and Streamlit-free.  It adapts one
+This module is deliberately Streamlit-free. It adapts one
 already-fetched persisted VDE row into an in-memory Vehicle Demand request,
 adds explicitly resolved external overlays, and delegates every cycle and
-steady-state calculation to the canonical Vehicle Demand engine.
+steady-state calculation to the canonical Vehicle Demand engine. API callers
+inject tire lookup explicitly; omission retains the legacy local lookup.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 import pandas as pd
 
@@ -464,6 +465,8 @@ def _tire_owner_mass_delta(
     vde_row: Mapping[str, Any],
     baseline_vehicle_mass_kg: float,
     scenario_vehicle_mass_kg: float,
+    *,
+    tire_lookup: Callable[[int], dict] | None = None,
 ) -> ResolvedRollingCorrection | None:
     front_id = vde_row.get("front_tire_id")
     rear_id = vde_row.get("rear_tire_id")
@@ -474,10 +477,12 @@ def _tire_owner_mass_delta(
         baseline = preview_tire_roadload_from_row(
             dict(vde_row),
             {**common, "test_mass_kg": baseline_vehicle_mass_kg},
+            **({"tire_lookup": tire_lookup} if tire_lookup is not None else {}),
         )
         scenario = preview_tire_roadload_from_row(
             dict(vde_row),
             {**common, "test_mass_kg": scenario_vehicle_mass_kg},
+            **({"tire_lookup": tire_lookup} if tire_lookup is not None else {}),
         )
     except (KeyError, TypeError, ValueError):
         return None
@@ -521,6 +526,7 @@ def resolve_load_dependent_rolling_delta(
     *,
     use_estimated_prior: bool,
     linked_prior_context: Mapping[str, Any] | Iterable[Mapping[str, Any]] | None = None,
+    tire_lookup: Callable[[int], dict] | None = None,
 ) -> ResolvedRollingCorrection:
     """Resolve one temporary load-dependent rolling delta by source priority."""
     specific_rrc = _row_float(vde_row, "rrc_N_per_kN")
@@ -543,7 +549,9 @@ def resolve_load_dependent_rolling_delta(
             scenario_rolling_abc=scenario_rolling,
         )
 
-    tire_delta = _tire_owner_mass_delta(vde_row, baseline_vehicle_mass_kg, scenario_vehicle_mass_kg)
+    tire_delta = _tire_owner_mass_delta(
+        vde_row, baseline_vehicle_mass_kg, scenario_vehicle_mass_kg, tire_lookup=tire_lookup
+    )
     if tire_delta is not None:
         return tire_delta
 
@@ -604,6 +612,8 @@ def resolve_tire_pressure_delta(
     vde_row: Mapping[str, Any],
     pressure_delta_kPa: float | None,
     resolved_vehicle_mass_kg: float,
+    *,
+    tire_lookup: Callable[[int], dict] | None = None,
 ) -> tuple[RoadloadCoefficients | None, tuple[str, ...], str]:
     """Resolve a pressure delta through the existing Tire Roadload owner.
 
@@ -630,7 +640,9 @@ def resolve_tire_pressure_delta(
             "test_mass_kg": resolved_vehicle_mass_kg,
             "tire_load_mass_basis": "TEST_MASS",
         }
-        baseline = preview_tire_roadload_from_row(dict(vde_row), common_mass)
+        baseline = preview_tire_roadload_from_row(
+            dict(vde_row), common_mass, **({"tire_lookup": tire_lookup} if tire_lookup is not None else {})
+        )
         scenario = preview_tire_roadload_from_row(
             dict(vde_row),
             {
@@ -638,6 +650,7 @@ def resolve_tire_pressure_delta(
                 "front_pressure_kpa": front_kpa,
                 "rear_pressure_kpa": rear_kpa,
             },
+            **({"tire_lookup": tire_lookup} if tire_lookup is not None else {}),
         )
     except (KeyError, TypeError, ValueError) as exc:
         return None, (f"Tire-pressure correction unavailable: {exc}",), Provenance.UNAVAILABLE.value
@@ -865,6 +878,7 @@ def calculate_roadload_load_case(
     *,
     cycle_frame: pd.DataFrame | None = None,
     rolling_prior_context: Mapping[str, Any] | Iterable[Mapping[str, Any]] | None = None,
+    tire_lookup: Callable[[int], dict] | None = None,
 ) -> RoadloadLoadCaseResult:
     """Resolve and calculate one temporary load case without persistence."""
     row_id = vde_row.get("id")
@@ -883,6 +897,7 @@ def calculate_roadload_load_case(
         mass_state.resolved_vehicle_mass_kg,
         use_estimated_prior=request.mass.use_estimated_rrc_prior,
         linked_prior_context=rolling_prior_context,
+        tire_lookup=tire_lookup,
     )
     grade_N = grade_force_N(mass_state.system_mass_kg, request.route.grade_pct)
     condition_delta_C, ambient_warnings, ambient_status = _condition_delta_C(
@@ -895,6 +910,7 @@ def calculate_roadload_load_case(
         vde_row,
         request.environment.tire_pressure_delta_kPa,
         mass_state.resolved_vehicle_mass_kg,
+        tire_lookup=tire_lookup,
     )
     warnings = list(ambient_warnings) + list(tire_warnings)
     explanatory_notes: list[str] = []

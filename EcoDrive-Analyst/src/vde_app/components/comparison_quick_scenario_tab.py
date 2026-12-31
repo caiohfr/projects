@@ -190,6 +190,9 @@ def _render_slot_editor(
     last_calculated_scenario: QuickScenario | None,
     vehicle_resolution,
     efficiency_resolution,
+    *,
+    tire_rows=None,
+    benchmark_candidates=None,
 ) -> tuple[QuickScenario, bool]:
     """Renders one slot's editor. Returns (possibly-updated scenario, remove_requested).
 
@@ -227,7 +230,9 @@ def _render_slot_editor(
             scenario.vehicle_overrides.aero_reference_cda_m2,
             scenario.vehicle_overrides.aero_reference_cda_provenance,
         )
-        tire_change = _render_tire_section(source_identity, slot, scenario.vehicle_overrides.tire_change)
+        tire_change = _render_tire_section(
+            source_identity, slot, scenario.vehicle_overrides.tire_change, tire_rows=tire_rows
+        )
 
         vehicle_overrides = VehicleQuickOverrides(
             mass_change=mass_change,
@@ -238,7 +243,12 @@ def _render_slot_editor(
         )
 
         efficiency_inputs, final_pse_percent, pse_provenance = _render_efficiency_section(
-            source_identity, source_vde_id, slot, scenario, efficiency_resolution
+            source_identity,
+            source_vde_id,
+            slot,
+            scenario,
+            efficiency_resolution,
+            benchmark_candidates=benchmark_candidates,
         )
 
         updated = QuickScenario(
@@ -333,7 +343,9 @@ def _render_aero_section(
     return change, ref_cda, ref_prov
 
 
-def _render_tire_section(source_identity: str, slot: int, current: TireQuickChange | None) -> TireQuickChange | None:
+def _render_tire_section(
+    source_identity: str, slot: int, current: TireQuickChange | None, *, tire_rows=None
+) -> TireQuickChange | None:
     st.markdown("**Tire**")
     key_prefix = f"comparison_quick_tire_{source_identity}_{slot}"
     source_options = list(TireSource)
@@ -349,7 +361,7 @@ def _render_tire_section(source_identity: str, slot: int, current: TireQuickChan
 
     tire_db_id: int | None = None
     if source is TireSource.TIRE_DB:
-        available_tires = get_available_tires({}) or []
+        available_tires = (get_available_tires({}) or []) if tire_rows is None else tire_rows
         options_by_id = {int(t["id"]): t for t in available_tires if t.get("id") is not None}
         if not options_by_id:
             st.warning("No Tire DB rows are available.")
@@ -414,6 +426,8 @@ def _render_efficiency_section(
     slot: int,
     scenario: QuickScenario,
     efficiency_resolution,
+    *,
+    benchmark_candidates=None,
 ) -> tuple[EfficiencyQuickInputs, float | None, PseProvenance | None]:
     st.markdown("**Efficiency (advisory references; Final PSE is the sole calculation authority)**")
     key_prefix = f"comparison_quick_pse_{source_identity}_{slot}"
@@ -422,7 +436,11 @@ def _render_efficiency_section(
 
     with benchmark_col:
         st.caption("Benchmark PSE")
-        candidates = list_benchmark_fuelcons_candidates(source_vde_id) if source_vde_id else []
+        candidates = (
+            (list_benchmark_fuelcons_candidates(source_vde_id) if source_vde_id else [])
+            if benchmark_candidates is None
+            else benchmark_candidates
+        )
         candidates_by_identity = {f"fc:{c['id']}": c for c in candidates if c.get("id") is not None}
         benchmark_options = ["(none)"] + list(candidates_by_identity.keys())
         current_benchmark = scenario.efficiency_inputs.benchmark_source_identity

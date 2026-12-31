@@ -1,0 +1,181 @@
+{
+  "base_commit": "498ea1d8",
+  "distribution": {
+    "artifacts": [
+      {
+        "artifact": "ecodrive-analyst-0.7.2.tar.gz",
+        "cycle_resources": [
+          "FTP75.csv",
+          "FTP75_HWFET.csv",
+          "FTP_75_3BAGs.csv",
+          "HWFET.csv",
+          "WLTP_Class3ab.csv"
+        ],
+        "member_count": 273,
+        "sha256": "9a60376268a35723ad6e075182071943be42256166625a8231f1d1da71d7fd95",
+        "size_bytes": 6709699
+      },
+      {
+        "artifact": "ecodrive_analyst-0.7.2-py3-none-any.whl",
+        "cycle_resources": [
+          "FTP75.csv",
+          "FTP75_HWFET.csv",
+          "FTP_75_3BAGs.csv",
+          "HWFET.csv",
+          "WLTP_Class3ab.csv"
+        ],
+        "member_count": 241,
+        "sha256": "b0e0d34901a1bcef0f90696dd8364a98300ffb1a75b3674a5dfac69d93f49263",
+        "size_bytes": 6969944
+      }
+    ],
+    "build_exit_code": 0,
+    "inspection": "PASS"
+  },
+  "existing_local_database_unchanged_during_isolated_validation": true,
+  "focused_client_and_preflight": {
+    "failed": 0,
+    "passed": 57,
+    "skipped": 0,
+    "subtests_passed": 0,
+    "summary": "57 passed in 15.23s"
+  },
+  "frozen_optional_artifacts": {
+    "failed": 0,
+    "passed": 7,
+    "skipped": 0,
+    "subtests_passed": 0,
+    "summary": "7 passed in 33.56s"
+  },
+  "full_regression": {
+    "failed": 0,
+    "isolated_checkout": true,
+    "junit_primary_cases": 2322,
+    "junit_reported_tests_including_subtests": 2512,
+    "passed": 2312,
+    "runner": "python scripts/dev.py --python <pinned-python> test -- -x --junitxml=<local-evidence.xml>",
+    "skipped": 10,
+    "skipped_tests": [
+      {
+        "reason": "symbolic-link creation is unavailable on this platform",
+        "test": "tests.test_dev_cli_16e::test_posix_venv_interpreter_keeps_invocation_symlink"
+      },
+      {
+        "reason": "native POSIX venv smoke",
+        "test": "tests.test_dev_cli_16e::test_real_posix_venv_reports_membership"
+      },
+      {
+        "reason": "symbolic-link creation is unavailable on this platform",
+        "test": "tests.test_dev_cli_16e::test_clean_rejects_redirected_target_without_deleting_destination"
+      },
+      {
+        "reason": "Group Estimated v0 final package not present",
+        "test": "tests.test_rolling_minor_group_estimated_v0_final::test_package_manifest_and_database_integrity"
+      },
+      {
+        "reason": "Group Estimated v0 final package not present",
+        "test": "tests.test_rolling_minor_group_estimated_v0_final::test_group_estimates_close_and_preserve_scientific_boundaries"
+      },
+      {
+        "reason": "Group Estimated v0 final package not present",
+        "test": "tests.test_rolling_minor_group_estimated_v0_final::test_csvs_reconcile_to_materialized_tables"
+      },
+      {
+        "reason": "Group Estimated v0 final workbook not present",
+        "test": "tests.test_rolling_minor_group_estimated_v0_final::test_final_workbook_reconciles_to_database"
+      },
+      {
+        "reason": "Sprint 12 final release artifact not present",
+        "test": "tests.test_sprint12_final_closure::test_final_release_audit_is_read_only_and_integral"
+      },
+      {
+        "reason": "Sprint 12 final release artifact not present",
+        "test": "tests.test_sprint12_final_closure::test_final_component_coverage_reconciles_to_frozen_baseline"
+      },
+      {
+        "reason": "Sprint 12 final workbook artifact not present",
+        "test": "tests.test_sprint12_final_closure::test_final_excel_reconciles_to_sqlite"
+      }
+    ],
+    "subtests_passed": 190,
+    "summary": "2312 passed, 10 skipped, 3 warnings, 190 subtests passed in 910.92s (0:15:10)"
+  },
+  "limits": [
+    "Source-tree Streamlit workflow retained; installed wheel verifies HTTP client/server.",
+    "Installed wheel uses separate target with prepared pinned dependencies, not a fresh dependency environment.",
+    "Full Comparison Report and Powertrain Scenario UI remain local.",
+    "Legacy code-only tire lookup is local; repository Quick selection uses explicit tire identities.",
+    "Static Technology Delta presets remain source-tree reference inputs."
+  ],
+  "manual_browser_smoke": {
+    "checklist": "docs/API_MODE.md#manual-streamlit-smoke-checklist",
+    "reason": "Browser access host and native Computer Use pipe unavailable.",
+    "status": "NOT_PERFORMED"
+  },
+  "overall_status": "AUTOMATED_PASS_VISUAL_PENDING",
+  "quality": {
+    "app_dependency_pins": "PASS",
+    "app_locked_distributions": 48,
+    "app_profile_imports": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "src.vde_core",
+      "plotly",
+      "streamlit",
+      "httpx",
+      "pydantic",
+      "src.vde_app.api_client"
+    ],
+    "formatted_files_checked": 236,
+    "pip_check": "PASS",
+    "ruff_format": "PASS",
+    "ruff_lint": "PASS"
+  },
+  "real_process_and_wheel_tests": [
+    "test_real_process_client_isolation_data_quick_load_case_and_powertrain",
+    "test_streamlit_api_lab_reuses_all_modes_with_no_local_execution",
+    "test_streamlit_api_quick_reuses_controls_acceptance_and_readiness",
+    "test_real_process_missing_repository_is_structured",
+    "test_real_socket_timeout_is_structured",
+    "test_installed_wheel_client_and_real_server_outside_checkout"
+  ],
+  "retained_local_lab": {
+    "failed": 0,
+    "passed": 6,
+    "skipped": 0,
+    "subtests_passed": 0,
+    "summary": "6 passed in 12.09s"
+  },
+  "schema_version": 1,
+  "sprint": "18E",
+  "trusted_model_sha256": "6826516f4fb256b9765958d52974df0660a6c585c5e56ae9b5f7a443ed2aee2d",
+  "validation_input_files": {
+    "app.py": "3bf493824e8a09b1d80e2a9b2d9bf132142d79f0d9c11b56c2788507707e08f1",
+    "pages/Roadload_Load_Case_Lab.py": "ef574ccffe415c7a60b36052ad75a01b8a00e52851d7fa15e0c07b7e28b238b7",
+    "pyproject.toml": "2e98aa1bc0f593c9ad9a260b4392effec881352ba8909173a92df2f4b11ef8b7",
+    "requirements/locks/app-py311-windows.txt": "dc09b8b57f3d9bac2e775d4aed4315c12437ac8276a1dd83143fcb21f11cc8c5",
+    "scripts/verify_dependency_profile.py": "239ba974ffe7c9169056d060d40a917c8cc355d0b802078c7121fd2b584deb20",
+    "src/vde_api/__init__.py": "c63082cf1b6a02191c67b0b959ced0f5dafd8a1f21a51eaf7db0b0158881d9df",
+    "src/vde_api/engineering_schemas.py": "24d559cfda094886d4f5fd49bff6de3ce028023d8505f1ead9492aea7dd527b8",
+    "src/vde_api/engineering_service.py": "c929fc7b9a1b944faccc14d179bc5fb1fb0671b3739461b091bd2e2ac5fadec1",
+    "src/vde_api/main.py": "7e4ba175b8c6841ade0a4fe8249095e06c2097d17143ecb6b23d14992e50bba8",
+    "src/vde_api/scenario_schemas.py": "b684533058cdfb38b249e66293ff521b8a9d2c7978f9bf60e810ce4218629807",
+    "src/vde_api/scenario_service.py": "2613cfa5563fba59ac95ac2147f217cf75e5c14e340c0885226cb284f581f78e",
+    "src/vde_api/server.py": "d79ed25705d30875388f19b9aa7fefa882048ed9c6df88ac35e5d5ff9a683c52",
+    "src/vde_app/api_client.py": "dccd989fb41dad7cb6d0c3e156ca5a1bd188f51e997f20e5562b608b6ab314c5",
+    "src/vde_app/api_viewmodels.py": "55313e28c89cf080a1a5e9087c35aad3a3cb2443ea87804fc2909c7ac3cc5cb2",
+    "src/vde_app/api_workspace.py": "b19777a5f992baa235565e5303a8eb0e373740260bf079b4d9371b17190b04a6",
+    "src/vde_app/components/comparison_quick_scenario_tab.py": "ae2212ae44f87f9d77899b180383dab3401c7b068235ff043ad6aa9c3959a861",
+    "src/vde_app/components/roadload_load_case_lab.py": "e359d36e75a6d6cde3d6c2aad3de9d03f9e95c0f6246abbb9fe441f61a82b8ff",
+    "src/vde_app/execution.py": "983877c0098ccb1cbc3d26c358cb56aad00631a3f466730136c71ac77062be8c",
+    "src/vde_app/load_case_gateway.py": "09a9ca7c689408b33e671517b6ef3f01bf3f6ed18504cbd67289d35a713444b6",
+    "src/vde_core/quick_scenario/efficiency_resolver.py": "15f6dc494fd6a7b716abd64db32be7e0af4b982eee21c8d959e1db5067063a34",
+    "src/vde_core/quick_scenario/resolver.py": "1e7148a21e42ba18741cfd2bdbcc5bda6098fef810ea5a07138159b4880270da",
+    "src/vde_core/tire_roadload_service.py": "b8fd5ff624a145c89983d394138e4570e0714e8cf3cf2fd3aebd2b889d17927a",
+    "src/vde_core/vehicle_demand/load_case.py": "93c8b752b8c9813ace1b0adf1433bbb178c9fb1e5737fd3f1b74f2c305b84084",
+    "tests/test_api_client_18e.py": "dd0717cc1e7eae2716bdeb558f288f3852aa069adf2f8e4563648e4797d37762",
+    "tests/test_api_runtime_18e.py": "79d20c2952802e2ef730c27718bbeaf8fb5b85608d2025d6a18cd66a9842e3bc",
+    "tests/test_client_preflight_18e.py": "9f3ba1a302558036d560843fbfec03a4f83d2e8287a519c83f1f2b076ae05026"
+  }
+}

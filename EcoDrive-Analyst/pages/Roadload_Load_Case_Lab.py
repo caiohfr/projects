@@ -5,6 +5,7 @@ import streamlit as st
 from src.vde_app.components.roadload_load_case_lab import render_roadload_load_case_lab
 from src.vde_app.components.sprint15b_style import inject_sprint15b_styles, render_workflow_intro
 from src.vde_app.units import UNIT_SYSTEM_OPTIONS, normalize_unit_system
+from src.vde_app.execution import api_mode, ApiClientConfig
 from src.vde_core.db import configure_db_path, current_db_path, ensure_db
 
 
@@ -29,9 +30,12 @@ def main() -> None:
     with st.sidebar:
         st.header("Lab controls")
         st.caption("Runtime database and display units for this temporary analysis.")
-        active_db_path = _sync_runtime_db_path()
-        ensure_db()
-        st.caption(f"Runtime DB: {active_db_path}")
+        if api_mode():
+            st.caption(f"API: {ApiClientConfig.from_environment().base_url}")
+        else:
+            active_db_path = _sync_runtime_db_path()
+            ensure_db()
+            st.caption(f"Runtime DB: {active_db_path}")
         st.selectbox(
             "Display units",
             UNIT_SYSTEM_OPTIONS,
@@ -49,9 +53,20 @@ def main() -> None:
         ),
         status="Temporary · no Save",
     )
-    if st.button("Back to VDE Setup", key="back_to_vde_setup"):
+    if not api_mode() and st.button("Back to VDE Setup", key="back_to_vde_setup"):
         st.switch_page("pages/VDE_Setup.py")
-    render_roadload_load_case_lab()
+    if api_mode():
+        from src.vde_app.api_client import EcoDriveApiError
+
+        try:
+            render_roadload_load_case_lab()
+        except EcoDriveApiError as exc:
+            from src.vde_app.components.roadload_load_case_lab import LAB_RESULT_SESSION_KEY
+
+            st.session_state.pop(LAB_RESULT_SESSION_KEY, None)
+            st.error(str(exc))
+    else:
+        render_roadload_load_case_lab()
 
 
 if __name__ == "__main__":

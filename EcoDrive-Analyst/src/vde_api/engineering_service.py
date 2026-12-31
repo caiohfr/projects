@@ -36,6 +36,8 @@ from .engineering_schemas import (
     RoadloadCalculateResponse,
     VehicleDemandProfileEnvelope,
     VehicleDemandProfileRequest,
+    RepositoryLoadCaseRequest,
+    RepositoryLoadCaseResponse,
 )
 from .errors import ApiInputError
 
@@ -122,11 +124,13 @@ def calculate_roadload_http(payload: RoadloadCalculateRequest) -> RoadloadCalcul
     return RoadloadCalculateResponse.model_validate(_require_finite_json(result.to_dict()))
 
 
-def _load_case_request(payload: LoadCaseCalculateRequest) -> RoadloadLoadCaseRequest:
+def _load_case_request(payload: LoadCaseCalculateRequest | RepositoryLoadCaseRequest) -> RoadloadLoadCaseRequest:
     fixed_speed = FixedSpeedSpec(**payload.fixed_speed.model_dump()) if payload.fixed_speed else None
     speed_sweep = SpeedSweepSpec(**payload.speed_sweep.model_dump()) if payload.speed_sweep else None
     return RoadloadLoadCaseRequest(
-        baseline_vde_id=payload.baseline.id,
+        baseline_vde_id=(
+            payload.baseline.id if isinstance(payload, LoadCaseCalculateRequest) else payload.baseline_vde_id
+        ),
         analysis_mode=LoadCaseAnalysisMode(payload.analysis_mode),
         environment=LoadCaseEnvironment(**payload.environment.model_dump()),
         mass=LoadCaseMass(
@@ -143,6 +147,51 @@ def _load_case_request(payload: LoadCaseCalculateRequest) -> RoadloadLoadCaseReq
     )
 
 
+def calculate_repository_load_case_http(payload: RepositoryLoadCaseRequest, dependencies) -> RepositoryLoadCaseResponse:
+    from .data_repository import EngineeringDataRepository
+    from .errors import ApiNotFoundError, ApiUnavailableError
+    from .repository import RepositoryContractError, RepositoryUnavailableError
+
+    if dependencies.repository is None:
+        raise ApiUnavailableError("repository_unavailable", "The server data repository is unavailable.")
+    repository = EngineeringDataRepository(dependencies.repository)
+    try:
+        baseline = repository.get_record("vde", payload.baseline_vde_id)
+        if baseline is None:
+            raise ApiNotFoundError("record_not_found", "The requested VDE was not found.")
+        baseline = {**baseline, "id": payload.baseline_vde_id}
+        # Consume all linked rows, including conflicting prior context. Never
+        # choose a substitute FuelCons or silently drop a later page.
+        context = []
+        while True:
+            page = repository.list_records(
+                "fuelcons", filters={"vde_id": payload.baseline_vde_id}, offset=len(context), limit=100
+            )
+            context.extend(page.records)
+            if len(context) >= page.total:
+                break
+            if not page.records:
+                raise RepositoryContractError("Incomplete linked FuelCons context.")
+        result = calculate_roadload_load_case(
+            baseline,
+            _load_case_request(payload),
+            rolling_prior_context=tuple(context),
+            tire_lookup=lambda tire_id: ({} if tire_id is None else repository.get_record("tire", tire_id) or {}),
+        )
+    except (RepositoryContractError, RepositoryUnavailableError) as exc:
+        raise ApiUnavailableError("repository_unavailable", "The server cannot supply the Load Case context.") from exc
+    except (TypeError, ValueError) as exc:
+        _raise_classified_contract_error("invalid_load_case_request", exc)
+    return RepositoryLoadCaseResponse.model_validate(
+        _require_finite_json(
+            {
+                "source_identity": f"vde:{payload.baseline_vde_id}",
+                "result": to_serializable(result),
+            }
+        )
+    )
+
+
 def calculate_load_case_http(payload: LoadCaseCalculateRequest) -> LoadCaseCalculateResponse:
     baseline = payload.baseline.model_dump(mode="python")
     request = _load_case_request(payload)
@@ -156,7 +205,7 @@ def calculate_load_case_http(payload: LoadCaseCalculateRequest) -> LoadCaseCalcu
             )
         cycle_frame = load_cycle_csv(cycle_name)
     try:
-        result = calculate_roadload_load_case(baseline, request, cycle_frame=cycle_frame)
+        result = calculate_roadload_load_case(baseline, request, cycle_frame=cycle_frame, tire_lookup=lambda _id: {})
     except (TypeError, ValueError) as exc:
         _raise_classified_contract_error("invalid_load_case_request", exc)
 

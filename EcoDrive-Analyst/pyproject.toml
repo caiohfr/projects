@@ -16,6 +16,8 @@ dependencies = [
 
 [project.optional-dependencies]
 app = [
+  "httpx==0.28.1",
+  "pydantic==2.13.5",
   "plotly==6.3.0",
   "streamlit==1.49.1",
 ]
@@ -55,6 +57,9 @@ dev = [
   "setuptools==65.5.0",
   "wheel==0.48.0",
 ]
+
+[project.scripts]
+ecodrive-api = "src.vde_api.server:main"
 
 [tool.setuptools]
 include-package-data = false

@@ -12,6 +12,7 @@ It intentionally stays free of Streamlit/UI code.
 from __future__ import annotations
 
 import math
+from typing import Callable
 
 from src.vde_core.repositories import (
     create_tire_roadload,
@@ -691,12 +692,19 @@ def _build_tire_calc_notes(application: dict, mass_resolution: dict, front_tire:
     return "; ".join(f"{key}={value}" for key, value in fields)
 
 
-def _preview_tire_roadload(base_row: dict, payload: dict | None = None, *, vde_id: int | None = None) -> dict:
+def _preview_tire_roadload(
+    base_row: dict,
+    payload: dict | None = None,
+    *,
+    vde_id: int | None = None,
+    tire_lookup: Callable[[int], dict] | None = None,
+) -> dict:
     base_row = _apply_preview_row_overrides(base_row, payload)
     application = _normalize_application_payload(base_row, payload)
 
-    front_tire = get_tire_roadload_by_id(application["front_tire_id"])
-    rear_tire = get_tire_roadload_by_id(application["rear_tire_id"])
+    lookup = get_tire_roadload_by_id if tire_lookup is None else tire_lookup
+    front_tire = lookup(application["front_tire_id"])
+    rear_tire = lookup(application["rear_tire_id"])
     _validate_preview_inputs(application, front_tire, rear_tire)
 
     mass_resolution = resolve_tire_load_mass(base_row, application["tire_load_mass_basis"])
@@ -770,11 +778,13 @@ def _preview_tire_roadload(base_row: dict, payload: dict | None = None, *, vde_i
     }
 
 
-def preview_tire_roadload_from_row(vde_row: dict, payload: dict | None = None) -> dict:
+def preview_tire_roadload_from_row(
+    vde_row: dict, payload: dict | None = None, *, tire_lookup: Callable[[int], dict] | None = None
+) -> dict:
     base_row = dict(vde_row or {})
     if not base_row:
         raise ValueError("preview_tire_roadload_from_row requires a non-empty vde-like row context")
-    preview = _preview_tire_roadload(base_row, payload, vde_id=_to_int(base_row.get("id")))
+    preview = _preview_tire_roadload(base_row, payload, vde_id=_to_int(base_row.get("id")), tire_lookup=tire_lookup)
     if preview["vde_id"] is None and preview["mass_resolution"].get("source_field") == "test_mass_kg":
         preview["mass_resolution"]["used_fallback"] = True
         preview["save_payload"]["tire_calc_notes"] = _build_tire_calc_notes(

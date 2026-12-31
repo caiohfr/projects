@@ -19,7 +19,7 @@ from src.vde_core.quick_scenario.contracts import (
     TireTransformMode,
     VehicleQuickOverrides,
 )
-from src.vde_core.quick_scenario.efficiency_resolver import resolve_quick_efficiency_scenario
+from src.vde_core.quick_scenario.efficiency_resolver import _powertrain_context, resolve_quick_efficiency_scenario
 from src.vde_core.quick_scenario.resolver import resolve_quick_vehicle_scenario
 from src.vde_core.system_scenario.contracts import (
     DomainKind,
@@ -233,11 +233,7 @@ def calculate_repository_quick_scenario_http(
             else:
                 peer_filters = {
                     "legislation": source_vde.get("legislation"),
-                    "electrification": (
-                        source_fuelcons.get("electrification")
-                        if source_fuelcons is not None
-                        else source_vde.get("electrification", source_vde.get("engine_type"))
-                    ),
+                    "electrification": _powertrain_context(source_fuelcons)[0],
                     "category": source_vde.get("category"),
                     "exclude_vde_id": source_vde.get("vde_id", source_vde.get("id")),
                 }

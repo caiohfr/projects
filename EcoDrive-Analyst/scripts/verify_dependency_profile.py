@@ -11,7 +11,7 @@ import sys
 
 PROFILE_IMPORTS = {
     "base": ("numpy", "pandas", "scipy", "src.vde_core"),
-    "app": ("plotly", "streamlit"),
+    "app": ("plotly", "streamlit", "httpx", "pydantic", "src.vde_app.api_client"),
     "api": ("fastapi", "pydantic", "uvicorn", "src.vde_api"),
     "ml": ("joblib", "sklearn", "xgboost"),
     "research": ("bs4", "certifi", "ddgs", "langchain_openai", "langgraph", "pydantic", "pypdf", "requests"),

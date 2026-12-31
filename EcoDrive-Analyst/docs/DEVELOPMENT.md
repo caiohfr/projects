@@ -127,6 +127,12 @@ exit code, marks later gates `NOT_RUN` and still writes its JSON summary.
 
 ## Local engineering API
 
+For server-owned repository/ML configuration and the opt-in Streamlit HTTP
+client, follow [API mode](API_MODE.md). The `run-api` command below retains the
+stateless development factory; use `ecodrive-api --repository ...` or
+`python -m src.vde_api.server --repository ...` for the repository-backed client
+workflows. Local/direct Streamlit remains the default.
+
 Start the API only on the loopback interface:
 
 ```powershell

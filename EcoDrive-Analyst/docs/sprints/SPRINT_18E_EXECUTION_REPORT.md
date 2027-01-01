@@ -1,4 +1,15 @@
-# Sprint 18E — Client integration closure report
+# Sprint 18E â€” Client integration closure report
+
+## Acceptance hotfix addendum
+
+The initial VDE-only context/peer alignment below preserved the legacy
+ICE/Gasoline default. It is superseded by the [Sprint 18E acceptance hotfix
+closure](SPRINT_18E_ACCEPTANCE_HOTFIX.md): explicit VDE metadata now controls
+architecture/fuel consistently, and ambiguous context is unavailable unless a
+consistent explicit assumption is supplied. The original integration run counts
+below are historical; fresh hotfix results are recorded in that addendum.
+Browser access was checked again and remains unavailable, so the manual checklist
+is still pending and the sprint is not declared fully accepted.
 
 ## Delivery status
 
@@ -47,7 +58,7 @@ configuration, limitations and manual checklist are in [API mode](../API_MODE.md
 | Legacy code-only lookup with repository isolation | `test_legacy_code_only_tire_lookup_and_injected_lookup_isolation` | Direct regression; failed before correction |
 | VDE-only powertrain/peer consistency | `test_vde_only_peer_filter_uses_resolved_powertrain_context` | Direct regression; failed before correction |
 | Proposed curb mass in peer request | `test_proposed_mass_is_sent_to_ml_peer_analysis` | Direct regression; failed before correction |
-| Lab numerical parity | `test_repository_load_case_full_numerical_parity` | Direct; three analysis modes × seven mass cases; exact full result equality, including profiles/provenance and set semantics |
+| Lab numerical parity | `test_repository_load_case_full_numerical_parity` | Direct; three analysis modes Ã— seven mass cases; exact full result equality, including profiles/provenance and set semantics |
 | Linked prior and conflicting context | `test_repository_load_case_prior_requires_linked_context_and_preserves_conflict` | Direct |
 | Server tire repository isolation | `test_repository_load_case_tire_pressure_and_mass_never_use_global_lookup` | Direct regression; blocked global lookup failed before injection |
 | Four read-only catalogs/details and pagination | `test_client_read_only_catalog_pagination_and_details`; `test_real_process_client_isolation_data_quick_load_case_and_powertrain` | Direct; page size 1, textual component identities |

@@ -42,7 +42,7 @@ from src.vde_core.database_management_contract import EntityType
 from src.vde_core.database_management_service import get_record
 from src.vde_core.fuel_energy import GCO2_PER_L, LHV_MJ_PER_L
 from src.vde_core.fuel_estimation import FuelEstimateRequest, FuelEstimateResult, run_fuel_estimation
-from src.vde_core.pwt_fuel_energy_service import derive_reference_pse, resolve_reference_fuel_type
+from src.vde_core.pwt_fuel_energy_service import derive_reference_pse
 from src.vde_core.technology_delta import (
     apply_delta_stack_to_baseline,
     normalize_technology_delta,
@@ -57,6 +57,7 @@ from .efficiency_resolution import (
     QuickEfficiencyResolution,
     TechDeltaSuggestion,
 )
+from .powertrain_context import QuickPowertrainContext, resolve_quick_powertrain_context
 from .resolution import QuickVehicleResolution
 from .resolver import _parse_source_identity
 
@@ -109,19 +110,6 @@ def _demand_mj_per_km(vehicle_resolution: QuickVehicleResolution, basis: Roadloa
     return result.total_summary.vde_mj_per_km
 
 
-def _powertrain_context(source_fuelcons_row: Mapping[str, Any] | None) -> tuple[str, str]:
-    """(electrification, fuel_type), defaulting exactly like the existing
-    canonical helpers do when the source has no fuelcons row or doesn't
-    specify (`_build_observed_reference_request`'s `"ICE"` default,
-    `_derive_reference_pse`'s `"Gasoline"` default) -- not a new assumption.
-    """
-
-    row = dict(source_fuelcons_row or {})
-    electrification = str(row.get("electrification") or "ICE").upper()
-    fuel_type = (resolve_reference_fuel_type(row) if row else None) or "Gasoline"
-    return electrification, fuel_type
-
-
 def _build_fuel_estimate_request(
     vehicle_resolution: QuickVehicleResolution,
     source_fuelcons_row: Mapping[str, Any] | None,
@@ -131,8 +119,12 @@ def _build_fuel_estimate_request(
     source_vde_row: Mapping[str, Any] | None = None,
     powertrain_overrides: Mapping[str, Any] | None = None,
     model_options: Mapping[str, Any] | None = None,
+    context: QuickPowertrainContext | None = None,
 ) -> FuelEstimateRequest:
-    electrification, fuel_type = _powertrain_context(source_fuelcons_row)
+    context = context or resolve_quick_powertrain_context(source_fuelcons_row, source_vde_row)
+    if not context.is_available:
+        raise ValueError("Powertrain context unavailable.")
+    electrification, fuel_type = context.electrification, context.fuel_type
     lhv = LHV_MJ_PER_L.get(fuel_type, LHV_MJ_PER_L["Gasoline"])
     gco2_per_l = GCO2_PER_L.get(fuel_type, GCO2_PER_L["Gasoline"])
     abc = vehicle_resolution.abc_total
@@ -267,6 +259,7 @@ def _resolve_ml_recommendation(
     basis: RoadloadBasis,
     *,
     source_vde_row: Mapping[str, Any] | None = None,
+    context: QuickPowertrainContext,
     ml_model_options: Mapping[str, Any] | None = None,
     ml_unavailable_warning: str | None = None,
 ) -> MlPseRecommendation:
@@ -274,6 +267,8 @@ def _resolve_ml_recommendation(
         return MlPseRecommendation(status="not_requested")
     if vehicle_resolution.vehicle_demand_result is None:
         return MlPseRecommendation(status="unavailable", warnings=("Vehicle Quick result is unavailable.",))
+    if not context.is_available:
+        return MlPseRecommendation(status="unavailable", warnings=context.warnings)
     if ml_unavailable_warning is not None:
         return MlPseRecommendation(
             status="unavailable",
@@ -287,6 +282,7 @@ def _resolve_ml_recommendation(
         source_fuelcons_row,
         basis,
         method="ml_prediction",
+        context=context,
         source_vde_row=source_vde_row,
         model_options=ml_model_options,
     )
@@ -317,6 +313,7 @@ def _resolve_tech_delta_suggestion(
     basis: RoadloadBasis,
     *,
     source_vde_row: Mapping[str, Any] | None | object = _OMITTED,
+    context: QuickPowertrainContext,
 ) -> TechDeltaSuggestion:
     deltas = quick_scenario.efficiency_inputs.technology_deltas
     if not deltas:
@@ -331,13 +328,17 @@ def _resolve_tech_delta_suggestion(
             warnings=("Current PSE reference is required as the Technology Delta baseline.",),
         )
 
-    electrification, _ = _powertrain_context(source_fuelcons_row)
+    if not context.is_available:
+        return TechDeltaSuggestion(status="unavailable", warnings=context.warnings)
+    electrification = context.electrification
     eta_key = "bev_eff_drive" if electrification == "BEV" else "eta_pt_est"
     baseline_request = _build_fuel_estimate_request(
         vehicle_resolution,
         source_fuelcons_row,
         basis,
         method="physics_simple",
+        context=context,
+        source_vde_row=None if source_vde_row is _OMITTED else source_vde_row,
         powertrain_overrides={eta_key: current_pse.value_percent / 100.0},
     )
     baseline_result = run_fuel_estimation(baseline_request)
@@ -372,6 +373,9 @@ def _resolve_fuel_estimate_result(
     vehicle_resolution: QuickVehicleResolution,
     source_fuelcons_row: Mapping[str, Any] | None,
     basis: RoadloadBasis,
+    *,
+    source_vde_row: Mapping[str, Any] | None,
+    context: QuickPowertrainContext,
 ) -> tuple[FuelEstimateResult | None, DomainReadiness, list[str]]:
     final_pse_percent = quick_scenario.final_pse_percent
     if final_pse_percent is None:
@@ -401,13 +405,17 @@ def _resolve_fuel_estimate_result(
             [f"Requested energy basis {basis_label} is unavailable for this Vehicle Quick result."],
         )
 
-    electrification, _ = _powertrain_context(source_fuelcons_row)
+    if not context.is_available:
+        return None, DomainReadiness.MISSING, list(context.warnings)
+    electrification = context.electrification
     eta_key = "bev_eff_drive" if electrification == "BEV" else "eta_pt_est"
     request = _build_fuel_estimate_request(
         vehicle_resolution,
         source_fuelcons_row,
         basis,
         method="physics_simple",
+        context=context,
+        source_vde_row=None if source_vde_row is _OMITTED else source_vde_row,
         powertrain_overrides={eta_key: final_pse_percent / 100.0},
     )
     result = run_fuel_estimation(request)
@@ -425,6 +433,7 @@ def resolve_quick_efficiency_scenario(
     energy_basis: RoadloadBasis = RoadloadBasis.TOTAL,
     ml_model_options: Mapping[str, Any] | None = None,
     ml_unavailable_warning: str | None = None,
+    powertrain_context: QuickPowertrainContext | None = None,
 ) -> QuickEfficiencyResolution:
     """Resolve a QuickScenario's Efficiency Quick layer.
 
@@ -447,6 +456,13 @@ def resolve_quick_efficiency_scenario(
     elif source_fuelcons_row is not None:
         source_fuelcons_row = dict(source_fuelcons_row)
 
+    context_vde_row = vehicle_resolution.resolved_vde_row if source_vde_row is _OMITTED else source_vde_row
+    context = powertrain_context or resolve_quick_powertrain_context(
+        source_fuelcons_row,
+        context_vde_row,
+        quick_scenario.efficiency_inputs.powertrain_context_assumption,
+    )
+
     current_pse = _pse_reference_from_row(source_fuelcons_row, source_vde_row=source_vde_row)
     benchmark_pse = _resolve_benchmark_pse(
         quick_scenario.efficiency_inputs.benchmark_source_identity,
@@ -458,7 +474,8 @@ def resolve_quick_efficiency_scenario(
         vehicle_resolution,
         source_fuelcons_row,
         energy_basis,
-        source_vde_row=None if source_vde_row is _OMITTED or source_vde_row is None else source_vde_row,
+        source_vde_row=context_vde_row,
+        context=context,
         ml_model_options=ml_model_options,
         ml_unavailable_warning=ml_unavailable_warning,
     )
@@ -468,15 +485,22 @@ def resolve_quick_efficiency_scenario(
         source_fuelcons_row,
         energy_basis,
         source_vde_row=source_vde_row,
+        context=context,
     )
 
     fuel_estimate_result, readiness, issues = _resolve_fuel_estimate_result(
-        quick_scenario, vehicle_resolution, source_fuelcons_row, energy_basis
+        quick_scenario,
+        vehicle_resolution,
+        source_fuelcons_row,
+        energy_basis,
+        source_vde_row=context_vde_row,
+        context=context,
     )
 
     return QuickEfficiencyResolution(
         quick_scenario_identity=quick_scenario.identity,
         readiness=readiness,
+        powertrain_context=context,
         issues=tuple(issues),
         energy_basis=_ENERGY_BASIS_TO_FUEL_ESTIMATE_BASIS[energy_basis],
         current_pse=current_pse,

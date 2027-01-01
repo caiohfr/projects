@@ -152,7 +152,21 @@ def test_quick_client_preserves_readiness_benchmark_accepted_provenance_and_ml_u
                 "overrides": {"mass_change": {"curb_change": {"mode": "DELTA", "value": 0.0}}},
                 "final_pse_percent": 28.0,
                 "pse_provenance": "BENCHMARK_ACCEPTED",
-                "efficiency_inputs": {"benchmark_source_identity": "fc:21", "request_ml_recommendation": True},
+                "efficiency_inputs": {
+                    "benchmark_source_identity": "fc:21",
+                    "request_ml_recommendation": True,
+                    **(
+                        {
+                            "powertrain_context_assumption": {
+                                "electrification": "ICE",
+                                "fuel_type": "Gasoline",
+                                "reason": "Synthetic QA explicit fuel assumption",
+                            }
+                        }
+                        if identity == "vde:1"
+                        else {}
+                    ),
+                },
             }
         )
         assert response.vehicle.readiness.all_ready

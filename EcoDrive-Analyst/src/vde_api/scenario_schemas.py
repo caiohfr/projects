@@ -178,7 +178,21 @@ class QuickScenarioCalculateResponse(StrictApiModel):
     vehicle_demand_result: dict[str, Any] | None
 
 
+class PowertrainContextAssumptionSchema(StrictApiModel):
+    electrification: Literal["ICE", "MHEV", "HEV", "PHEV", "BEV"]
+    fuel_type: Literal["Gasoline", "Diesel", "E10", "E22", "E100", "Other", "Electricity"]
+    reason: StrictStr = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_assumption(self) -> "PowertrainContextAssumptionSchema":
+        from src.vde_core.quick_scenario.powertrain_context import PowertrainContextAssumption
+
+        PowertrainContextAssumption(**self.model_dump())
+        return self
+
+
 class RepositoryQuickEfficiencyInputsSchema(StrictApiModel):
+    powertrain_context_assumption: PowertrainContextAssumptionSchema | None = None
     benchmark_source_identity: StrictStr | None = None
     request_ml_recommendation: StrictBool = False
     technology_deltas: list["TechnologyDeltaSchema"] = Field(default_factory=list, max_length=3)

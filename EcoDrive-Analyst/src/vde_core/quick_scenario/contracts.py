@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Mapping
 
+from .powertrain_context import PowertrainContextAssumption
+
 from src.vde_core.technology_delta import TechDeltaAssumption
 
 QUICK_SCENARIO_CONTRACT_VERSION = "0.1"
@@ -388,6 +390,7 @@ class EfficiencyQuickInputs:
     benchmark_source_identity: str | None = None
     request_ml_recommendation: bool = False
     technology_deltas: tuple[TechDeltaAssumption, ...] = ()
+    powertrain_context_assumption: PowertrainContextAssumption | None = None
 
     def __post_init__(self) -> None:
         if len(self.technology_deltas) > MAX_TECH_DELTAS_PER_SCENARIO:
@@ -403,7 +406,10 @@ class EfficiencyQuickInputs:
     @property
     def is_empty(self) -> bool:
         return (
-            self.benchmark_source_identity is None and not self.request_ml_recommendation and not self.technology_deltas
+            self.powertrain_context_assumption is None
+            and self.benchmark_source_identity is None
+            and not self.request_ml_recommendation
+            and not self.technology_deltas
         )
 
 

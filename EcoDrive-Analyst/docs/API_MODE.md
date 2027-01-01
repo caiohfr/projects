@@ -58,7 +58,7 @@ database selector or silently activates an unsupported page.
 | `ECODRIVE_API_BASE_URL` | `http://127.0.0.1:8000` | HTTP(S) origin/prefix, without credentials/query/fragment |
 | `ECODRIVE_API_TIMEOUT_SECONDS` | `60` | Positive finite HTTP read/write/pool timeout |
 | `ECODRIVE_API_CONNECT_TIMEOUT_SECONDS` | `5` | Positive finite connection timeout |
-| `ECODRIVE_API_PAGE_SIZE` | `100` | Catalog page size, 1–100 |
+| `ECODRIVE_API_PAGE_SIZE` | `100` | Catalog page size, 1â€“100 |
 
 Programmatic `ApiClientConfig` also allows a maximum number of pages (default
 10,000). The client consumes every page and rejects incomplete pages, duplicate
@@ -79,12 +79,36 @@ retries, redirects, ambient proxy configuration, or local fallbacks.
 | Comparison Report | Full report/discovery/materialization is **not migrated** | Available in local mode |
 | VDE Setup, Powertrain Scenario, writes/admin, methodology/legacy pages | Not exposed in API navigation | Available in local mode |
 
-Quick VDE-only efficiency retains the canonical ICE/Gasoline context when there
-is no explicit FuelCons source. Peer filters use that same context; a VDE label
-does not invent observed FuelCons provenance. A missing/untrusted/incompatible
-ML artifact yields an unavailable advisory, while an explicitly supplied valid
-Final PSE can still run the deterministic server calculation. Recommendations
-never overwrite Final PSE. Zero is preserved as INVALID readiness.
+VDE-only Quick efficiency resolves explicit VDE `electrification`, `engine_type`
+and `fuel_type` metadata. BEV uses electricity; combustion architectures require
+an identified fuel. Missing, unsupported or conflicting context is unavailable:
+a positive Final PSE does not authorize a silent ICE/Gasoline assumption. ML
+inference and peer selection use the same resolved context as deterministic
+estimation, and are skipped when context is unavailable. Context status,
+provenance and warnings are returned in `efficiency.powertrain_context`.
+FuelCons-backed legacy context behavior is preserved.
+
+For ambiguous VDE-only metadata, callers may explicitly supply
+`efficiency_inputs.powertrain_context_assumption` in the repository Quick request:
+
+```json
+{"electrification": "ICE", "fuel_type": "Diesel", "reason": "User-provided scenario assumption"}
+```
+
+The same typed `PowertrainContextAssumption` is available to direct Core callers
+through `EfficiencyQuickInputs`. A reason is mandatory and provenance remains
+`explicit_assumption`; an assumption cannot contradict an explicitly identified
+architecture/fuel. The existing Streamlit controls do not add an assumption
+editor in this hotfix: metadata-backed scenarios run normally, ambiguous ones
+show unavailable readiness/warnings. The API contract/direct Core call can carry
+the explicit assumption. This does not create an observed FuelCons record.
+
+A missing/untrusted/incompatible ML artifact yields an unavailable advisory;
+a valid Final PSE can run deterministic estimation only with available context.
+Recommendations never overwrite Final PSE. Zero remains INVALID readiness.
+The existing PHEV estimator's utility-factor/BEV-drive-efficiency defaults and
+warnings are unchanged; this hotfix supplies architecture/fuel context, not a
+new PHEV energy-split model or additional trained-model coverage.
 
 The API Quick surface displays resolved values and the complete result/provenance
 JSON, rather than claiming to provide Comparison Report's multi-scenario charts.
@@ -111,6 +135,9 @@ vehicle data for QA. Record browser, date, server configuration and observations
       slots, switch source and TOTAL/NET, then check recalculation/readiness states.
 - [ ] Accept benchmark, ML and Technology Delta PSE suggestions. Confirm accepted
       provenance remains visible; manually edit PSE and verify USER_PROVIDED.
+- [ ] For VDE-only ICE, BEV, HEV and PHEV metadata, inspect resolved context and
+      output units; for unknown context confirm unavailable readiness and no
+      substituted ICE/Gasoline output.
 - [ ] Remove trusted ML configuration. Confirm unavailable advisory and warning,
       with no automatic substitution for Final PSE.
 - [ ] Stop the API, submit a calculation, then restart it. Confirm visible error,
@@ -120,3 +147,8 @@ vehicle data for QA. Record browser, date, server configuration and observations
 - [ ] Restart local mode and confirm retained workflows still work.
 
 The closure report distinguishes automated AppTest results from this checklist.
+
+Acceptance-hotfix browser recheck (2026-12-31): checklist remains pending.
+Computer Use returned no apps/browsers, "native pipe is unavailable" and
+"browser access host is unavailable". Automated AppTest coverage is recorded
+separately in the closure report and is not a manual smoke pass.

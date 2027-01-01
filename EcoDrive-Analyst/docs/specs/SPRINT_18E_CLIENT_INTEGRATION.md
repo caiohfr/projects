@@ -1,4 +1,4 @@
-# Sprint 18E — Client integration
+# Sprint 18E â€” Client integration
 
 ## Scope and architecture
 
@@ -47,7 +47,7 @@ The following tests were written and run against the unmodified preflight code:
 | Test in `tests/test_client_preflight_18e.py` | Reproduced behavior | Correction |
 | --- | --- | --- |
 | `test_legacy_code_only_tire_lookup_and_injected_lookup_isolation` | Legacy code-only lookup was never called through Quick's injected ID adapter | Local default delegates to canonical ID/code lookup; explicit repository callbacks remain authoritative, including misses |
-| `test_vde_only_peer_filter_uses_resolved_powertrain_context` | VDE labeled BEV filtered BEV peers while canonical VDE-only efficiency resolved ICE | Reuse canonical `_powertrain_context` for peer filters |
+| `test_vde_only_peer_filter_uses_resolved_powertrain_context` | VDE labeled BEV filtered BEV peers while canonical VDE-only efficiency resolved ICE | Initial integration aligned peers to the legacy default; **superseded by the acceptance hotfix** below, which resolves explicit VDE metadata for all consumers |
 | `test_proposed_mass_is_sent_to_ml_peer_analysis` | Proposed 1600 kg curb mass was sent as original 1500 kg | Send resolved curb mass, retaining the original only when unresolved |
 
 All three failed before their fixes and passed afterward. Curb mass is a peer
@@ -88,3 +88,26 @@ Numerical parity, repository isolation, retained local regression, real-process
 HTTP, installed-wheel execution, failure handling, dependency verification and
 manual smoke evidence must be reported independently. AppTest is automated
 evidence, not visual/manual acceptance. See the closure report for actual runs.
+
+## Sprint 18E acceptance hotfix
+
+The initial preflight alignment preserved an incorrect VDE-only ICE/Gasoline
+default. Five parameterized `test_vde_only_explicit_context` regressions failed
+against that implementation (ICE/Diesel, BEV, HEV, PHEV and unknown, no FuelCons).
+The acceptance hotfix supersedes that behavior without changing equations.
+
+`quick_scenario/powertrain_context.py` owns the context-only resolution and typed
+assumption/result contracts. Repository Quick resolves it once and supplies the
+same object to the efficiency resolver and peer filters. Direct execution uses
+the same owner, with the already-resolved VDE row when no explicit row is passed;
+Current PSE still uses its original source row/lookup contract. No context owner
+opens a repository. Available metadata and explicit assumptions remain separately
+identified; ambiguous/conflicting context blocks deterministic fuel estimation,
+ML inference and peer selection. FuelCons behavior is retained.
+
+The additive `efficiency_inputs.powertrain_context_assumption` field requires
+architecture, matching fuel and a nonblank reason. It round-trips through existing
+Quick serialization and the HTTP contract; it cannot contradict identified
+metadata. No new UI controls, physics, model, schema, CRUD or migration are added.
+See [the hotfix closure](../sprints/SPRINT_18E_ACCEPTANCE_HOTFIX.md) for fresh evidence
+and the remaining manual/browser gap.

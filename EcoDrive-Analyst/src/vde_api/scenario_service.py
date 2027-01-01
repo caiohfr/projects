@@ -19,7 +19,8 @@ from src.vde_core.quick_scenario.contracts import (
     TireTransformMode,
     VehicleQuickOverrides,
 )
-from src.vde_core.quick_scenario.efficiency_resolver import _powertrain_context, resolve_quick_efficiency_scenario
+from src.vde_core.quick_scenario.powertrain_context import PowertrainContextAssumption, resolve_quick_powertrain_context
+from src.vde_core.quick_scenario.efficiency_resolver import resolve_quick_efficiency_scenario
 from src.vde_core.quick_scenario.resolver import resolve_quick_vehicle_scenario
 from src.vde_core.system_scenario.contracts import (
     DomainKind,
@@ -210,6 +211,13 @@ def calculate_repository_quick_scenario_http(
             label=payload.label,
             vehicle_overrides=_quick_overrides(payload),
             efficiency_inputs=EfficiencyQuickInputs(
+                powertrain_context_assumption=(
+                    None
+                    if payload.efficiency_inputs.powertrain_context_assumption is None
+                    else PowertrainContextAssumption(
+                        **payload.efficiency_inputs.powertrain_context_assumption.model_dump()
+                    )
+                ),
                 benchmark_source_identity=benchmark_identity,
                 request_ml_recommendation=payload.efficiency_inputs.request_ml_recommendation,
                 technology_deltas=tuple(
@@ -225,15 +233,18 @@ def calculate_repository_quick_scenario_http(
             source_vde_row=dict(source_vde),
             tire_lookup=lambda tire_id: repository.get_record("tire", tire_id),
         )
+        context = resolve_quick_powertrain_context(
+            source_fuelcons, source_vde, scenario.efficiency_inputs.powertrain_context_assumption
+        )
         ml_model_options = None
         ml_unavailable_warning = None
-        if payload.efficiency_inputs.request_ml_recommendation:
+        if payload.efficiency_inputs.request_ml_recommendation and context.is_available:
             if configured.trusted_ml_root is None:
                 ml_unavailable_warning = "trusted_ml_artifact_unavailable"
             else:
                 peer_filters = {
                     "legislation": source_vde.get("legislation"),
-                    "electrification": _powertrain_context(source_fuelcons)[0],
+                    "electrification": context.electrification,
                     "category": source_vde.get("category"),
                     "exclude_vde_id": source_vde.get("vde_id", source_vde.get("id")),
                 }
@@ -254,6 +265,7 @@ def calculate_repository_quick_scenario_http(
             benchmark_fuelcons_row=None if benchmark_fuelcons is None else dict(benchmark_fuelcons),
             benchmark_vde_row=None if benchmark_vde is None else dict(benchmark_vde),
             energy_basis=RoadloadBasis(payload.energy_basis),
+            powertrain_context=context,
             ml_model_options=ml_model_options,
             ml_unavailable_warning=ml_unavailable_warning,
         )

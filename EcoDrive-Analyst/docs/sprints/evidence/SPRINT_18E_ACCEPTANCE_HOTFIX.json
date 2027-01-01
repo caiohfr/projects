@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-31",
+  "base_commit": "3272ece7",
+  "branch": "sprint-18e-acceptance-hotfix",
+  "reproduced_before_fix": {
+    "test": "test_vde_only_explicit_context",
+    "failed_cases": 5,
+    "contexts": [
+      "ICE/Diesel",
+      "BEV",
+      "HEV",
+      "PHEV",
+      "unknown"
+    ],
+    "fuelcons": null
+  },
+  "full_regression": {
+    "passed": 2341,
+    "skipped": [
+      {
+        "name": "test_posix_venv_interpreter_keeps_invocation_symlink",
+        "reason": "symbolic-link creation is unavailable on this platform"
+      },
+      {
+        "name": "test_real_posix_venv_reports_membership",
+        "reason": "native POSIX venv smoke"
+      },
+      {
+        "name": "test_clean_rejects_redirected_target_without_deleting_destination",
+        "reason": "symbolic-link creation is unavailable on this platform"
+      },
+      {
+        "name": "test_package_manifest_and_database_integrity",
+        "reason": "Group Estimated v0 final package not present"
+      },
+      {
+        "name": "test_group_estimates_close_and_preserve_scientific_boundaries",
+        "reason": "Group Estimated v0 final package not present"
+      },
+      {
+        "name": "test_csvs_reconcile_to_materialized_tables",
+        "reason": "Group Estimated v0 final package not present"
+      },
+      {
+        "name": "test_final_workbook_reconciles_to_database",
+        "reason": "Group Estimated v0 final workbook not present"
+      },
+      {
+        "name": "test_final_release_audit_is_read_only_and_integral",
+        "reason": "Sprint 12 final release artifact not present"
+      },
+      {
+        "name": "test_final_component_coverage_reconciles_to_frozen_baseline",
+        "reason": "Sprint 12 final release artifact not present"
+      },
+      {
+        "name": "test_final_excel_reconciles_to_sqlite",
+        "reason": "Sprint 12 final workbook artifact not present"
+      }
+    ],
+    "failures": [],
+    "seconds": 810.051
+  },
+  "full_regression_subtests_passed": 190,
+  "full_regression_scope_note": "Isolated checkout with the initial 29 acceptance tests. Subsequently appended context fields to retain positional compatibility and hardened Other/conflicting engine fuel metadata; final focused/runtime gates verify the final files, including 8 supplemental tests.",
+  "final_focused": {
+    "passed": 136,
+    "skipped": [],
+    "failures": [],
+    "seconds": 83.912
+  },
+  "final_real_process_installed_wheel_and_optional_frozen_artifacts": {
+    "passed": 13,
+    "skipped": [],
+    "failures": [],
+    "seconds": 132.788
+  },
+  "lint": "PASS",
+  "format": "PASS (16 files)",
+  "diff_check": "PASS",
+  "protected_database_and_models_unchanged": true,
+  "frozen_physics_estimator_models_diff": "No diff from origin/main for vehicle_demand, fuel_estimation.py or models",
+  "browser": {
+    "status": "unavailable",
+    "apps": 0,
+    "browsers": 0,
+    "errors": [
+      "Native pipe unavailable (os error 2)",
+      "Browser access host unavailable"
+    ],
+    "manual_checklist": "pending; no manual pass claimed"
+  },
+  "final_source_test_text_sha256": {
+    "EcoDrive-Analyst/src/vde_api/scenario_schemas.py": "956aa8003bfd8ee543232cd0dbc6ffae83c3420cf05ae492e2f85266e0a215c5",
+    "EcoDrive-Analyst/src/vde_api/scenario_service.py": "e049c3b51663ce3d04a58eeab51ee3e436c383521816c8d8ffbbede99099ce0d",
+    "EcoDrive-Analyst/src/vde_core/quick_scenario/contracts.py": "3aa8979d5ee5d159f874f32662a0eb726bbb031fdf0770e3dce37970f3571c1a",
+    "EcoDrive-Analyst/src/vde_core/quick_scenario/efficiency_resolution.py": "64fcad026991468121a01037b320a28a3f8b44c011b723923c5f1c387fe2adce",
+    "EcoDrive-Analyst/src/vde_core/quick_scenario/efficiency_resolver.py": "29b63e258fd095123b361cf908737bdd2cbab685fca023595a28c70d3c400950",
+    "EcoDrive-Analyst/src/vde_core/quick_scenario/serialization.py": "6deb74cbf42fccee0410766b9d1e406ef00b7b1edf59c096afa8f38102675c9f",
+    "EcoDrive-Analyst/tests/test_api_client_18e.py": "25784987373ebafb50dcdb61a80cb9c6fd048d5f85cfb633850635e17ae21726",
+    "EcoDrive-Analyst/tests/test_client_preflight_18e.py": "28052266311e5a48b2e6863c7ec08aaa7ac21c49d2d834c78f30de9acb85c586",
+    "EcoDrive-Analyst/src/vde_core/quick_scenario/powertrain_context.py": "2ceb507de26c909f08d87309ab4afd8a13d947e45e390f0ee4d328e813b6511f",
+    "EcoDrive-Analyst/tests/test_acceptance_context_18e.py": "744813d2dcab728e48cda0b9536f7fb6bd16bbae282c1829047b2a5ddc6fc23d",
+    "EcoDrive-Analyst/tests/test_acceptance_context_ml_18e.py": "636a13658c746d422d6f07c5de47da189b597c1dc98f01acbb8090a850c05f8a"
+  }
+}

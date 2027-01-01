@@ -43,11 +43,7 @@ def test_vde_only_peer_filter_uses_resolved_powertrain_context(repository_db):  
             json={"source_identity": "vde:1", "efficiency_inputs": {"request_ml_recommendation": True}},
         )
     assert response.status_code == 200
-    # Missing FuelCons means the canonical Quick efficiency context is ICE,
-    # even if the VDE happens to carry another engine/electrification label.
-    from src.vde_core.quick_scenario.efficiency_resolver import _powertrain_context
-
-    assert peers.call_args.args[0]["electrification"] == _powertrain_context(None)[0]
+    assert peers.call_args.args[0]["electrification"] == "BEV"
 
 
 def test_proposed_mass_is_sent_to_ml_peer_analysis():
@@ -55,6 +51,8 @@ def test_proposed_mass_is_sent_to_ml_peer_analysis():
 
     row = {
         "id": 1,
+        "electrification": "ICE",
+        "fuel_type": "Gasoline",
         "legislation": "EPA",
         "mass_kg": 1500.0,
         "inertia_class": 1644.0,

@@ -13,6 +13,8 @@ import math
 from enum import Enum
 from typing import Any, Mapping
 
+from .powertrain_context import PowertrainContextAssumption
+
 from src.vde_core.technology_delta import tech_delta_assumption_from_dict
 
 from .contracts import (
@@ -145,7 +147,9 @@ def quick_vehicle_readiness_from_dict(data: Mapping[str, Any] | None) -> QuickVe
 
 def efficiency_quick_inputs_from_dict(data: Mapping[str, Any] | None) -> EfficiencyQuickInputs:
     data = data or {}
+    assumption = _get(data, "powertrain_context_assumption")
     return EfficiencyQuickInputs(
+        powertrain_context_assumption=None if assumption is None else PowertrainContextAssumption(**assumption),
         benchmark_source_identity=_get(data, "benchmark_source_identity"),
         request_ml_recommendation=bool(_get(data, "request_ml_recommendation", False)),
         technology_deltas=tuple(

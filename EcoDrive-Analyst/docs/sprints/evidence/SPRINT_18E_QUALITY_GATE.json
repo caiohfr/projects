@@ -177,5 +177,11 @@
     "tests/test_api_client_18e.py": "dd0717cc1e7eae2716bdeb558f288f3852aa069adf2f8e4563648e4797d37762",
     "tests/test_api_runtime_18e.py": "79d20c2952802e2ef730c27718bbeaf8fb5b85608d2025d6a18cd66a9842e3bc",
     "tests/test_client_preflight_18e.py": "9f3ba1a302558036d560843fbfec03a4f83d2e8287a519c83f1f2b076ae05026"
+  },
+  "acceptance_hotfix_addendum": {
+    "report": "../SPRINT_18E_ACCEPTANCE_HOTFIX.md",
+    "evidence": "SPRINT_18E_ACCEPTANCE_HOTFIX.json",
+    "supersedes": "Initial VDE-only ICE/Gasoline context and peer-alignment behavior",
+    "manual_browser_smoke": "pending; browser host and native pipe unavailable on recheck"
   }
 }

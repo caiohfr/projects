@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 from src.vde_core.fuel_estimation import FuelEstimateResult
 
+from .powertrain_context import QuickPowertrainContext
 from .contracts import DomainReadiness, PseProvenance
 
 
@@ -136,6 +137,7 @@ class QuickEfficiencyResolution:
     final_pse_provenance: PseProvenance | None = None
 
     fuel_estimate_result: FuelEstimateResult | None = None
+    powertrain_context: QuickPowertrainContext | None = None
 
     @property
     def is_ready(self) -> bool:
